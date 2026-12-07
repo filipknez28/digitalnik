@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="240" height="240">
+  <title>Digitalnik — znak</title>
+  <g fill="none" stroke="#15140f" stroke-width="4.2" stroke-linecap="square">
+    <path d="M8.5 23.5 V8.5 h15"/><path d="M36.5 8.5 h15 v15"/>
+    <path d="M51.5 36.5 v15 h-15"/><path d="M23.5 51.5 h-15 v-15"/>
+  </g>
+  <circle cx="30" cy="30" r="7.6" fill="#c0301a"/>
+</svg>

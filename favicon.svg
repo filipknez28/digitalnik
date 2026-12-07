@@ -1,5 +1,3 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" fill="#15140f"/>
-  <text x="30" y="47" font-family="Georgia,'Times New Roman',serif" font-size="40" font-weight="600" fill="#fbf9f5" text-anchor="middle">D</text>
-  <circle cx="49" cy="45" r="4" fill="#c0301a"/>
+<!-- Digitalnik — tiskarske oznake za obrez + registracijska pika -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"> <rect width="60" height="60" fill="#15140f"/> <g transform="translate(30 30) scale(1) translate(-30 -30)" stroke="#fbf9f5" stroke-width="3.6" fill="none"> <path d="M5 17 V5 h12"/><path d="M43 5 h12 v12"/> <path d="M55 43 v12 H43"/><path d="M17 55 H5 V43"/> </g> <circle cx="30" cy="30" r="7" fill="#c0301a"/>
 </svg>

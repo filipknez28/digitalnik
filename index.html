@@ -110,6 +110,12 @@ button{font:inherit;color:inherit}
 
 /* ---------- masthead ---------- */
 .masthead{padding:clamp(18px,3.4vw,34px) 0 clamp(12px,2vw,18px);text-align:center}
+.lockup{display:inline-flex;align-items:center;gap:clamp(9px,1.15vw,15px)}
+.lockup .mark{
+  display:block;width:auto;height:clamp(26px,4.3vw,52px);flex:none;
+  margin-bottom:.06em;transition:transform .4s cubic-bezier(.2,.7,.3,1);
+}
+.lockup:hover .mark{transform:scale(1.06)}
 .wordmark{
   display:inline-flex;align-items:flex-start;gap:1px;
   font-family:var(--display);font-weight:500;
@@ -119,9 +125,18 @@ button{font:inherit;color:inherit}
 .wordmark:hover .wordmark-dot{transform:translateY(-2px)}
 .wordmark-dot{color:var(--red);transition:transform .3s ease;font-weight:700}
 .masthead .tagline{
-  margin:10px 0 0;font-family:var(--text);font-style:italic;font-size:clamp(13px,1.6vw,16px);
+  margin:9px 0 0;font-family:var(--text);font-style:italic;font-size:clamp(13px,1.6vw,16px);
   color:var(--dim);
 }
+.masthead-rule{
+  display:flex;align-items:center;gap:12px;margin:clamp(14px,2.2vw,20px) 0 0;
+  font-family:var(--sans);font-size:9.5px;font-weight:600;letter-spacing:.17em;
+  text-transform:uppercase;color:var(--dim-2);white-space:nowrap;
+}
+.masthead-rule::before,.masthead-rule::after{content:"";flex:1;height:1px;background:var(--line-2)}
+.f-brand .lockup{margin-bottom:12px}
+.f-brand .lockup .mark{height:26px}
+@media(max-width:600px){ .masthead-rule span{font-size:8.5px;letter-spacing:.12em} }
 
 /* ---------- navigacija ---------- */
 .nav{
@@ -251,7 +266,8 @@ button{font:inherit;color:inherit}
   letter-spacing:-.012em;
 }
 .sitem .s-thumb{width:62px;height:46px;object-fit:cover;border:1px solid var(--line)}
-.sitem .s-plate{width:62px;height:46px;background:var(--paper-3);border:1px solid var(--line)}
+.sitem .s-plate{width:62px;height:46px;background:var(--paper-2);border:1px solid var(--line);position:relative}
+.sitem .s-plate::before{content:"D.";position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:15px;color:var(--line-2)}
 .sitem time{display:block;margin-top:6px;font-family:var(--sans);font-size:10.5px;color:var(--dim-2);letter-spacing:.05em}
 .side-empty{padding:20px 0 22px 22px;font-family:var(--text);font-size:14px;line-height:1.55;color:var(--dim)}
 .side-empty b{display:block;font-family:var(--sans);font-size:12px;letter-spacing:.02em;color:var(--ink);margin-bottom:4px;text-transform:uppercase}
@@ -273,14 +289,20 @@ button{font:inherit;color:inherit}
   padding-bottom:10px;border-bottom:2px solid var(--ink);
 }
 .section-hd h2{
-  margin:0;font-family:var(--display);font-weight:600;font-size:clamp(20px,2.6vw,30px);
+  margin:0;display:flex;align-items:center;gap:12px;
+  font-family:var(--display);font-weight:600;font-size:clamp(20px,2.6vw,30px);
   letter-spacing:-.025em;line-height:1;
+}
+.section-hd h2::before{
+  content:"";width:8px;height:8px;flex:none;background:var(--red);
+  transform:translateY(1px);
 }
 .section-hd .count{
   font-family:var(--sans);font-size:10.5px;letter-spacing:.1em;color:var(--dim-2);
   text-transform:uppercase;margin-left:10px;
 }
 .section-hd .hd-right{display:flex;align-items:center;gap:14px}
+.section-hd .hd-right .byline{font-style:italic}
 
 /* filtri kot tiskane zavihke */
 .filters{display:flex;align-items:center;gap:0;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:0}
@@ -308,7 +330,7 @@ button{font:inherit;color:inherit}
 .card{cursor:pointer;display:flex;flex-direction:column;height:100%}
 .card:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .card .c-img{overflow:hidden;background:var(--paper-2);border:1px solid var(--line);margin-bottom:14px}
-.card .c-img img{width:100%;aspect-ratio:16/10;object-fit:cover;transition:transform .5s ease}
+.card .c-img img{width:100%;aspect-ratio:16/10;object-fit:cover;transition:transform .5s ease;display:block}
 .card:hover .c-img img{transform:scale(1.03)}
 .card .plate{aspect-ratio:16/10;margin-bottom:14px}
 .card h3{
@@ -319,7 +341,15 @@ button{font:inherit;color:inherit}
   margin:0 0 12px;font-family:var(--text);font-size:14.5px;line-height:1.55;color:var(--dim);
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
 }
-.card .c-foot{
+.card .card h3{letter-spacing:-.021em}
+.c-kick{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.c-kick .c-no{
+  font-family:var(--sans);font-size:9.5px;font-weight:600;letter-spacing:.1em;
+  color:var(--dim-2);padding-right:9px;border-right:1px solid var(--line-2);
+  font-variant-numeric:tabular-nums;
+}
+.c-kick .kicker{margin:0}
+.c-foot{
   display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:12px;
   border-top:1px solid var(--line);
   font-family:var(--sans);font-size:10.5px;letter-spacing:.05em;color:var(--dim-2);
@@ -771,8 +801,18 @@ footer{margin-top:clamp(40px,6vw,64px);border-top:1px solid var(--ink);backgroun
 <!-- ============ MASTHEAD ============ -->
 <header class="masthead">
   <div class="wrap">
-    <a class="wordmark" href="#">Digitalnik<span class="wordmark-dot">.</span></a>
+    <a class="lockup" href="#" aria-label="Digitalnik — domov">
+      <svg class="mark" viewBox="0 0 60 60" role="img" aria-label="Digitalnik">
+        <g fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="square">
+          <path d="M8.5 23.5 V8.5 h15"/><path d="M36.5 8.5 h15 v15"/>
+          <path d="M51.5 36.5 v15 h-15"/><path d="M23.5 51.5 h-15 v-15"/>
+        </g>
+        <circle cx="30" cy="30" r="7.6" fill="var(--red)"/>
+      </svg>
+      <span class="wordmark">Digitalnik<span class="wordmark-dot">.</span></span>
+    </a>
     <p class="tagline">Slovenski tehnološki medij — brez hypea in brez fraz</p>
+    <div class="masthead-rule" aria-hidden="true"><span>Letnik VII · Številka 12 · Ljubljana</span></div>
   </div>
 </header>
 
@@ -1025,7 +1065,16 @@ footer{margin-top:clamp(40px,6vw,64px);border-top:1px solid var(--ink);backgroun
   <div class="wrap">
     <div class="f-top">
       <div class="f-brand">
-        <a class="wordmark" href="#">Digitalnik<span class="wordmark-dot">.</span></a>
+        <a class="lockup" href="#" aria-label="Digitalnik — domov">
+          <svg class="mark" viewBox="0 0 60 60" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="square">
+              <path d="M8.5 23.5 V8.5 h15"/><path d="M36.5 8.5 h15 v15"/>
+              <path d="M51.5 36.5 v15 h-15"/><path d="M23.5 51.5 h-15 v-15"/>
+            </g>
+            <circle cx="30" cy="30" r="7.6" fill="var(--red)"/>
+          </svg>
+          <span class="wordmark">Digitalnik<span class="wordmark-dot">.</span></span>
+        </a>
         <p>Slovenski tehnološki medij. AI, telefoni, igre in internet — brez hypea in brez fraz.</p>
       </div>
       <div class="f-col">
@@ -1209,7 +1258,7 @@ function loadEmbedded(){
       title:x.title||x.naslov||'Brez naslova',
       kat:catKey(x.kat),
       dek:x.dek||x.povz||'',
-      html:x.html||x.bes||'',
+      html:x.html||x.body||x.bes||'',
       author:x.author||x.avt||'Filip Knez',
       dateLabel:x.dateLabel||x.kdaj||'',
       ts:x.ts||null,
@@ -1336,7 +1385,10 @@ function cardNode(n,i,lead){
   }
 
   const body=el('div','card-body');
-  body.appendChild(el('span','kicker',n.kat));
+  const kick=el('div','c-kick');
+  if(typeof i==='number')kick.appendChild(el('span','c-no',String(i+1).padStart(2,'0')));
+  kick.appendChild(el('span','kicker',n.kat));
+  body.appendChild(kick);
   body.appendChild(el('h3',null,n.title));
   if(n.dek)body.appendChild(el('p',null,n.dek));
 
@@ -1399,12 +1451,14 @@ function renderGrid(){
 
   /* če zadnja vrstica ni polna, jo zapolni uredniška celica */
   const perRow=innerWidth>1000?3:(innerWidth>660?2:1);
-  if(perRow>1&&list.length%perRow!==0){
+  const rem=perRow>1?perRow-(list.length%perRow):0;
+  if(perRow>1&&rem>0){
     const promo=el('aside','promo reveal');
     promo.innerHTML='<span class="p-top">Digitalnik · novičnik</span>'+
       '<div><h3>Ena novica, ki šteje — vsak <em>teden</em>.</h3>'+
       '<p>AI, telefoni, igre in internet. Prebrano v petih minutah.</p></div>'+
       '<a class="btn btn-sm" href="#naroci">Naroči se</a>';
+    if(rem>1)promo.style.gridColumn='span '+rem;  /* celica zapolni preostanek vrste */
     grid.appendChild(promo);
   }
   window.__reveal&&window.__reveal('#novgrid .reveal');

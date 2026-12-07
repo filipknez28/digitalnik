@@ -8,7 +8,12 @@
 body{margin:0;background:#e9e4d9;font-family:'Segoe UI',Arial,sans-serif;font-size:13px;color:#15140f}
 /* Word-like ribbon */
 #tabs{background:#f7f4ec;padding:0 10px;border-bottom:1px solid #d8d0c0}
-#tabs span{display:inline-block;padding:9px 14px;color:#8a8375;cursor:pointer;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+#tabs{padding-left:14px;display:flex;align-items:stretch}
+#brand{display:inline-flex;align-items:center;gap:7px;padding:0 18px 0 0;margin-right:8px;border-right:1px solid #d8d0c0;color:#15140f;cursor:default}
+#brand svg{width:20px;height:20px;display:block}
+#brand b{font-family:Georgia,'Times New Roman',serif;font-size:18px;font-weight:600;letter-spacing:-.025em;line-height:1;text-transform:none}
+#brand i{color:#c0301a;font-style:normal;font-family:Georgia,serif;font-size:18px;font-weight:700;line-height:1;margin-left:-3px}
+#tabs span{display:inline-flex;align-items:center;padding:9px 14px;color:#8a8375;cursor:pointer;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
 #tabs span.on{color:#15140f;box-shadow:inset 0 -2px 0 #c0301a}
 .ribbon{background:#f7f4ec;border-bottom:1px solid #d8d0c0;padding:10px 10px 6px}
 #rib-nast{display:none}
@@ -59,6 +64,7 @@ select#f-kat:focus,#f-avt:focus{border-color:#a8cc22}
 <body>
 
 <div id="tabs">
+  <span id="brand"><svg viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="square"><path d="M8.5 23.5 V8.5 h15"/><path d="M36.5 8.5 h15 v15"/><path d="M51.5 36.5 v15 h-15"/><path d="M23.5 51.5 h-15 v-15"/></g><circle cx="30" cy="30" r="7.6" fill="#c0301a"/></svg><b>Digitalnik</b><i>.</i></span>
   <span id="tab-dom" class="on" onclick="showTab('dom')">Domov</span>
   <span id="tab-nast" onclick="showTab('nast')">Nastavitve</span>
 </div>
