@@ -1,0 +1,90 @@
+// Komentarji pod člankom: branje za vse, pisanje za prijavljene s potrjeno e-pošto
+import {db,collection,addDoc,getDocs,deleteDoc,updateDoc,doc,query,where,orderBy,serverTimestamp,increment,arrayUnion} from './firebase.js';
+import {el,relTime,initials} from './util.js';
+import {onUser,isAdmin,getProfile} from './auth.js';
+import {openAuth} from './shell.js';
+
+const MAX=1000,COOLDOWN=20000;
+let lastPost=0;
+
+export function mountComments(host,articleId){
+  host.innerHTML='';
+  const title=el('h2',null,'Komentarji');
+  const formBox=el('div');
+  const list=el('div');
+  host.append(title,formBox,list);
+  let user=null,banned=false;
+
+  async function load(){
+    list.innerHTML='';
+    try{
+      const s=await getDocs(query(collection(db,'comments'),where('articleId','==',articleId),where('status','==','visible'),orderBy('createdAt','asc')));
+      title.textContent=s.size?'Komentarji ('+s.size+')':'Komentarji';
+      if(!s.size){list.appendChild(el('p','dim','Še ni komentarjev. Napiši prvega.'));return}
+      s.docs.forEach(d=>list.appendChild(row(d.id,d.data())));
+    }catch(e){console.warn('komentarji:',e);list.appendChild(el('p','dim','Komentarjev trenutno ni mogoče naložiti.'))}
+  }
+  function row(id,c){
+    const r=el('article','comment');
+    const av=el('div','avatar');
+    if(c.photoURL){const i=document.createElement('img');i.src=c.photoURL;i.alt='';i.referrerPolicy='no-referrer';av.appendChild(i)}else av.textContent=initials(c.authorName);
+    const b=el('div');
+    const h=el('div','head');h.appendChild(el('b',null,c.authorName||'Bralec'));h.appendChild(el('span','when',relTime(c.createdAt)));
+    b.appendChild(h);b.appendChild(el('p','text',c.text||''));
+    const acts=el('div','acts');
+    if(user&&user.uid===c.uid||isAdmin(user)){
+      const d=el('button',null,'Izbriši');
+      d.addEventListener('click',async()=>{if(!confirm('Izbrišem komentar?'))return;try{await deleteDoc(doc(db,'comments',id));load()}catch(e){alert('Brisanje ni uspelo.')}});
+      acts.appendChild(d);
+    }
+    if(user&&user.uid!==c.uid){
+      const rp=el('button',null,'Prijavi');
+      rp.addEventListener('click',async()=>{
+        try{await updateDoc(doc(db,'comments',id),{reports:increment(1),reportedBy:arrayUnion(user.uid)});rp.textContent='Prijavljeno';rp.disabled=true}
+        catch(e){rp.textContent='Že prijavljeno';rp.disabled=true}
+      });
+      acts.appendChild(rp);
+    }
+    if(acts.children.length)b.appendChild(acts);
+    r.append(av,b);return r;
+  }
+  function renderForm(){
+    formBox.innerHTML='';
+    if(!user){
+      const n=el('div','cnote');n.appendChild(el('span',null,'Za komentiranje se prijavi.'));
+      const b=el('button','btn solid small','Prijava ali registracija');b.addEventListener('click',()=>openAuth('in'));
+      n.appendChild(b);formBox.appendChild(n);return;
+    }
+    if(banned){formBox.appendChild(el('div','cnote','Tvoj račun nima pravice komentiranja.'));return}
+    if(!user.emailVerified){formBox.appendChild(el('div','cnote','Potrdi e-poštni naslov (povezava je v pošti), nato lahko komentiraš.'));return}
+    const f=el('form','cform');
+    const lab=el('label','sr','Komentar');lab.htmlFor='cText';
+    const t=el('textarea','in');t.id='cText';t.maxLength=MAX;t.placeholder='Kaj meniš? Bodi spoštljiv.';
+    const row2=el('div','row');
+    const cnt=el('span','count','0 / '+MAX);
+    const btn=el('button','btn solid small','Objavi komentar');btn.type='submit';
+    const msg=el('div','msg');msg.setAttribute('role','status');
+    t.addEventListener('input',()=>cnt.textContent=t.value.length+' / '+MAX);
+    row2.append(cnt,btn);f.append(lab,t,row2,msg);
+    f.addEventListener('submit',async e=>{
+      e.preventDefault();
+      const text=t.value.trim();
+      if(!text){msg.className='msg err';msg.textContent='Napiši komentar.';return}
+      if(Date.now()-lastPost<COOLDOWN){msg.className='msg err';msg.textContent='Počakaj nekaj sekund pred naslednjim komentarjem.';return}
+      btn.disabled=true;
+      try{
+        await addDoc(collection(db,'comments'),{articleId,uid:user.uid,authorName:user.displayName||(user.email||'').split('@')[0],photoURL:user.photoURL||null,text,status:'visible',reports:0,reportedBy:[],createdAt:serverTimestamp()});
+        lastPost=Date.now();t.value='';cnt.textContent='0 / '+MAX;msg.className='msg ok';msg.textContent='Objavljeno.';load();
+      }catch(err){console.warn(err);msg.className='msg err';msg.textContent='Komentarja ni bilo mogoče objaviti. Poskusi znova.'}
+      btn.disabled=false;
+    });
+    formBox.appendChild(f);
+  }
+
+  onUser(async u=>{
+    user=u;banned=false;
+    renderForm();
+    if(u){try{const p=await getProfile(u.uid);banned=!!(p&&p.banned)}catch(e){}renderForm()}
+    load();
+  });
+}

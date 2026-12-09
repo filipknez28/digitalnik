@@ -1,0 +1,82 @@
+// Računi: e-pošta + geslo, Google, ponastavitev gesla, potrditev e-pošte
+import {
+  auth,db,doc,getDoc,setDoc,serverTimestamp,updateDoc,
+  GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,
+  createUserWithEmailAndPassword,signInWithEmailAndPassword,updateProfile,
+  sendEmailVerification,sendPasswordResetEmail
+} from './firebase.js';
+import {BOSS} from './util.js';
+
+export {auth,signOut};
+export const isAdmin=u=>!!u&&u.email===BOSS&&u.emailVerified===true;
+
+const listeners=new Set();
+let current=undefined; // undefined = še ne vemo
+let ready;
+export const authReady=new Promise(r=>ready=r);
+
+onAuthStateChanged(auth,async user=>{
+  current=user||null;
+  if(user)ensureProfile(user).catch(e=>console.warn('profil:',e));
+  ready();
+  listeners.forEach(fn=>fn(current));
+});
+export function onUser(fn){listeners.add(fn);if(current!==undefined)fn(current);return()=>listeners.delete(fn)}
+export const currentUser=()=>auth.currentUser;
+
+async function ensureProfile(user){
+  const ref=doc(db,'users',user.uid);
+  const snap=await getDoc(ref);
+  if(!snap.exists()){
+    await setDoc(ref,{email:user.email,displayName:user.displayName||(user.email||'').split('@')[0],photoURL:user.photoURL||null,banned:false,createdAt:serverTimestamp()});
+  }
+}
+export async function getProfile(uid){
+  const s=await getDoc(doc(db,'users',uid));
+  return s.exists()?s.data():null;
+}
+
+export function authError(e){
+  const m={
+    'auth/invalid-email':'E-poštni naslov ni veljaven.',
+    'auth/missing-email':'Vpiši e-poštni naslov.',
+    'auth/user-not-found':'Računa s tem naslovom ni. Ustvari ga na zavihku Registracija.',
+    'auth/wrong-password':'Geslo ni pravilno.',
+    'auth/invalid-credential':'E-pošta ali geslo ni pravilno.',
+    'auth/email-already-in-use':'Račun s tem naslovom že obstaja. Prijavi se ali ponastavi geslo.',
+    'auth/weak-password':'Geslo naj ima vsaj 8 znakov.',
+    'auth/too-many-requests':'Preveč poskusov. Počakaj nekaj minut in poskusi znova.',
+    'auth/network-request-failed':'Ni povezave z internetom.',
+    'auth/popup-blocked':'Brskalnik je blokiral okno za prijavo. Dovoli pojavna okna za to stran.',
+    'auth/unauthorized-domain':'Ta domena še ni dovoljena v Firebase (Authentication → Authorized domains).',
+    'auth/operation-not-allowed':'Ta način prijave še ni vklopljen v Firebase.'
+  };
+  return m[e&&e.code]||'Nekaj je šlo narobe. Poskusi znova.';
+}
+
+export async function registerEmail(name,email,pass){
+  const cred=await createUserWithEmailAndPassword(auth,email,pass);
+  await updateProfile(cred.user,{displayName:name});
+  await sendEmailVerification(cred.user);
+  // profil lahko že ustvari onAuthStateChanged (z imenom iz e-pošte): potem samo popravimo ime
+  const ref=doc(db,'users',cred.user.uid);
+  await setDoc(ref,{email,displayName:name,photoURL:null,banned:false,createdAt:serverTimestamp()})
+    .catch(()=>updateDoc(ref,{displayName:name}))
+    .catch(e=>console.warn('profil:',e));
+  return cred.user;
+}
+export const loginEmail=(email,pass)=>signInWithEmailAndPassword(auth,email,pass);
+export function loginGoogle(){return signInWithPopup(auth,new GoogleAuthProvider())}
+export const resetPassword=email=>sendPasswordResetEmail(auth,email);
+export const resendVerification=()=>sendEmailVerification(auth.currentUser);
+/** Po kliku na potrditveno povezavo: osveži stanje in žeton. */
+export async function refreshUser(){
+  await auth.currentUser.reload();
+  await auth.currentUser.getIdToken(true);
+  listeners.forEach(fn=>fn(auth.currentUser));
+  return auth.currentUser;
+}
+export async function renameSelf(name){
+  await updateProfile(auth.currentUser,{displayName:name});
+  await updateDoc(doc(db,'users',auth.currentUser.uid),{displayName:name});
+}
