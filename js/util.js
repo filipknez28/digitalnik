@@ -48,7 +48,7 @@ export function relTime(ts){
   const h=Math.floor(m/60);
   if(h<24)return'pred '+h+' h';
   const dd=Math.floor(h/24);
-  if(dd<7)return'pred '+dd+(dd===1?' dnevom':' dnevi');
+  if(dd<7)return'pred '+dd+(dd===1?' dnevom':dd===2?' dnevoma':' dnevi');
   return fmtDate(d);
 }
 export function param(name){return new URLSearchParams(location.search).get(name)}
@@ -72,7 +72,8 @@ export function setMeta(title,desc,img){
   if(img)meta('property','og:image',img);
 }
 export function initials(name){
-  const p=String(name||'?').trim().split(/\s+/);
+  const p=String(name||'').trim().split(/\s+/).filter(Boolean);
+  if(!p.length)return'?';
   return (p[0][0]+(p[1]?p[1][0]:'')).toUpperCase();
 }
 export function articleUrl(a){return '/clanek/'+encodeURIComponent(a.slug||a.id)}

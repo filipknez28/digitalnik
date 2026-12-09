@@ -1,5 +1,4 @@
-/* Digitalnik — nadzorna plošča (nadgradnja base.css; portal.css za predogled članka) */
-@import url('/css/portal.css');
+/* Digitalnik — nadzorna plošča (nadgradnja base.css; portal.css je naložen za predogled članka) */
 .a-gate{max-width:560px;padding:clamp(40px,8vw,120px) 0}
 .a-gate h1{font-size:clamp(44px,7vw,84px);margin-bottom:16px}
 .a-gate p{color:var(--dim);font-size:19px;margin-bottom:22px}
@@ -39,7 +38,8 @@ a.a-stat:hover{background:var(--raised)}
 .a-title{font-weight:700}
 .a-title:hover{color:var(--lichen)}
 .a-row-actions{display:flex;gap:6px;flex-wrap:wrap}
-td.a-row-actions{padding-top:10px}
+.a-table .a-row-actions{flex-wrap:nowrap;justify-content:flex-end}
+.a-table .nowrap{white-space:nowrap}
 
 .a-tabs{display:flex;gap:6px;margin-bottom:18px}
 .a-tabs a{padding:7px 16px;border-radius:99px;border:1px solid var(--line);font-weight:600;font-size:14.5px;color:var(--dim)}
@@ -63,6 +63,9 @@ td.a-row-actions{padding-top:10px}
 .body-edit>p:first-of-type::first-letter{all:unset}
 .cover-prev img{width:100%;border-radius:var(--r-s);margin-bottom:10px;aspect-ratio:16/10;object-fit:cover}
 .ed-side input[type=file]{font-size:13px;width:100%;margin-top:6px}
+.ed-del{margin-top:12px}
+#eAudPrev audio{width:100%;margin-bottom:8px}
+.a-note .linkbtn+.linkbtn{margin-left:12px}
 @media(max-width:1000px){.ed{grid-template-columns:1fr}}
 
 /* postavitev */

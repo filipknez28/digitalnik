@@ -17,13 +17,17 @@ export async function renderUsers(host){
     const tr=document.createElement('tr');
     tr.appendChild(el('td',null,u.displayName||'—'));
     tr.appendChild(el('td','a-dim',u.email||''));
-    tr.appendChild(el('td','a-dim',fmtDateTime(u.createdAt)));
-    const td=document.createElement('td');td.className='a-row-actions';
+    tr.appendChild(el('td','a-dim nowrap',fmtDateTime(u.createdAt)));
+    const td=document.createElement('td');
     const b=el('button','btn small'+(u.banned?' danger':''),u.banned?'Blokiran: odblokiraj':'Dovoljeno: blokiraj');
     b.addEventListener('click',async()=>{
       if(!u.banned&&!confirm('Blokiram uporabnika '+(u.email||'')+'?'))return;
-      await updateDoc(doc(db,'users',u.id),{banned:!u.banned});u.banned=!u.banned;
-      b.textContent=u.banned?'Blokiran: odblokiraj':'Dovoljeno: blokiraj';b.className='btn small'+(u.banned?' danger':'');
+      b.disabled=true;
+      try{
+        await updateDoc(doc(db,'users',u.id),{banned:!u.banned});u.banned=!u.banned;
+        b.textContent=u.banned?'Blokiran: odblokiraj':'Dovoljeno: blokiraj';b.className='btn small'+(u.banned?' danger':'');
+      }catch(e){console.warn(e);alert('Ni uspelo ('+(e.code||e.message)+').')}
+      b.disabled=false;
     });
     td.appendChild(b);tr.appendChild(td);tb.appendChild(tr);
   });

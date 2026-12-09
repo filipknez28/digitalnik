@@ -1,13 +1,14 @@
 // Stran članka
-import {el,catName,fmtDate,pathSlug,setMeta,articleUrl} from './util.js';
+import {el,fmtDate,pathSlug,setMeta,articleUrl} from './util.js';
 import {bySlug,latest} from './data.js';
 import {proseNode} from './sanitize.js';
-import {coverImg,cardMedium,empty} from './cards.js';
+import {coverImg,cardMedium,empty,catLink} from './cards.js';
 import {mountComments} from './comments.js';
 
 const root=document.getElementById('article');
 
-function plain(html){const d=document.createElement('div');d.innerHTML=html||'';return d.textContent.replace(/\s+/g,' ').trim()}
+/** Besedilo brez oznak; DOMParser je inerten (ne nalaga slik in ne izvaja atributov kot onerror). */
+function plain(html){return (new DOMParser().parseFromString(html||'','text/html').body.textContent||'').replace(/\s+/g,' ').trim()}
 
 async function main(){
   const slug=pathSlug();
@@ -23,8 +24,7 @@ async function main(){
   setMeta(a.title,desc,a.cover&&a.cover.url);
 
   const head=el('header','art-head');
-  const c=el('a','cat',catName(a.category)||'Novice');c.href=a.category?'/kategorija/'+a.category:'/';
-  head.appendChild(c);
+  head.appendChild(catLink(a));
   head.appendChild(el('h1','h-display',a.title||''));
   if(a.dek)head.appendChild(el('p','dek',a.dek));
   const by=el('div','byline');
@@ -58,11 +58,16 @@ async function main(){
   const tags=el('div','tags');
   (a.tags||[]).forEach(t=>{const x=el('a','tag',t);x.href='/iskanje?q='+encodeURIComponent(t);tags.appendChild(x)});
   foot.appendChild(tags);
-  const share=el('button','btn small','Kopiraj povezavo');
+  const share=el('button','btn small',navigator.share?'Deli':'Kopiraj povezavo');
   share.addEventListener('click',async()=>{
     const url=location.origin+articleUrl(a);
-    try{if(navigator.share){await navigator.share({title:a.title,url});return}await navigator.clipboard.writeText(url);share.textContent='Kopirano'}
-    catch(e){share.textContent=url}
+    try{
+      if(navigator.share){await navigator.share({title:a.title,url});return}
+      await navigator.clipboard.writeText(url);share.textContent='Kopirano';
+    }catch(e){
+      if(e&&e.name==='AbortError')return; // bralec je zaprl okno za deljenje
+      share.textContent=url;
+    }
   });
   foot.appendChild(share);col.appendChild(foot);
 
@@ -74,7 +79,7 @@ async function main(){
   try{
     const rel=(await latest(8,a.category)).filter(x=>x.id!==a.id).slice(0,3);
     if(rel.length){
-      const s=el('section','sect');s.style.marginTop='56px';
+      const s=el('section','sect related');
       const h=el('div','sect-head');h.appendChild(el('h2',null,'Več iz rubrike'));s.appendChild(h);
       const g=el('div','grid3');rel.forEach(x=>g.appendChild(cardMedium(x)));s.appendChild(g);root.appendChild(s);
     }

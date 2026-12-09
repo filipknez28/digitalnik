@@ -1,7 +1,7 @@
 // Naslovnica: postavitev iz layout/home, sicer samo najnovejši članki
 import {el,CATS,catName,articleUrl,relTime} from './util.js';
 import {latest,getLayout,resolve} from './data.js';
-import {cardLarge,cardMedium,cardRow,cardSide,coverImg} from './cards.js';
+import {cardLarge,cardMedium,cardRow,cardSide,coverImg,catLink} from './cards.js';
 
 const hero=document.getElementById('hero');
 const rest=document.getElementById('home-rest');
@@ -9,8 +9,7 @@ const breaking=document.getElementById('breaking');
 
 function heroBlock(a){
   const t=el('div','hero-text');
-  const c=el('a','cat',catName(a.category)||'Novice');c.href=a.category?'/kategorija/'+a.category:'/';
-  t.appendChild(c);
+  t.appendChild(catLink(a));
   const h=el('h1','h-display hero-title');
   const l=el('a',null,a.title||'');l.href=articleUrl(a);h.appendChild(l);
   t.appendChild(h);
@@ -41,7 +40,7 @@ async function main(){
 
   if(!all.length){
     hero.innerHTML='';
-    hero.style.display='block';
+    hero.classList.add('solo');
     const t=el('div','hero-text');
     t.appendChild(el('h1','h-display hero-title','Kmalu prva novica'));
     t.appendChild(el('p','hero-dek','Digitalnik se pripravlja. Novice bodo tukaj, takoj ko jih urednik objavi.'));
@@ -93,8 +92,7 @@ async function main(){
     const list=el('div','picks-list');
     picks.forEach(a=>{
       const x=el('article','pick');
-      const c=el('a','cat',catName(a.category)||'Novice');c.href=a.category?'/kategorija/'+a.category:'/';
-      x.appendChild(c);
+      x.appendChild(catLink(a));
       const h=el('h3','c-title');const k=el('a',null,a.title||'');k.href=articleUrl(a);h.appendChild(k);x.appendChild(h);
       x.appendChild(el('span','when',relTime(a.publishedAt)));
       list.appendChild(x);
@@ -112,3 +110,21 @@ async function main(){
   });
 }
 main();
+
+/* novičnik: pošlji v ozadju, da bralec ostane na strani */
+const nl=document.querySelector('#novicnik form');
+if(nl){
+  const out=el('div','nl-msg');out.setAttribute('role','status');out.setAttribute('aria-live','polite');
+  nl.after(out);
+  nl.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const btn=nl.querySelector('button');btn.disabled=true;out.textContent='Pošiljam …';
+    try{
+      const r=await fetch(nl.action,{method:'POST',headers:{Accept:'application/json'},body:new FormData(nl)});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||!j.success)throw new Error(j.message||r.status);
+      nl.reset();out.textContent='Hvala! Prijava je zabeležena.';
+    }catch(err){console.warn('novičnik:',err);out.textContent='Prijava ni uspela. Poskusi znova čez trenutek.'}
+    btn.disabled=false;
+  });
+}

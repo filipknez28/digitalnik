@@ -38,10 +38,13 @@ service cloud.firestore {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.banned == false
-        && request.resource.data.keys().hasOnly(['email','displayName','photoURL','banned','createdAt']);
+        && request.resource.data.keys().hasOnly(['email','displayName','photoURL','banned','createdAt'])
+        && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 100;
       // uporabnik sme spremeniti samo ime in sliko; blokado (banned) sme nastaviti samo admin
       allow update: if (signedIn() && request.auth.uid == uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','photoURL']))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','photoURL'])
+          && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() > 0 && request.resource.data.displayName.size() <= 60)
         || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['banned']));
       allow delete: if isAdmin();
     }

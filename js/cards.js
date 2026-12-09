@@ -6,18 +6,23 @@ function link(a,cls,children){
   [].concat(children).forEach(c=>c&&x.appendChild(c));
   return x;
 }
-export function coverImg(a,{w=800,ratio}={}){
+/** Slika kot povezava: ista povezava je že na naslovu, zato je ne ponavljamo za tipkovnico in bralnike zaslona. */
+function imgLink(a,im){
+  const x=link(a,'c-img',im);
+  x.tabIndex=-1;x.setAttribute('aria-hidden','true');
+  return x;
+}
+export function coverImg(a,{w=800}={}){
   if(!a.cover||!a.cover.url)return null;
   const i=document.createElement('img');
   i.src=thumb(a.cover.url,w);i.alt=a.cover.caption||'';i.loading='lazy';i.decoding='async';
-  if(ratio)i.style.aspectRatio=ratio;
   return i;
 }
 /** Cloudinary: zmanjšaj sliko za hitrejše nalaganje (ostale povezave pustimo). */
 export function thumb(url,w){
   return /res\.cloudinary\.com\/.+\/upload\//.test(url)?url.replace('/upload/','/upload/f_auto,q_auto,w_'+w+'/'):url;
 }
-function catLink(a){
+export function catLink(a){
   const c=el('a','cat',catName(a.category)||'Novice');
   c.href=a.category?'/kategorija/'+a.category:'/';
   return c;
@@ -27,7 +32,7 @@ function catLink(a){
 export function cardLarge(a){
   const c=el('article','c-large');
   const im=coverImg(a,{w:1200});
-  if(im){const f=link(a,'c-img',im);c.appendChild(f)}
+  if(im)c.appendChild(imgLink(a,im));
   const b=el('div','c-body');
   b.appendChild(catLink(a));
   const h=el('h3','c-title');h.appendChild(link(a,null,document.createTextNode(a.title||'')));
@@ -40,7 +45,7 @@ export function cardLarge(a){
 export function cardMedium(a){
   const c=el('article','c-med');
   const im=coverImg(a,{w:700});
-  if(im)c.appendChild(link(a,'c-img',im));
+  if(im)c.appendChild(imgLink(a,im));
   c.appendChild(catLink(a));
   const h=el('h3','c-title');h.appendChild(link(a,null,document.createTextNode(a.title||'')));
   c.appendChild(h);
@@ -54,14 +59,14 @@ export function cardRow(a,{showCat=true}={}){
   c.appendChild(el('span','when',relTime(a.publishedAt)));
   const h=el('h3','c-title');h.appendChild(link(a,null,document.createTextNode(a.title||'')));
   c.appendChild(h);
-  if(showCat&&a.category){const k=catLink(a);c.appendChild(k)}
+  if(showCat&&a.category)c.appendChild(catLink(a));
   return c;
 }
 /** Vodoravna kartica: majhna slika + naslov. */
 export function cardSide(a){
   const c=el('article','c-side');
   const im=coverImg(a,{w:320});
-  if(im)c.appendChild(link(a,'c-img',im));
+  if(im)c.appendChild(imgLink(a,im));
   const b=el('div');
   b.appendChild(catLink(a));
   const h=el('h3','c-title');h.appendChild(link(a,null,document.createTextNode(a.title||'')));

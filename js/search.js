@@ -20,7 +20,7 @@ async function run(term){
     return words.every(w=>hay.includes(w));
   });
   if(!hits.length){out.appendChild(empty('Za »'+q.value.trim()+'« ni zadetkov. Poskusi krajšo ali drugačno besedo.'));return}
-  const wrap=el('div');wrap.style.maxWidth='760px';
+  const wrap=el('div','results');
   hits.forEach(a=>wrap.appendChild(cardSide(a)));
   out.appendChild(wrap);
 }
@@ -30,4 +30,4 @@ form.addEventListener('submit',e=>{
   run(q.value);
 });
 const init=param('q');
-if(init){q.value=init;run(init)}
+if(init){q.value=init;run(init)}else q.focus();

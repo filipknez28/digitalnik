@@ -32,8 +32,10 @@ function shell(){
   content=el('main','a-content');content.id='main';
   w.append(navEl,content);root.appendChild(w);
 }
+let lastHash=location.hash,skipNext=false;
 async function route(){
   if(!content)return;
+  lastHash=location.hash;
   const [path,qs]=(location.hash||'#/').split('?');
   const params=new URLSearchParams(qs||'');
   const seg=path.replace(/^#\/?/,'').split('/');
@@ -57,7 +59,13 @@ async function route(){
     }
   }catch(e){console.warn(e);content.innerHTML='';content.appendChild(el('p','a-dim','Nekaj je šlo narobe: '+(e.message||e)))}
 }
-window.addEventListener('hashchange',route);
+// urejevalnik ob neshranjenih spremembah nastavi onbeforeunload; enako vprašamo pri premiku po meniju
+window.addEventListener('hashchange',()=>{
+  if(skipNext){skipNext=false;return}
+  const dirty=typeof window.onbeforeunload==='function'&&window.onbeforeunload();
+  if(dirty&&!confirm('Imaš neshranjene spremembe. Res zapustim urejevalnik?')){skipNext=true;location.hash=lastHash;return}
+  route();
+});
 
 gate('Nadzorna plošča','Nalagam …',false);
 authReady.then(()=>onUser(u=>{

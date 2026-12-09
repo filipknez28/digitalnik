@@ -1,6 +1,8 @@
 // Čistilec HTML z dovoljenim seznamom (članki). Vse, kar ni naštetega, se odstrani ali odvije.
 const ALLOWED=new Set(['P','BR','H2','H3','H4','STRONG','B','EM','I','U','A','UL','OL','LI','BLOCKQUOTE','FIGURE','FIGCAPTION','IMG','IFRAME','DIV','HR']);
 const DROP=new Set(['SCRIPT','STYLE','OBJECT','EMBED','LINK','META','TEMPLATE','NOSCRIPT','FORM','INPUT','BUTTON','TEXTAREA','SELECT','SVG','MATH']);
+// bloki: div, ki jih vsebuje, samo odvijemo; div z navadnim besedilom (vrstica iz urejevalnika) postane odstavek
+const BLOCK=new Set(['P','H2','H3','H4','UL','OL','LI','BLOCKQUOTE','FIGURE','IFRAME','DIV','HR']);
 const YT=/^https:\/\/(www\.youtube-nocookie\.com|www\.youtube\.com|player\.vimeo\.com)\/(embed\/|video\/)[\w-]+(\?[\w=&%-]*)?$/;
 
 function safeUrl(u,{mail=false}={}){
@@ -34,17 +36,30 @@ function clean(node){
       keep.referrerpolicy='strict-origin-when-cross-origin';
     }else if(tag==='DIV'){
       if(ch.classList.contains('vidwrap'))keep.class='vidwrap';
-      else{ch.replaceWith(...ch.childNodes);return}
+      else if([...ch.children].some(c=>BLOCK.has(c.tagName))){ch.replaceWith(...ch.childNodes);return}
+      else{const p=ch.ownerDocument.createElement('p');p.append(...ch.childNodes);ch.replaceWith(p);return}
     }
     [...ch.attributes].forEach(a=>ch.removeAttribute(a.name));
     Object.keys(keep).forEach(k=>ch.setAttribute(k,keep[k]));
   });
 }
 
+/** Besedilo in vrstične oznake neposredno v korenu (npr. prva vrstica iz urejevalnika) ovije v <p>. */
+function wrapLoose(root){
+  let run=[];
+  const flush=()=>{
+    if(run.some(n=>n.nodeType!==3||n.textContent.trim())){const p=root.ownerDocument.createElement('p');run[0].before(p);p.append(...run)}
+    run=[];
+  };
+  [...root.childNodes].forEach(n=>{if(n.nodeType===3||!BLOCK.has(n.tagName))run.push(n);else flush()});
+  flush();
+}
+
 /** Vrne očiščen HTML niz. */
 export function sanitizeHTML(html){
   const doc=new DOMParser().parseFromString('<body>'+(html||'')+'</body>','text/html');
   clean(doc.body);
+  wrapLoose(doc.body);
   return doc.body.innerHTML;
 }
 

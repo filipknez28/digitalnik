@@ -34,14 +34,21 @@ export function mountComments(host,articleId){
     const acts=el('div','acts');
     if(user&&user.uid===c.uid||isAdmin(user)){
       const d=el('button',null,'Izbriši');
-      d.addEventListener('click',async()=>{if(!confirm('Izbrišem komentar?'))return;try{await deleteDoc(doc(db,'comments',id));load()}catch(e){alert('Brisanje ni uspelo.')}});
+      d.addEventListener('click',async()=>{
+        if(!confirm('Izbrišem komentar?'))return;
+        try{await deleteDoc(doc(db,'comments',id));load()}catch(e){console.warn(e);alert('Brisanje ni uspelo.')}
+      });
       acts.appendChild(d);
     }
-    if(user&&user.uid!==c.uid){
-      const rp=el('button',null,'Prijavi');
+    // prijavo pravila dovolijo samo potrjenim računom, vsakemu enkrat
+    if(user&&user.emailVerified&&user.uid!==c.uid){
+      const done=(c.reportedBy||[]).includes(user.uid);
+      const rp=el('button',null,done?'Prijavljeno':'Prijavi');rp.disabled=done;
       rp.addEventListener('click',async()=>{
-        try{await updateDoc(doc(db,'comments',id),{reports:increment(1),reportedBy:arrayUnion(user.uid)});rp.textContent='Prijavljeno';rp.disabled=true}
-        catch(e){rp.textContent='Že prijavljeno';rp.disabled=true}
+        if(!confirm('Prijavim komentar kot neprimeren?'))return;
+        rp.disabled=true;
+        try{await updateDoc(doc(db,'comments',id),{reports:increment(1),reportedBy:arrayUnion(user.uid)});rp.textContent='Prijavljeno'}
+        catch(e){console.warn(e);rp.textContent='Prijava ni uspela';rp.disabled=false}
       });
       acts.appendChild(rp);
     }
@@ -60,12 +67,12 @@ export function mountComments(host,articleId){
     const f=el('form','cform');
     const lab=el('label','sr','Komentar');lab.htmlFor='cText';
     const t=el('textarea','in');t.id='cText';t.maxLength=MAX;t.placeholder='Kaj meniš? Bodi spoštljiv.';
-    const row2=el('div','row');
+    const bar=el('div','row');
     const cnt=el('span','count','0 / '+MAX);
     const btn=el('button','btn solid small','Objavi komentar');btn.type='submit';
     const msg=el('div','msg');msg.setAttribute('role','status');
     t.addEventListener('input',()=>cnt.textContent=t.value.length+' / '+MAX);
-    row2.append(cnt,btn);f.append(lab,t,row2,msg);
+    bar.append(cnt,btn);f.append(lab,t,bar,msg);
     f.addEventListener('submit',async e=>{
       e.preventDefault();
       const text=t.value.trim();

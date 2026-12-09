@@ -125,10 +125,13 @@ export function openAuth(m='in'){
 }
 
 /* ------- stanje računa v glavi ------- */
+let closeMenu=()=>{};
+document.addEventListener('click',()=>closeMenu());
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 function renderAccount(user){
   const box=document.getElementById('account');
   if(!box)return;
-  box.innerHTML='';
+  box.innerHTML='';closeMenu=()=>{};
   const bar=document.getElementById('verifyBar');
   bar.hidden=true;bar.innerHTML='';
   if(!user){
@@ -138,17 +141,22 @@ function renderAccount(user){
     return;
   }
   const av=el('button','avatar');
-  av.setAttribute('aria-haspopup','true');av.setAttribute('aria-label','Račun');
+  av.setAttribute('aria-haspopup','true');av.setAttribute('aria-expanded','false');av.setAttribute('aria-label','Račun');
   if(user.photoURL){const i=document.createElement('img');i.src=user.photoURL;i.alt='';i.referrerPolicy='no-referrer';av.appendChild(i)}
   else av.textContent=initials(user.displayName||user.email);
   const menu=el('div','menu');menu.hidden=true;
-  const who=el('div','who');who.appendChild(el('b',null,user.displayName||'Brez imena'));who.appendChild(document.createTextNode(user.email||''));
+  const who=el('div','who');const whoName=el('b');who.append(whoName,document.createTextNode(user.email||''));
   menu.appendChild(who);
   const prof=el('a',null,'Moj račun');prof.href='/profil';menu.appendChild(prof);
   if(isAdmin(user)){const a=el('a',null,'Nadzorna plošča');a.href='/admin';menu.appendChild(a)}
   const out=el('button',null,'Odjava');out.addEventListener('click',()=>signOut(auth));menu.appendChild(out);
-  av.addEventListener('click',e=>{e.stopPropagation();menu.hidden=!menu.hidden});
-  document.addEventListener('click',()=>{menu.hidden=true});
+  const toggle=open=>{
+    if(open)whoName.textContent=(auth.currentUser||user).displayName||'Brez imena'; // ime se lahko medtem spremeni (Moj račun)
+    menu.hidden=!open;av.setAttribute('aria-expanded',open);
+  };
+  closeMenu=()=>toggle(false);
+  av.addEventListener('click',e=>{e.stopPropagation();toggle(menu.hidden)});
+  menu.addEventListener('click',e=>e.stopPropagation());
   box.appendChild(av);box.appendChild(menu);
 
   const pwd=(user.providerData||[]).some(p=>p.providerId==='password');
@@ -161,7 +169,10 @@ function renderAccount(user){
     const ok=el('button','linkbtn','Potrdil sem');
     const st=el('span','dim');
     re.addEventListener('click',async()=>{try{await resendVerification();st.textContent='Poslano.'}catch(e){st.textContent=authError(e)}});
-    ok.addEventListener('click',async()=>{const u=await refreshUser();st.textContent=u.emailVerified?'Hvala, potrjeno.':'Še ni potrjeno.'});
+    ok.addEventListener('click',async()=>{
+      try{const u=await refreshUser();if(!u.emailVerified)st.textContent='Še ni potrjeno. Klikni povezavo v e-pošti.'}
+      catch(e){st.textContent=authError(e)}
+    });
     w.append(re,ok,st);
   }
 }
@@ -172,6 +183,10 @@ if(headHost)headHost.replaceWith(buildHeader());
 const footHost=document.getElementById('shell-foot');
 if(footHost)footHost.replaceWith(buildFooter());
 const burger=document.getElementById('burger'),drawer=document.getElementById('drawer');
-if(burger)burger.addEventListener('click',()=>{const o=drawer.classList.toggle('open');burger.setAttribute('aria-expanded',o)});
+const setDrawer=open=>{drawer.classList.toggle('open',open);burger.setAttribute('aria-expanded',open)};
+if(burger){
+  burger.addEventListener('click',()=>setDrawer(!drawer.classList.contains('open')));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')setDrawer(false)});
+}
 onUser(renderAccount);
 if(new URLSearchParams(location.search).get('prijava')!==null)openAuth('in');

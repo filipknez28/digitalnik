@@ -3,7 +3,7 @@
 Slovenski tehnološki medij. Statična stran (HTML/CSS/JS brez build koraka) + Firebase (Auth, Firestore) + Cloudinary (slike in podcasti). Gostuje na Vercelu.
 
 ## Zgradba
-- `index.html`, `clanek.html`, `kategorija.html`, `iskanje.html`, `profil.html`, `admin.html`
+- `index.html`, `clanek.html`, `kategorija.html`, `iskanje.html`, `profil.html`, `admin.html`, `404.html`
 - `css/` (`base.css` osnova, `portal.css` javne strani, `admin.css` nadzorna plošča)
 - `js/` (`firebase.js` init, `auth.js` računi, `shell.js` glava/noga/prijava, `data.js` branje, `admin/*` nadzorna plošča)
 - `firestore.rules`, `firestore.indexes.json`, `vercel.json`

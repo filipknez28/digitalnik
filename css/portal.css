@@ -28,6 +28,7 @@
   .hero-text{grid-column:1/-1}
   .hero-art{aspect-ratio:4/5}
 }
+.hero.solo{display:block}
 @media(max-width:620px){.hero{grid-template-columns:1fr}.hero-art{aspect-ratio:4/5;max-width:420px}}
 
 /* naslovi sklopov */
@@ -77,6 +78,9 @@
 .page-head{padding:clamp(32px,5vw,72px) 0 clamp(24px,3vw,40px)}
 .page-head h1{font-size:clamp(52px,8vw,120px)}
 .page-head p{font-family:var(--text);font-size:21px;color:var(--dim);max-width:34em;margin-top:14px}
+.related{margin-top:56px}
+.grid3>.empty{grid-column:1/-1}
+.actions-row{display:flex;gap:10px;flex-wrap:wrap}
 .empty{padding:48px 0;color:var(--dim);font-family:var(--text);font-size:20px}
 .empty .btn{margin-top:16px;font-family:var(--ui)}
 
@@ -89,6 +93,8 @@
 .nl button{background:var(--bg-deep);color:var(--lichen);border:0;border-radius:99px;padding:12px 24px;font-weight:700;cursor:pointer;font-size:16px}
 .nl button:hover{background:var(--ink);color:var(--bg-deep)}
 .nl small{display:block;margin-top:10px;font-size:13.5px}
+.nl-msg{margin-top:10px;font-weight:700;min-height:1.4em}
+.nl-msg:empty{display:none}
 @media(max-width:800px){.nl{grid-template-columns:1fr}}
 
 /* članek */
@@ -145,9 +151,12 @@
 /* iskanje */
 .search-box{display:flex;gap:10px;max-width:640px;margin-top:20px}
 .search-box .in{border-radius:99px;padding:13px 20px;font-size:17px}
+.results{max-width:760px}
 
 /* profil */
 .prof{max-width:560px;padding:clamp(30px,5vw,64px) 0}
 .prof h1{font-size:clamp(44px,6vw,72px);margin-bottom:22px}
 .prof .box{background:var(--surface);border-radius:var(--r-m);padding:22px;margin-bottom:18px}
 .prof .box h2{font-size:15px;color:var(--dim);font-weight:600;margin-bottom:8px}
+.prof-status{margin-top:6px}
+.prof-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}

@@ -15,11 +15,12 @@ let current=undefined; // undefined = še ne vemo
 let ready;
 export const authReady=new Promise(r=>ready=r);
 
-onAuthStateChanged(auth,async user=>{
+const notify=()=>listeners.forEach(fn=>fn(current));
+onAuthStateChanged(auth,user=>{
   current=user||null;
   if(user)ensureProfile(user).catch(e=>console.warn('profil:',e));
   ready();
-  listeners.forEach(fn=>fn(current));
+  notify();
 });
 export function onUser(fn){listeners.add(fn);if(current!==undefined)fn(current);return()=>listeners.delete(fn)}
 export const currentUser=()=>auth.currentUser;
@@ -63,17 +64,18 @@ export async function registerEmail(name,email,pass){
   await setDoc(ref,{email,displayName:name,photoURL:null,banned:false,createdAt:serverTimestamp()})
     .catch(()=>updateDoc(ref,{displayName:name}))
     .catch(e=>console.warn('profil:',e));
+  notify(); // glava naj pokaže pravo ime, ne »Brez imena«
   return cred.user;
 }
 export const loginEmail=(email,pass)=>signInWithEmailAndPassword(auth,email,pass);
 export function loginGoogle(){return signInWithPopup(auth,new GoogleAuthProvider())}
 export const resetPassword=email=>sendPasswordResetEmail(auth,email);
 export const resendVerification=()=>sendEmailVerification(auth.currentUser);
-/** Po kliku na potrditveno povezavo: osveži stanje in žeton. */
+/** Po kliku na potrditveno povezavo: osveži stanje in žeton. Strani se izrišejo znova samo, če se je potrditev spremenila. */
 export async function refreshUser(){
-  await auth.currentUser.reload();
-  await auth.currentUser.getIdToken(true);
-  listeners.forEach(fn=>fn(auth.currentUser));
+  const u=auth.currentUser,was=u.emailVerified;
+  await u.reload();
+  if(u.emailVerified!==was){await u.getIdToken(true);current=auth.currentUser;notify()}
   return auth.currentUser;
 }
 export async function renameSelf(name){

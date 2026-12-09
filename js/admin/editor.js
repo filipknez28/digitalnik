@@ -83,13 +83,13 @@ export async function renderEditor(host,id,user){
       <input class="in" id="eCapt" maxlength="200">
       <label class="f" for="eCred">Vir slike (ime ali povezava)</label>
       <input class="in" id="eCred" maxlength="200">
-      <button type="button" class="btn small danger" id="eCoverDel" hidden style="margin-top:12px">Odstrani sliko</button>
+      <button type="button" class="btn small danger ed-del" id="eCoverDel" hidden>Odstrani sliko</button>
     </div>
     <div class="a-box">
       <h3>Podcast</h3>
       <div id="eAudPrev"></div>
       <input type="file" id="eAud" accept="audio/*">
-      <button type="button" class="btn small danger" id="eAudDel" hidden style="margin-top:12px">Odstrani zvok</button>
+      <button type="button" class="btn small danger ed-del" id="eAudDel" hidden>Odstrani zvok</button>
     </div>
     ${id?'<button type="button" class="btn danger small" id="eDelete">Izbriši članek</button>':''}
   </aside>
@@ -126,7 +126,7 @@ export async function renderEditor(host,id,user){
     if(cover){const i=document.createElement('img');i.src=cover;i.alt='Naslovna slika';cp.appendChild(i)}
     $('eCoverDel').hidden=!cover;
     const ap=$('eAudPrev');ap.innerHTML='';
-    if(audio){const p=document.createElement('audio');p.controls=true;p.src=audio;p.style.width='100%';p.style.marginBottom='8px';ap.appendChild(p)}
+    if(audio){const p=document.createElement('audio');p.controls=true;p.src=audio;ap.appendChild(p)}
     $('eAudDel').hidden=!audio;
   }
   fill({
@@ -138,24 +138,24 @@ export async function renderEditor(host,id,user){
   /* lokalni osnutek (samodejno shranjevanje v brskalnik) */
   const initial=JSON.stringify(snapshot());
   try{
-    const saved=JSON.parse(localStorage.getItem(key)||'null');
-    if(saved&&JSON.stringify(saved.data)!==initial){
+    const stored=JSON.parse(localStorage.getItem(key)||'null');
+    if(stored&&JSON.stringify(stored.data)!==initial){
       restore.hidden=false;
-      restore.append(document.createTextNode('V brskalniku je neshranjena različica ('+new Date(saved.t).toLocaleString('sl-SI')+'). '));
+      restore.append(document.createTextNode('V brskalniku je neshranjena različica ('+new Date(stored.t).toLocaleString('sl-SI')+'). '));
       const r=el('button','linkbtn','Obnovi');r.type='button';
-      r.addEventListener('click',()=>{fill(saved.data);restore.hidden=true;slugTouched=!!saved.data.slug});
-      const d=el('button','linkbtn','Zavrzi');d.type='button';d.style.marginLeft='12px';
+      r.addEventListener('click',()=>{fill(stored.data);restore.hidden=true;slugTouched=!!stored.data.slug});
+      const d=el('button','linkbtn','Zavrzi');d.type='button';
       d.addEventListener('click',()=>{localStorage.removeItem(key);restore.hidden=true});
       restore.append(r,d);
     }
   }catch(e){}
-  let last=initial;
+  let saved=initial,last=initial; // saved = stanje v bazi, last = zadnja kopija v brskalniku
   const auto=setInterval(()=>{
-    if(!document.body.contains(form)){clearInterval(auto);return}
+    if(!document.body.contains(form)){clearInterval(auto);document.removeEventListener('selectionchange',keepRange);return}
     const cur=JSON.stringify(snapshot());
-    if(cur!==last&&cur!==initial){last=cur;try{localStorage.setItem(key,JSON.stringify({t:Date.now(),data:snapshot()}))}catch(e){}}
+    if(cur!==last&&cur!==saved){last=cur;try{localStorage.setItem(key,JSON.stringify({t:Date.now(),data:JSON.parse(cur)}))}catch(e){}}
   },4000);
-  window.onbeforeunload=()=>JSON.stringify(snapshot())!==last&&JSON.stringify(snapshot())!==initial?'Neshranjene spremembe.':undefined;
+  window.onbeforeunload=()=>JSON.stringify(snapshot())!==saved?'Neshranjene spremembe.':undefined;
 
   /* slug iz naslova */
   $('eTitle').addEventListener('input',()=>{if(!slugTouched)$('eSlug').value=slugify($('eTitle').value)});
@@ -164,12 +164,23 @@ export async function renderEditor(host,id,user){
 
   /* orodna vrstica */
   const body=$('eBody');
+  // Enter naj ustvari <p>, ne <div> (Chrome privzeto), sicer se vrstice ob čiščenju zlepijo
+  document.execCommand('defaultParagraphSeparator',false,'p');
+  // zadnji izbor v besedilu: gumbi, prompt() in nalaganje slike ga sicer izgubijo
+  let range=null;
+  const keepRange=()=>{const s=getSelection();if(s.rangeCount&&body.contains(s.anchorNode))range=s.getRangeAt(0).cloneRange()};
+  document.addEventListener('selectionchange',keepRange);
+  const restoreRange=()=>{
+    body.focus();
+    if(range&&body.contains(range.startContainer)){const s=getSelection();s.removeAllRanges();s.addRange(range)}
+  };
+  $('eTools').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()}); // fokus ostane v besedilu
   $('eTools').addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
-    body.focus();
+    restoreRange();
     if(b.dataset.cmd){document.execCommand(b.dataset.cmd);return}
     const act=b.dataset.act;
-    if(act==='link'){const u=prompt('Naslov povezave (https://…):');if(u)document.execCommand('createLink',false,u)}
+    if(act==='link'){const u=prompt('Naslov povezave (https://…):');if(u){restoreRange();document.execCommand('createLink',false,u.trim())}}
     else if(act==='h2')document.execCommand('formatBlock',false,'h2');
     else if(act==='h3')document.execCommand('formatBlock',false,'h3');
     else if(act==='quote')document.execCommand('formatBlock',false,'blockquote');
@@ -178,7 +189,7 @@ export async function renderEditor(host,id,user){
     else if(act==='img')$('eImgFile').click();
     else if(act==='video'){
       const idv=ytId(prompt('Prilepi YouTube povezavo:'));
-      if(idv)document.execCommand('insertHTML',false,'<div class="vidwrap"><iframe src="https://www.youtube-nocookie.com/embed/'+escA(idv)+'" title="Video" allowfullscreen loading="lazy"></iframe></div><p><br></p>');
+      if(idv){restoreRange();document.execCommand('insertHTML',false,'<div class="vidwrap"><iframe src="https://www.youtube-nocookie.com/embed/'+escA(idv)+'" title="Video" allowfullscreen loading="lazy"></iframe></div><p><br></p>')}
     }
   });
   body.addEventListener('paste',e=>{ // prilepi samo čisto besedilo, brez tujega oblikovanja
@@ -201,7 +212,7 @@ export async function renderEditor(host,id,user){
       if(vir)parts.push(/^https?:\/\//i.test(vir)?'vir: <a href="'+escA(vir)+'">'+esc(vir.replace(/^https?:\/\//,''))+'</a>':'vir: '+esc(vir));
       if(parts.length)h+='<figcaption>'+parts.join(' ')+'</figcaption>';
       h+='</figure><p><br></p>';
-      body.focus();document.execCommand('insertHTML',false,h);msg('');
+      restoreRange();document.execCommand('insertHTML',false,h);msg('');
     }catch(e){msg('Nalaganje slike ni uspelo: '+e.message,'err')}
   });
   $('eCover').addEventListener('change',async function(){
@@ -257,11 +268,11 @@ export async function renderEditor(host,id,user){
       else if(status==='published'&&!(a&&a.publishedAt))data.publishedAt=serverTimestamp();
       else if(!(a&&a.publishedAt))data.publishedAt=null;
       const newId=await saveArticle(id,data);
-      localStorage.removeItem(key);last=JSON.stringify(snapshot());window.onbeforeunload=null;
+      $('eSlug').value=slug;
+      localStorage.removeItem(key);saved=last=JSON.stringify(snapshot());
       msg(status==='published'?'Objavljeno.':'Osnutek shranjen.','ok');
       state.textContent=status==='published'?'Objavljeno':'Osnutek';state.className='a-badge '+status;
-      $('eSlug').value=slug;
-      if(!id){sessionStorage.setItem('dgFlash',status==='published'?'Objavljeno.':'Osnutek shranjen.');location.hash='#/uredi/'+newId}
+      if(!id){window.onbeforeunload=null;sessionStorage.setItem('dgFlash',status==='published'?'Objavljeno.':'Osnutek shranjen.');location.hash='#/uredi/'+newId}
     }catch(err){console.warn(err);msg('Shranjevanje ni uspelo ('+(err.code||err.message)+').','err')}
     btn.disabled=false;
   });
