@@ -1,18 +1,27 @@
 // Glava, noga, prijavno okno in meni računa: skupno vsem straneh.
-import {CATS,el,initials} from './util.js';
+import {CATS,setCats,el,initials,esc} from './util.js';
+import {loadCats,cachedCats} from './data.js';
 import {onUser,isAdmin,signOut,auth,registerEmail,loginEmail,loginGoogle,resetPassword,authError,resendVerification,refreshUser} from './auth.js';
 
 const GOOGLE_SVG='<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.9 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 40.4 44 35 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>';
 const SEARCH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
-const MARK_SVG='<svg class="logo-mark" viewBox="0 0 54 86" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 86V27a27 27 0 0 1 54 0v59zM14 59.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19z"/></svg>';
-const LOGO_HTML=MARK_SVG+'<span>Digitalnik<i>.</i></span>';
+const LOGO_HTML='<img class="logo-img" src="/logo.png" width="905" height="216" alt="Digitalnik">';
 const BURGER_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 
 const here=location.pathname.replace(/\/+$/,'');
-const navLinks=CATS.map(c=>{
-  const href='/kategorija/'+c.slug;
-  return `<a href="${href}"${here===href?' aria-current="page"':''}>${c.name}</a>`;
-}).join('');
+function navHTML(){
+  return CATS.filter(c=>c.showInHeader).map(c=>{
+    const href='/kategorija/'+encodeURIComponent(c.slug);
+    return `<a href="${href}"${here===href?' aria-current="page"':''}>${esc(c.name)}</a>`;
+  }).join('');
+}
+function renderNav(){
+  const m=document.querySelector('.mainnav');if(m)m.innerHTML=navHTML();
+  const d=document.getElementById('drawer');if(d)d.innerHTML=navHTML()+'<a href="/iskanje">Iskanje</a>';
+  const f=document.getElementById('footCats');
+  if(f)f.innerHTML=CATS.map(c=>`<li><a href="/kategorija/${encodeURIComponent(c.slug)}">${esc(c.name)}</a></li>`).join('');
+}
+setCats(cachedCats());
 
 function buildHeader(){
   const h=el('div');
@@ -20,7 +29,7 @@ function buildHeader(){
   <header class="site-head">
     <div class="wrap">
       <a class="logo" href="/" aria-label="Digitalnik, domov">${LOGO_HTML}</a>
-      <nav class="mainnav" aria-label="Rubrike">${navLinks}</nav>
+      <nav class="mainnav" aria-label="Rubrike">${navHTML()}</nav>
       <div class="head-tools">
         <a class="icon-btn" href="/iskanje" aria-label="Iskanje">${SEARCH_SVG}</a>
         <div class="account" id="account"></div>
@@ -28,7 +37,7 @@ function buildHeader(){
       </div>
     </div>
   </header>
-  <nav class="drawer" id="drawer" aria-label="Rubrike (mobilno)">${navLinks}<a href="/iskanje">Iskanje</a></nav>
+  <nav class="drawer" id="drawer" aria-label="Rubrike (mobilno)">${navHTML()}<a href="/iskanje">Iskanje</a></nav>
   <div class="verify-bar" id="verifyBar" hidden></div>`;
   return h;
 }
@@ -39,10 +48,10 @@ function buildFooter(){
   <div class="wrap">
     <div class="foot-grid">
       <div><a class="logo" href="/" aria-label="Digitalnik, domov">${LOGO_HTML}</a><p>Slovenski tehnološki medij: AI, telefoni, igre in internet. Brez fraz.</p></div>
-      <div><h4>Rubrike</h4><ul>${CATS.map(c=>`<li><a href="/kategorija/${c.slug}">${c.name}</a></li>`).join('')}</ul></div>
+      <div><h4>Rubrike</h4><ul id="footCats">${CATS.map(c=>`<li><a href="/kategorija/${encodeURIComponent(c.slug)}">${esc(c.name)}</a></li>`).join('')}</ul></div>
       <div><h4>Digitalnik</h4><ul><li><a href="/iskanje">Iskanje</a></li><li><a href="/#novicnik">Novičnik</a></li><li><a href="/profil">Moj račun</a></li></ul></div>
     </div>
-    <div class="foot-end"><span>© ${new Date().getFullYear()} Digitalnik</span><span>Narejeno v Sloveniji</span></div>
+    <div class="foot-end"><span>© ${new Date().getFullYear()} Digitalnik</span><span>Izdelava strani: FK Digital</span></div>
   </div>`;
   return f;
 }
@@ -174,4 +183,5 @@ if(footHost)footHost.replaceWith(buildFooter());
 const burger=document.getElementById('burger'),drawer=document.getElementById('drawer');
 if(burger)burger.addEventListener('click',()=>{const o=drawer.classList.toggle('open');burger.setAttribute('aria-expanded',o)});
 onUser(renderAccount);
+loadCats().then(renderNav);
 if(new URLSearchParams(location.search).get('prijava')!==null)openAuth('in');

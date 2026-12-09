@@ -29,11 +29,7 @@
     <div class="nl">
       <div><h2>Digitalnik v tvojem e-naslovu</h2><p>Ena novica, ki šteje. AI, telefoni, igre in internet, brez fraz.</p></div>
       <div>
-        <form action="https://api.web3forms.com/submit" method="POST">
-          <input type="hidden" name="access_key" value="9ba40909-6fa1-4d5a-8a4b-c585440fc282">
-          <input type="hidden" name="subject" value="Prijava na Digitalnik novičnik">
-          <input type="hidden" name="from_name" value="Digitalnik - prijava na novičnik">
-          <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
+        <form action="https://buttondown.com/api/emails/embed-subscribe/digitalnik" method="post" target="popupwindow" onsubmit="window.open('https://buttondown.com/digitalnik','popupwindow')">
           <label class="sr" for="nlMail">E-poštni naslov</label>
           <input id="nlMail" type="email" name="email" placeholder="tvoj@eposta.si" required>
           <button type="submit">Naroči me</button>

@@ -1,5 +1,6 @@
 import {el,initials} from './util.js';
-import {onUser,isAdmin,renameSelf,signOut,auth,resendVerification,refreshUser,authError} from './auth.js';
+import {onUser,isAdmin,renameSelf,setPhoto,signOut,auth,resendVerification,refreshUser,authError} from './auth.js';
+import {cldUpload} from './upload.js';
 import {openAuth} from './shell.js';
 
 const root=document.getElementById('prof');
@@ -11,6 +12,29 @@ onUser(u=>{
     const btn=el('button','btn solid','Prijava ali registracija');btn.style.marginTop='14px';btn.addEventListener('click',()=>openAuth('in'));
     b.appendChild(btn);root.appendChild(b);return;
   }
+  const ph=el('div','box');
+  ph.appendChild(el('h2',null,'Profilna slika'));
+  const row=el('div','ph-row');
+  const av=el('div','avatar big');
+  if(u.photoURL){const i=document.createElement('img');i.src=u.photoURL;i.alt='';i.referrerPolicy='no-referrer';av.appendChild(i)}else av.textContent=initials(u.displayName||u.email);
+  const side=el('div');
+  const file=document.createElement('input');file.type='file';file.accept='image/*';file.hidden=true;
+  const pick=el('button','btn small','Izberi sliko');pick.type='button';
+  const rm=el('button','btn small','Odstrani');rm.type='button';rm.hidden=!u.photoURL;rm.style.marginLeft='8px';
+  const pm=el('div','msg');pm.setAttribute('role','status');
+  pick.addEventListener('click',()=>file.click());
+  file.addEventListener('change',async()=>{
+    const f=file.files[0];if(!f)return;
+    if(f.size>5*1024*1024){pm.className='msg err';pm.textContent='Slika je prevelika (največ 5 MB).';return}
+    pm.className='msg';pm.textContent='Nalagam …';
+    try{
+      const url=(await cldUpload(f,'avatar')).replace('/upload/','/upload/c_fill,g_auto,w_256,h_256,f_auto,q_auto/');
+      await setPhoto(url);
+    }catch(e){console.warn(e);pm.className='msg err';pm.textContent='Nalaganje ni uspelo. Poskusi manjšo sliko.'}
+  });
+  rm.addEventListener('click',async()=>{try{await setPhoto(null)}catch(e){pm.className='msg err';pm.textContent='Odstranjevanje ni uspelo.'}});
+  side.append(pick,rm,file,pm);row.append(av,side);ph.appendChild(row);root.appendChild(ph);
+
   const info=el('div','box');
   info.appendChild(el('h2',null,'E-pošta'));
   info.appendChild(el('p',null,u.email||''));

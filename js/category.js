@@ -1,7 +1,8 @@
 import {el,CATS,catName,pathSlug,setMeta} from './util.js';
-import {latest} from './data.js';
+import {latest,loadCats} from './data.js';
 import {cardMedium,empty} from './cards.js';
 
+await loadCats();
 const slug=pathSlug();
 const cat=CATS.find(c=>c.slug===slug);
 const list=document.getElementById('list');

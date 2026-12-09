@@ -1,6 +1,6 @@
 // Iskanje po naslovu, povzetku in oznakah med zadnjimi 200 objavljenimi članki (dovolj za mlad medij)
 import {el,param} from './util.js';
-import {latest} from './data.js';
+import {latest,loadCats} from './data.js';
 import {cardSide,empty} from './cards.js';
 
 const form=document.getElementById('sForm'),q=document.getElementById('q'),out=document.getElementById('results');
@@ -12,7 +12,7 @@ async function run(term){
   term=norm(term).trim();
   if(!term){out.appendChild(empty('Vpiši, kar iščeš.'));return}
   if(!pool){
-    try{pool=await latest(200)}catch(e){console.warn(e);out.appendChild(empty('Iskanje trenutno ni na voljo.'));return}
+    try{await loadCats();pool=await latest(200)}catch(e){console.warn(e);out.appendChild(empty('Iskanje trenutno ni na voljo.'));return}
   }
   const words=term.split(/\s+/);
   const hits=pool.filter(a=>{
