@@ -57,7 +57,7 @@ button{font:inherit;color:inherit}
 .site-head{position:sticky;top:0;z-index:60;background:rgba(11,31,23,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .site-head .wrap{display:flex;align-items:center;gap:clamp(16px,3vw,40px);height:68px}
 .logo{display:inline-flex;align-items:center;line-height:0}
-.logo-img{height:30px;width:auto;display:block}
+.logo-img{height:35px;width:auto;display:block}
 .mainnav{display:flex;gap:4px;margin-right:auto}
 .mainnav a{padding:8px 14px;border-radius:99px;font-weight:600;font-size:15px;color:var(--dim);transition:background .15s,color .15s}
 .mainnav a:hover{color:var(--ink);background:var(--surface)}
