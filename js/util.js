@@ -1,13 +1,12 @@
 // Skupni pripomočki
 export const BOSS='filip.knez28@gmail.com';
-export const CATS=[
-  {slug:'ai',name:'AI'},
-  {slug:'telefoni',name:'Telefoni'},
-  {slug:'igre',name:'Igre'},
-  {slug:'internet',name:'Internet'},
-  {slug:'startupi',name:'Startupi'}
-];
-export const catName=s=>(CATS.find(c=>c.slug===s)||{}).name||'';
+/** Rubrike: polni se iz Firestora (loadCats v data.js). Isto polje, zato uvozi vidijo spremembe. */
+export const CATS=[];
+export function setCats(list){CATS.length=0;CATS.push(...list)}
+export const catName=s=>{
+  const c=CATS.find(c=>c.slug===s);
+  return c?c.name:(s?s.charAt(0).toUpperCase()+s.slice(1):'');
+};
 
 export function el(tag,cls,txt){
   const e=document.createElement(tag);

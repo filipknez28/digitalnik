@@ -79,4 +79,11 @@ export async function refreshUser(){
 export async function renameSelf(name){
   await updateProfile(auth.currentUser,{displayName:name});
   await updateDoc(doc(db,'users',auth.currentUser.uid),{displayName:name});
+  listeners.forEach(fn=>fn(auth.currentUser));
+}
+/** Profilna slika (URL ali null za odstranitev). */
+export async function setPhoto(url){
+  await updateProfile(auth.currentUser,{photoURL:url});
+  await updateDoc(doc(db,'users',auth.currentUser.uid),{photoURL:url});
+  listeners.forEach(fn=>fn(auth.currentUser));
 }

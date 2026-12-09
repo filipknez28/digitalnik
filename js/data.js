@@ -1,5 +1,6 @@
 // Branje člankov in postavitve iz Firestore (javni del)
 import {db,collection,doc,getDoc,getDocs,query,where,orderBy,limit} from './firebase.js';
+import {setCats} from './util.js';
 
 const norm=d=>({...d.data(),id:d.id});
 const A=()=>collection(db,'articles');
@@ -29,4 +30,21 @@ export async function resolve(ids,pool){
   const m=new Map((pool||[]).map(a=>[a.id,a]));
   const out=await Promise.all((ids||[]).map(async id=>m.get(id)||await byId(id)));
   return out.filter(Boolean);
+}
+
+/** Rubrike iz baze (najprej hiter predpomnilnik iz seje, nato sveži podatki). */
+let catsPromise=null;
+export function cachedCats(){try{return JSON.parse(sessionStorage.getItem('dg-cats')||'[]')}catch(e){return []}}
+export function loadCats(force){
+  if(catsPromise&&!force)return catsPromise;
+  catsPromise=(async()=>{
+    try{
+      const s=await getDocs(query(collection(db,'categories'),orderBy('order','asc')));
+      const list=s.docs.map(d=>({id:d.id,slug:d.data().slug||d.id,name:d.data().name||d.id,order:d.data().order||0,showInHeader:d.data().showInHeader!==false}));
+      setCats(list);
+      try{sessionStorage.setItem('dg-cats',JSON.stringify(list))}catch(e){}
+      return list;
+    }catch(e){console.warn('rubrike:',e);const c=cachedCats();setCats(c);return c}
+  })();
+  return catsPromise;
 }

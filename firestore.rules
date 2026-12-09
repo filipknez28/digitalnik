@@ -21,6 +21,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Rubrike: javno branje, urejanje samo admin
+    match /categories/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Postavitev prve strani
     match /layout/{id} {
       allow read: if true;

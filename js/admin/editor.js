@@ -68,7 +68,7 @@ export async function renderEditor(host,id,user){
     <div class="a-box">
       <h3>Podatki</h3>
       <label class="f" for="eCat">Rubrika</label>
-      <select class="in" id="eCat"><option value="">Izberi rubriko</option>${CATS.map(c=>`<option value="${c.slug}">${c.name}</option>`).join('')}</select>
+      <select class="in" id="eCat"><option value="">Brez rubrike</option>${CATS.map(c=>`<option value="${c.slug}">${esc(c.name)}</option>`).join('')}</select>
       <label class="f" for="eSlug">Povezava (slug)</label>
       <input class="in" id="eSlug" maxlength="80" autocomplete="off">
       <div class="a-hint" id="eSlugHint"></div>
@@ -239,7 +239,6 @@ export async function renderEditor(host,id,user){
     const title=$('eTitle').value.trim();
     const status=$('eStatus').value;
     if(!title){msg('Manjka naslov.','err');$('eTitle').focus();return}
-    if(status==='published'&&!$('eCat').value){msg('Za objavo izberi rubriko.','err');$('eCat').focus();return}
     const html=sanitizeHTML(body.innerHTML);
     if(status==='published'&&!html.replace(/<[^>]*>/g,'').trim()&&!/<(img|iframe)/.test(html)){msg('Besedilo je prazno.','err');body.focus();return}
     const btn=$('eSave');btn.disabled=true;msg('Shranjujem …');

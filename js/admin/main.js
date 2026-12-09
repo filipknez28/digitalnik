@@ -8,10 +8,12 @@ import {renderComments} from './comments.js';
 import {renderLayout} from './layout.js';
 import {renderUsers} from './users.js';
 import {renderMigrate} from './migrate.js';
+import {renderCategories} from './categories.js';
+import {loadCats} from '../data.js';
 
 const root=document.getElementById('adminRoot');
 const NAV=[
-  ['#/','Pregled'],['#/clanki','Članki'],['#/komentarji','Komentarji'],
+  ['#/','Pregled'],['#/clanki','Članki'],['#/komentarji','Komentarji'],['#/rubrike','Rubrike'],
   ['#/postavitev','Prva stran'],['#/uporabniki','Uporabniki'],['#/uvoz','Uvoz starih novic']
 ];
 let user=null,content=null,navEl=null;
@@ -50,6 +52,7 @@ async function route(){
       case'nov':await renderEditor(content,null,user);break;
       case'uredi':await renderEditor(content,seg[1],user);break;
       case'komentarji':await renderComments(content,params.get('f')||'vsi');break;
+      case'rubrike':await renderCategories(content);break;
       case'postavitev':await renderLayout(content);break;
       case'uporabniki':await renderUsers(content);break;
       case'uvoz':await renderMigrate(content);break;
@@ -68,5 +71,5 @@ authReady.then(()=>onUser(u=>{
     return gate('Ni dostopa',unverified?'Potrdi e-poštni naslov in osveži stran.':'Ta račun nima pravic urednika.',false);
   }
   if(!content)shell();
-  route();
+  loadCats().then(route);
 }));

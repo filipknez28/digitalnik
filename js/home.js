@@ -1,6 +1,6 @@
 // Naslovnica: postavitev iz layout/home, sicer samo najnovejši članki
 import {el,CATS,catName,articleUrl,relTime} from './util.js';
-import {latest,getLayout,resolve} from './data.js';
+import {latest,getLayout,resolve,loadCats} from './data.js';
 import {cardLarge,cardMedium,cardRow,cardSide,coverImg} from './cards.js';
 
 const hero=document.getElementById('hero');
@@ -36,7 +36,7 @@ function section(title,href,linkText){
 
 async function main(){
   let all=[],layout={};
-  try{[all,layout]=await Promise.all([latest(40),getLayout()])}
+  try{[all,layout]=await Promise.all([latest(40),getLayout(),loadCats()]).then(r=>[r[0],r[1]])}
   catch(e){console.warn(e);hero.innerHTML='';hero.appendChild(el('p','empty','Člankov trenutno ni mogoče naložiti. Osveži stran čez nekaj trenutkov.'));return}
 
   if(!all.length){

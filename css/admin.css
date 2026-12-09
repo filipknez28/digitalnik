@@ -12,6 +12,7 @@
 .a-content{padding:clamp(20px,3vw,40px);min-width:0}
 .a-content h1{font-family:var(--display);font-stretch:80%;font-weight:800;font-size:clamp(34px,4vw,52px);letter-spacing:-.025em;line-height:1}
 .a-dim{color:var(--dim)}
+.a-content>p.a-dim{margin:12px 0 18px}
 .a-bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:space-between;margin-bottom:22px}
 .a-bar h1{margin-right:auto}
 .a-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
@@ -64,6 +65,14 @@ td.a-row-actions{padding-top:10px}
 .cover-prev img{width:100%;border-radius:var(--r-s);margin-bottom:10px;aspect-ratio:16/10;object-fit:cover}
 .ed-side input[type=file]{font-size:13px;width:100%;margin-top:6px}
 @media(max-width:1000px){.ed{grid-template-columns:1fr}}
+
+/* rubrike */
+.a-addrow{display:flex;gap:10px;max-width:480px}
+.a-cats{list-style:none;margin-top:10px}
+.a-cats li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.a-cats .in{flex:1;min-width:160px}
+.a-check{display:flex;align-items:center;gap:6px;font-size:14.5px;white-space:nowrap}
+.a-check input{width:18px;height:18px;accent-color:var(--mint)}
 
 /* postavitev */
 .lay{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;margin-top:20px;align-items:start}

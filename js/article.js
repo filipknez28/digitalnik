@@ -1,6 +1,6 @@
 // Stran članka
 import {el,catName,fmtDate,pathSlug,setMeta,articleUrl} from './util.js';
-import {bySlug,latest} from './data.js';
+import {bySlug,latest,loadCats} from './data.js';
 import {proseNode} from './sanitize.js';
 import {coverImg,cardMedium,empty} from './cards.js';
 import {mountComments} from './comments.js';
@@ -10,6 +10,7 @@ const root=document.getElementById('article');
 function plain(html){const d=document.createElement('div');d.innerHTML=html||'';return d.textContent.replace(/\s+/g,' ').trim()}
 
 async function main(){
+  await loadCats();
   const slug=pathSlug();
   let a=null;
   try{a=await bySlug(slug)}catch(e){console.warn(e);root.innerHTML='';root.appendChild(empty('Članka trenutno ni mogoče naložiti. Osveži stran čez nekaj trenutkov.'));return}
