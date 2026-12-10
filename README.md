@@ -23,3 +23,10 @@ Dostop ima samo račun `filip.knez28@gmail.com` s potrjeno e-pošto. To preverja
 python3 -m http.server 8000
 ```
 Čisti URL-ji (`/clanek/slug`) delujejo šele na Vercelu (`vercel.json`).
+
+## Pravno (zasebnost, piškotki, pogoji)
+- Strani `/zasebnost`, `/piskotki`, `/pogoji`. **Pred javno objavo v `js/site.js` vpiši podatke izdajatelja** (ime, naslov, e-pošta, matična št.); do tedaj so na straneh označeni z rdečim `[dopolni: …]`.
+- Registracija zahteva kljukico soglasja; v `users/{uid}` se shranita `consentAt` in `policyVersion`. Ob spremembi besedil povečaj `POLICY_VERSION` in `datum` v `js/site.js`.
+- Profil: uporabnik lahko prenese svoje podatke (JSON) in izbriše račun s komentarji.
+- Pisave so gostovane lokalno (`/fonts`), brez Google Fonts. Piškotkov za sledenje ni, zato pasica ni potrebna; če dodaš analitiko ali oglase, dodaj pasico s soglasjem in posodobi `/piskotki`.
+- Po spremembi `firestore.rules` jih ponovno objavi v Firebase konzoli.

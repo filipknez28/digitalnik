@@ -153,3 +153,20 @@
 .ph-row{display:flex;gap:18px;align-items:center}
 .avatar.big{width:84px;height:84px;font-size:30px;cursor:default;flex:none}
 .prof .box h2{font-size:15px;color:var(--dim);font-weight:600;margin-bottom:8px}
+
+/* pravne strani */
+.legal{max-width:760px;padding:clamp(28px,5vw,64px) 0}
+.legal h1{font-size:clamp(40px,6vw,80px);margin-bottom:6px;text-wrap:balance}
+.legal .meta{color:var(--dim);margin-bottom:26px}
+.legal h2{font-family:var(--display);font-weight:800;font-stretch:85%;font-size:26px;letter-spacing:-.02em;margin:34px 0 10px}
+.legal p,.legal li{font-family:var(--text);font-size:19px;line-height:1.65;color:#dbe6dc}
+.legal p{margin:0 0 14px}
+.legal ul{padding-left:1.3em;margin:0 0 14px}.legal li{margin-bottom:8px}
+.legal a{color:var(--mint);text-decoration:underline;text-underline-offset:3px}
+.legal .box-todo{background:var(--surface);border-radius:var(--r-m);padding:14px 18px;font-family:var(--ui);font-size:15.5px}
+.legal .todo{background:var(--signal);color:var(--bg-deep);padding:0 6px;border-radius:4px;font-weight:600}
+.table-wrap{overflow-x:auto;margin:10px 0 18px}
+.legal table{width:100%;border-collapse:collapse;font-size:15.5px}
+.legal th,.legal td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-family:var(--ui);font-size:15px;color:var(--ink)}
+.legal th{color:var(--dim);font-weight:600}
+.danger-zone{border:1px solid var(--signal)!important}

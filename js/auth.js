@@ -3,9 +3,11 @@ import {
   auth,db,doc,getDoc,setDoc,serverTimestamp,updateDoc,
   GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,
   createUserWithEmailAndPassword,signInWithEmailAndPassword,updateProfile,
-  sendEmailVerification,sendPasswordResetEmail
+  sendEmailVerification,sendPasswordResetEmail,deleteUser,reauthenticateWithPopup,reauthenticateWithCredential,EmailAuthProvider,
+  collection,query,where,getDocs,deleteDoc
 } from './firebase.js';
 import {BOSS} from './util.js';
+import {POLICY_VERSION} from './site.js';
 
 export {auth,signOut};
 export const isAdmin=u=>!!u&&u.email===BOSS&&u.emailVerified===true;
@@ -28,7 +30,7 @@ async function ensureProfile(user){
   const ref=doc(db,'users',user.uid);
   const snap=await getDoc(ref);
   if(!snap.exists()){
-    await setDoc(ref,{email:user.email,displayName:user.displayName||(user.email||'').split('@')[0],photoURL:user.photoURL||null,banned:false,createdAt:serverTimestamp()});
+    await setDoc(ref,{email:user.email,displayName:user.displayName||(user.email||'').split('@')[0],photoURL:user.photoURL||null,banned:false,createdAt:serverTimestamp(),consentAt:serverTimestamp(),policyVersion:POLICY_VERSION});
   }
 }
 export async function getProfile(uid){
@@ -60,7 +62,7 @@ export async function registerEmail(name,email,pass){
   await sendEmailVerification(cred.user);
   // profil lahko že ustvari onAuthStateChanged (z imenom iz e-pošte): potem samo popravimo ime
   const ref=doc(db,'users',cred.user.uid);
-  await setDoc(ref,{email,displayName:name,photoURL:null,banned:false,createdAt:serverTimestamp()})
+  await setDoc(ref,{email,displayName:name,photoURL:null,banned:false,createdAt:serverTimestamp(),consentAt:serverTimestamp(),policyVersion:POLICY_VERSION})
     .catch(()=>updateDoc(ref,{displayName:name}))
     .catch(e=>console.warn('profil:',e));
   return cred.user;
@@ -86,4 +88,32 @@ export async function setPhoto(url){
   await updateProfile(auth.currentUser,{photoURL:url});
   await updateDoc(doc(db,'users',auth.currentUser.uid),{photoURL:url});
   listeners.forEach(fn=>fn(auth.currentUser));
+}
+
+/** Ponovna potrditev identitete (Firebase za izbris računa zahteva svežo prijavo). */
+async function reauth(){
+  const u=auth.currentUser;
+  if((u.providerData||[]).some(p=>p.providerId==='google.com'))return reauthenticateWithPopup(u,new GoogleAuthProvider());
+  const pw=prompt('Za potrditev vpiši svoje geslo:');
+  if(!pw){const e=new Error('preklic');e.code='cancelled';throw e}
+  return reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,pw));
+}
+/** Izbris računa: komentarji, profil, nato prijavni račun. */
+export async function deleteAccount(){
+  const u=auth.currentUser;
+  await reauth();
+  const cs=await getDocs(query(collection(db,'comments'),where('uid','==',u.uid)));
+  await Promise.all(cs.docs.map(d=>deleteDoc(d.ref)));
+  await deleteDoc(doc(db,'users',u.uid));
+  await deleteUser(u);
+}
+/** Izvoz vseh podatkov, ki jih imamo o uporabniku (pravica do dostopa in prenosljivosti). */
+export async function exportMyData(){
+  const u=auth.currentUser;
+  const prof=await getDoc(doc(db,'users',u.uid));
+  const cs=await getDocs(query(collection(db,'comments'),where('uid','==',u.uid)));
+  const ser=o=>JSON.parse(JSON.stringify(o,(k,v)=>v&&v.toDate?v.toDate().toISOString():v));
+  return {racun:{uid:u.uid,email:u.email,emailPotrjen:u.emailVerified,ime:u.displayName,slika:u.photoURL},
+          profil:prof.exists()?ser(prof.data()):null,
+          komentarji:cs.docs.map(d=>({id:d.id,...ser(d.data())}))};
 }
