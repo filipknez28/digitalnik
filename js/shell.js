@@ -51,7 +51,7 @@ function buildFooter(){
       <div><h4>Rubrike</h4><ul id="footCats">${CATS.map(c=>`<li><a href="/kategorija/${encodeURIComponent(c.slug)}">${esc(c.name)}</a></li>`).join('')}</ul></div>
       <div><h4>Digitalnik</h4><ul><li><a href="/iskanje">Iskanje</a></li><li><a href="/#novicnik">Novičnik</a></li><li><a href="/profil">Moj račun</a></li></ul></div>
     </div>
-    <div class="foot-end"><span>© ${new Date().getFullYear()} Digitalnik</span><span>Izdelava strani: FK Digital</span></div>
+    <div class="foot-end"><span>© ${new Date().getFullYear()} Digitalnik</span><span class="foot-legal"><a href="/zasebnost">Zasebnost</a><a href="/piskotki">Piškotki</a><a href="/pogoji">Pogoji uporabe</a></span><span>Izdelava strani: FK Digital</span></div>
   </div>`;
   return f;
 }
@@ -74,8 +74,10 @@ function buildModal(){
       <div id="nameRow" hidden><label class="f" for="aName">Ime, ki se prikaže pri komentarjih</label><input class="in" id="aName" autocomplete="nickname" maxlength="40"></div>
       <label class="f" for="aMail">E-pošta</label><input class="in" id="aMail" type="email" autocomplete="email" required>
       <div id="passRow"><label class="f" for="aPass">Geslo</label><input class="in" id="aPass" type="password" autocomplete="current-password" minlength="8"></div>
+      <label class="consent" id="consentRow" hidden><input type="checkbox" id="aConsent"><span>Stara sem/sem vsaj 15 let, strinjam se s <a href="/pogoji" target="_blank">Pogoji uporabe</a> in sem prebral/a <a href="/zasebnost" target="_blank">Politiko zasebnosti</a>.</span></label>
       <button class="btn solid full" id="aSubmit" type="submit">Prijavi se</button>
     </form>
+    <p class="legal-note" id="gNote">Če računa še nimaš, ga z Google prijavo ustvariš in s tem sprejmeš <a href="/pogoji" target="_blank">Pogoje uporabe</a> in <a href="/zasebnost" target="_blank">Politiko zasebnosti</a>.</p>
     <div class="foot-links"><button type="button" class="linkbtn" id="aForgot">Pozabljeno geslo</button><button type="button" class="linkbtn" id="aClose">Zapri</button></div>
     <div class="msg" id="aMsg" role="status" aria-live="polite"></div>
   </div>`;
@@ -92,6 +94,7 @@ function buildModal(){
     $('authTitle').textContent=m==='up'?'Registracija':'Prijava';
     $('authSub').textContent=m==='up'?'Brezplačno. Potrdit boš moral e-poštni naslov.':'Z računom lahko komentiraš pod članki.';
     $('passRow').hidden=false;$('aForgot').hidden=m==='up';
+    $('consentRow').hidden=m!=='up';$('gNote').hidden=m==='up';
     msg('');
   }
   modal.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
@@ -102,6 +105,7 @@ function buildModal(){
 
   $('gBtn').addEventListener('click',async()=>{
     msg('');
+    if(mode==='up'&&!$('aConsent').checked){msg('Za nadaljevanje potrdi soglasje s Pogoji in Politiko zasebnosti.');return}
     try{await loginGoogle();close()}
     catch(e){if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')msg(authError(e))}
   });
@@ -116,6 +120,7 @@ function buildModal(){
     const mail=$('aMail').value.trim(),pass=$('aPass').value,name=$('aName').value.trim();
     if(!mail){msg('Vpiši e-poštni naslov.');return}
     if(mode==='up'&&!name){msg('Vpiši ime.');return}
+    if(mode==='up'&&!$('aConsent').checked){msg('Za registracijo potrdi soglasje s Pogoji in Politiko zasebnosti.');return}
     if(pass.length<8){msg('Geslo naj ima vsaj 8 znakov.');return}
     const btn=$('aSubmit');btn.disabled=true;
     try{

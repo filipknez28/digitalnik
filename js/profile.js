@@ -1,5 +1,5 @@
 import {el,initials} from './util.js';
-import {onUser,isAdmin,renameSelf,setPhoto,signOut,auth,resendVerification,refreshUser,authError} from './auth.js';
+import {onUser,isAdmin,renameSelf,setPhoto,signOut,auth,resendVerification,refreshUser,authError,deleteAccount,exportMyData} from './auth.js';
 import {cldUpload} from './upload.js';
 import {openAuth} from './shell.js';
 
@@ -61,6 +61,35 @@ onUser(u=>{
     try{await renameSelf(v);msg.className='msg ok';msg.textContent='Shranjeno.'}catch(err){msg.className='msg err';msg.textContent='Shranjevanje ni uspelo.'}
   });
   root.appendChild(nm);
+
+  const dz=el('div','box');
+  dz.appendChild(el('h2',null,'Moji podatki'));
+  const dp=el('p','dim','Prenesi kopijo svojih podatkov ali trajno izbriši račun. Izbris odstrani tudi tvoje komentarje. Več v Politiki zasebnosti.');
+  dp.style.marginBottom='12px';dz.appendChild(dp);
+  const dm=el('div','msg');dm.setAttribute('role','status');
+  const ex=el('button','btn small','Prenesi moje podatke');ex.type='button';
+  ex.addEventListener('click',async()=>{
+    try{
+      const d=await exportMyData();
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));
+      a.download='digitalnik-moji-podatki.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+      dm.className='msg ok';dm.textContent='Prenos je pripravljen.';
+    }catch(e){dm.className='msg err';dm.textContent='Prenos ni uspel.'}
+  });
+  const del=el('button','btn small','Izbriši račun');del.type='button';del.style.marginLeft='8px';
+  del.addEventListener('click',async()=>{
+    if(!confirm('Račun in vsi tvoji komentarji bodo trajno izbrisani. Nadaljujem?'))return;
+    dm.className='msg';dm.textContent='Brišem …';
+    try{await deleteAccount();location.href='/'}
+    catch(e){
+      dm.className='msg err';
+      dm.textContent=(e&&(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request'))?'Preklicano.':(e&&e.code==='cancelled')?'Brisanje preklicano.':'Brisanje ni uspelo. Odjavi se, prijavi znova in poskusi še enkrat.';
+    }
+  });
+  dz.append(ex,del,dm);dz.classList.add('danger-zone');
+  if(isAdmin(u)){const n=el('p','dim','Račun urednika je vezan na nadzorno ploščo; z izbrisom izgubiš dostop.');n.style.marginTop='10px';dz.appendChild(n)}
+  root.appendChild(dz);
 
   const acts=el('div');acts.style.cssText='display:flex;gap:10px;flex-wrap:wrap';
   if(isAdmin(u)){const a=el('a','btn solid','Nadzorna plošča');a.href='/admin';acts.appendChild(a)}
