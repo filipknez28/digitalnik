@@ -57,7 +57,7 @@ function buildFooter(){
   f.innerHTML=`
   <div class="wrap">
     <div class="foot-grid">
-      <div><a class="logo" href="/" aria-label="Digitalnik, domov">${LOGO_HTML}</a><p>Slovenski tehnološki medij: AI, telefoni, igre in internet. Brez fraz.</p></div>
+      <div><a class="logo" href="/" aria-label="Digitalnik, domov">${LOGO_HTML}</a><p>Slovenski tehnološki medij: AI, telefoni, igre in internet. Ko tehnološke novice postanejo razumljive.</p></div>
       <div><h4>Rubrike</h4><ul id="footCats">${footCatsHTML()}</ul></div>
       <div><h4>Digitalnik</h4><ul><li><a href="/iskanje">Iskanje</a></li><li><a href="/#novicnik">Novičnik</a></li><li><a href="/profil">Moj račun</a></li></ul></div>
     </div>
