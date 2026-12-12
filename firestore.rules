@@ -10,9 +10,12 @@ service cloud.firestore {
     }
     function signedIn() { return request.auth != null; }
     function isVerified() { return signedIn() && request.auth.token.email_verified == true; }
+    // Blokada je zapisana ločeno (bans/{uid}), da jo uporabnik z izbrisom svojega profila ne more odstraniti.
+    // Zaradi tega lahko tudi blokiran uporabnik sam izbriše račun (pravica do izbrisa).
     function notBanned() {
-      return !exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.banned != true;
+      return !exists(/databases/$(database)/documents/bans/$(request.auth.uid))
+        && (!exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.banned != true);
     }
 
     // Članki: javno samo objavljeni; osnutke vidi in piše samo admin
@@ -53,7 +56,7 @@ service cloud.firestore {
       allow update: if (signedIn() && request.auth.uid == uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','photoURL']))
         || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['banned']));
-      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid && resource.data.banned == false);
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
     }
 
     // Komentarji
@@ -91,6 +94,12 @@ service cloud.firestore {
     match /commentMeta/{id} {
       allow read, delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow create, update: if false;
+    }
+
+    // Blokirani računi: samo oznaka računa in čas. Piše samo admin; uporabnik lahko prebere svoj zapis (da vidi, zakaj ne more komentirati)
+    match /bans/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if isAdmin();
     }
 
     // Blokirani IP-ji (zgoščeni): samo admin; strežnik jih bere s servisnim računom

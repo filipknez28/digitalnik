@@ -33,7 +33,7 @@ Vklop (enkrat, brez tega komentarji delujejo kot prej, neposredno prek Firestore
 Pravne strani opisujejo to obdelavo (zgoščen IP 30 dni, blokade do 365 dni); ne vklapljaj blokade IP, če besedil ne objaviš.
 
 ## Varnostne glave (Vercel)
-`vercel.json` vsebuje HSTS, Permissions-Policy in CSP. Strogi del CSP (`object-src`, `base-uri`, `frame-ancestors`, `form-action`) je vklopljen. Polna CSP (skripte, povezave, okvirji) je zaenkrat samo v `Content-Security-Policy-Report-Only`: po objavi odpri stran z odprto konzolo (prijava z Google, članek z videom, komentar, admin, nalaganje slike) in preveri, da ni opozoril »Content Security Policy«. Če jih ni, vrednost iz `Content-Security-Policy-Report-Only` prestavi v `Content-Security-Policy`.
+`vercel.json` vsebuje HSTS, Permissions-Policy in CSP. Polna CSP je vklopljena (`Content-Security-Policy`). Lokalno je preverjena za vse lastne strani; prijava z Google, Firestore in nalaganje v Cloudinary delujejo prek gstatic.com, googleapis.com, firebaseapp.com in api.cloudinary.com, ki so v njej naštete. Po objavi enkrat preizkusi prijavo z Google, komentar, članek z videom in nalaganje slike z odprto konzolo; če se pojavi opozorilo »Content Security Policy« za legitimen vir, ga dodaj v ustrezno direktivo v `vercel.json`.
 
 ## Admin
 Dostop ima samo račun `filip.knez28@gmail.com` s potrjeno e-pošto. To preverjajo Firestore pravila, ne samo vmesnik.
@@ -47,7 +47,7 @@ python3 -m http.server 8000
 ## Pravno (zasebnost, piškotki, pogoji)
 - Strani `/zasebnost`, `/piskotki`, `/pogoji`. **Pred javno objavo v `js/site.js` vpiši podatke izdajatelja** (ime, naslov, e-pošta, matična št.); do tedaj so na straneh označeni z rdečim `[dopolni: …]`.
 - Registracija zahteva kljukico soglasja; v `users/{uid}` se shranita `consentAt` in `policyVersion`. Ob spremembi besedil povečaj `POLICY_VERSION` in `datum` v `js/site.js`.
-- Profil: uporabnik lahko prenese svoje podatke (JSON) in izbriše račun s komentarji (in zgoščenimi IP-ji ob njih). Blokiran uporabnik računa ne more izbrisati sam, piše naj izdajatelju (to piše v politiki).
+- Profil: uporabnik lahko prenese svoje podatke (JSON) in izbriše račun s komentarji (in zgoščenimi IP-ji ob njih). Blokiran uporabnik račun lahko izbriše; blokada ostane v `bans/{uid}` (samo oznaka in čas).
 - Ob skritju komentarja admin vpiše razlog; avtor ga vidi pod člankom (obrazložitev odločitve). Videi v člankih so samo `youtube-nocookie` (tako piše politika).
 - Vdelani YouTube/Vimeo v starih člankih: `youtube.com/embed` se samodejno pretvori v `youtube-nocookie`, Vimeo se ne prikaže.
 - Pisave so gostovane lokalno (`/fonts`), brez Google Fonts. Piškotkov za sledenje ni, zato pasica ni potrebna; če dodaš analitiko ali oglase, dodaj pasico s soglasjem in posodobi `/piskotki`.

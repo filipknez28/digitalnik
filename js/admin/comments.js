@@ -1,7 +1,7 @@
 // Moderiranje komentarjev
 import {el,relTime,fmtDateTime} from '../util.js';
 import {db,collection,getDocs,query,orderBy,limit,updateDoc,deleteDoc,doc,getDoc,setDoc,serverTimestamp,Timestamp} from '../firebase.js';
-import {listArticles} from './api.js';
+import {listArticles,setBan,isBannedUid} from './api.js';
 
 export async function renderComments(host,filter='vsi'){
   host.innerHTML='';
@@ -24,7 +24,7 @@ export async function renderComments(host,filter='vsi'){
 
   async function isBanned(uid){
     if(uid in banned)return banned[uid];
-    try{const s=await getDoc(doc(db,'users',uid));banned[uid]=!!(s.exists()&&s.data().banned)}catch(e){banned[uid]=false}
+    banned[uid]=await isBannedUid(uid);
     return banned[uid];
   }
   async function draw(){
@@ -67,7 +67,7 @@ export async function renderComments(host,filter='vsi'){
       const ban=el('button','btn small danger',b?'Odblokiraj avtorja':'Blokiraj avtorja');
       ban.addEventListener('click',async()=>{
         if(!b&&!confirm('Blokiram avtorja »'+(c.authorName||'')+'«? Ne bo mogel več komentirati.'))return;
-        await updateDoc(doc(db,'users',c.uid),{banned:!b});banned[c.uid]=!b;draw();
+        await setBan(c.uid,!b);banned[c.uid]=!b;draw();
       });
       acts.appendChild(ban);
       const ipb=el('button','btn small danger','Blokiraj IP');

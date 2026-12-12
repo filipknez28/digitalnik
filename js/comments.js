@@ -1,5 +1,5 @@
 // Komentarji pod člankom: branje za vse, pisanje za prijavljene s potrjeno e-pošto
-import {db,collection,addDoc,getDocs,deleteDoc,updateDoc,doc,query,where,orderBy,serverTimestamp,increment,arrayUnion} from './firebase.js';
+import {db,collection,addDoc,getDocs,getDoc,deleteDoc,updateDoc,doc,query,where,orderBy,serverTimestamp,increment,arrayUnion} from './firebase.js';
 import {el,relTime,initials} from './util.js';
 import {onUser,isAdmin,getProfile} from './auth.js';
 import {openAuth} from './shell.js';
@@ -123,7 +123,11 @@ export function mountComments(host,articleId){
   onUser(async u=>{
     user=u;banned=false;
     renderForm();
-    if(u){try{const p=await getProfile(u.uid);banned=!!(p&&p.banned)}catch(e){}renderForm()}
+    if(u){
+      try{const p=await getProfile(u.uid);banned=!!(p&&p.banned)}catch(e){}
+      try{if(!banned&&(await getDoc(doc(db,'bans',u.uid))).exists())banned=true}catch(e){}
+      renderForm()
+    }
     load();
   });
 }

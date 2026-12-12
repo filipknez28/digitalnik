@@ -44,12 +44,13 @@ module.exports=async(req,res)=>{
     if(!u.emailVerified)return out(res,403,{error:'unverified'});
 
     const ipHash=F.hashIp(F.clientIp(req));
-    const [profile,article,ban]=await Promise.all([
+    const [profile,article,ban,userBan]=await Promise.all([
       F.getDoc('users/'+u.uid),
       F.getDoc('articles/'+encodeURIComponent(articleId)),
-      F.getDoc('ipbans/'+ipHash)
+      F.getDoc('ipbans/'+ipHash),
+      F.getDoc('bans/'+u.uid)
     ]);
-    if(profile&&profile.banned===true)return out(res,403,{error:'banned'});
+    if(userBan||(profile&&profile.banned===true))return out(res,403,{error:'banned'});
     if(ban&&ban.until&&new Date(ban.until).getTime()>Date.now())return out(res,403,{error:'ipban'});
     if(!article||article.status!=='published')return out(res,404,{error:'article'});
 
