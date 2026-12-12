@@ -1,33 +1,51 @@
-// Iskanje po naslovu, povzetku in oznakah med zadnjimi 200 objavljenimi članki (dovolj za mlad medij)
+// Stran /iskanje: zadetki se pokažejo že med tipkanjem, brez ponovnega nalaganja strani.
 import {el,param} from './util.js';
-import {latest,loadCats} from './data.js';
 import {cardSide,empty} from './cards.js';
+import {getPool,find} from './searchcore.js';
 
 const form=document.getElementById('sForm'),q=document.getElementById('q'),out=document.getElementById('results');
-let pool=null;
-const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
+let seq=0,timer=0;
 
-async function run(term){
+function setUrl(v){
+  const url=v?'?q='+encodeURIComponent(v):location.pathname;
+  history.replaceState(null,'',url);
+  document.title=(v?v+' · ':'')+'Iskanje | Digitalnik';
+}
+async function run(raw){
+  const v=String(raw||'').trim();
+  const my=++seq;
+  if(!v){out.innerHTML='';out.appendChild(empty('Vpiši, kar iščeš.'));return}
+  let pool;
+  try{
+    const p=getPool();
+    // »Iščem …« pokažemo le, če nabor še ni naložen (sicer bi utripalo ob vsakem znaku)
+    const slow=setTimeout(()=>{if(my===seq){out.innerHTML='';out.appendChild(el('p','search-status','Iščem …'))}},120);
+    pool=await p;clearTimeout(slow);
+  }catch(e){console.warn(e);if(my===seq){out.innerHTML='';out.appendChild(empty('Iskanje trenutno ni na voljo. Poskusi čez nekaj trenutkov.'))}return}
+  if(my!==seq)return;
+  const hits=find(pool,v);
   out.innerHTML='';
-  term=norm(term).trim();
-  if(!term){out.appendChild(empty('Vpiši, kar iščeš.'));return}
-  if(!pool){
-    try{await loadCats();pool=await latest(200)}catch(e){console.warn(e);out.appendChild(empty('Iskanje trenutno ni na voljo.'));return}
-  }
-  const words=term.split(/\s+/);
-  const hits=pool.filter(a=>{
-    const hay=norm([a.title,a.dek,(a.tags||[]).join(' ')].join(' '));
-    return words.every(w=>hay.includes(w));
-  });
-  if(!hits.length){out.appendChild(empty('Za »'+q.value.trim()+'« ni zadetkov. Poskusi krajšo ali drugačno besedo.'));return}
+  if(!hits.length){out.appendChild(empty('Za »'+v+'« ni zadetkov. Poskusi krajšo ali drugačno besedo.'));return}
   const wrap=el('div');wrap.style.maxWidth='760px';
+  wrap.appendChild(el('p','search-count',hits.length===1?'1 zadetek':hits.length+(hits.length===2?' zadetka':hits.length<5?' zadetki':' zadetkov')));
   hits.forEach(a=>wrap.appendChild(cardSide(a)));
   out.appendChild(wrap);
 }
 form.addEventListener('submit',e=>{
   e.preventDefault();
-  history.replaceState(null,'','?q='+encodeURIComponent(q.value.trim()));
-  run(q.value);
+  clearTimeout(timer);
+  setUrl(q.value.trim());run(q.value);
+  // na telefonu po potrditvi skrij tipkovnico, da se vidijo zadetki
+  if(!matchMedia('(pointer:fine)').matches)q.blur();
 });
+q.addEventListener('input',()=>{
+  clearTimeout(timer);
+  timer=setTimeout(()=>{setUrl(q.value.trim());run(q.value)},180);
+});
+
 const init=param('q');
-if(init){q.value=init;run(init)}
+if(init){q.value=init;setUrl(init);run(init)}
+else{
+  getPool().catch(()=>{}); // nabor naložimo vnaprej, da je prvi zadetek takojšen
+  if(matchMedia('(pointer:fine)').matches)q.focus();
+}

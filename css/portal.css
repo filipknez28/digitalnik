@@ -145,6 +145,8 @@
 /* iskanje */
 .search-box{display:flex;gap:10px;max-width:640px;margin-top:20px}
 .search-box .in{border-radius:99px;padding:13px 20px;font-size:17px}
+.search-box .btn{flex:none;padding:0 24px;font-size:15px}
+@media(max-width:600px){.search-box .in{padding:12px 18px}.search-box .btn{padding:0 18px}}
 
 /* profil */
 .prof{max-width:560px;padding:clamp(30px,5vw,64px) 0}
@@ -170,3 +172,13 @@
 .legal th,.legal td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-family:var(--ui);font-size:15px;color:var(--ink)}
 .legal th{color:var(--dim);font-weight:600}
 .danger-zone{border:1px solid var(--signal)!important}
+
+/* nadomestni bloki med nalaganjem */
+.sk-art{aspect-ratio:3/4;border-radius:999px 999px var(--r-s) var(--r-s)}
+@media(max-width:1000px){.sk-art{aspect-ratio:4/5}}
+@media(max-width:620px){.sk-art{max-width:420px;width:100%}}
+.sk-cover{aspect-ratio:16/9;max-height:78vh;border-radius:var(--r-m);margin-top:8px}
+.sk-card{display:flex;flex-direction:column;gap:6px}
+.sk-img{aspect-ratio:16/10;margin-bottom:8px}
+.search-status{padding:20px 0;color:var(--dim);font-family:var(--text);font-size:18px}
+.search-count{color:var(--dim);font-size:14.5px;margin-bottom:12px}

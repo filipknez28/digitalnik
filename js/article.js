@@ -1,5 +1,5 @@
 // Stran članka
-import {el,catName,fmtDate,pathSlug,setMeta,articleUrl} from './util.js';
+import {el,catName,fmtDate,pathSlug,setMeta,articleUrl,noindex} from './util.js';
 import {bySlug,latest,loadCats} from './data.js';
 import {proseNode} from './sanitize.js';
 import {coverImg,cardMedium,empty} from './cards.js';
@@ -14,14 +14,16 @@ async function main(){
   const slug=pathSlug();
   let a=null;
   try{a=await bySlug(slug)}catch(e){console.warn(e);root.innerHTML='';root.appendChild(empty('Članka trenutno ni mogoče naložiti. Osveži stran čez nekaj trenutkov.'));return}
-  root.innerHTML='';
+  // glavo članka strežnik že vpiše v HTML; takrat ne animiramo, da naslov ne utripne
+  const ssr=!!root.querySelector('.art-head:not([aria-hidden])');
+  root.innerHTML='';root.removeAttribute('aria-busy');if(!ssr)root.classList.add('fade-in');
   if(!a){
-    document.title='Članek ni najden | Digitalnik';
+    document.title='Članek ni najden | Digitalnik';noindex();
     const b=el('a','btn','Nazaj na naslovnico');b.href='/';
     root.appendChild(empty('Tega članka ni več ali povezava ni pravilna.',b));return;
   }
   const desc=a.dek||plain(a.body).slice(0,160);
-  setMeta(a.title,desc,a.cover&&a.cover.url);
+  setMeta(a.title,desc,a.cover&&a.cover.url,articleUrl(a));
 
   const head=el('header','art-head');
   const c=el('a','cat',catName(a.category)||'Novice');c.href=a.category?'/kategorija/'+a.category:'/';

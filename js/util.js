@@ -63,13 +63,22 @@ function meta(attr,key,val){
   if(!m){m=document.createElement('meta');m.setAttribute(attr,key);document.head.appendChild(m)}
   m.setAttribute('content',val);
 }
-export function setMeta(title,desc,img){
+export const ORIGIN='https://www.digitalnik.top';
+/** Meta oznake po nalaganju (strežnik jih za članke in rubrike vpiše že v HTML; to je rezerva). */
+export function setMeta(title,desc,img,path){
   document.title=title?title+' | Digitalnik':'Digitalnik';
   meta('name','description',desc);
-  meta('property','og:title',title);
-  meta('property','og:description',desc);
-  if(img)meta('property','og:image',img);
+  meta('property','og:title',title);meta('name','twitter:title',title);
+  meta('property','og:description',desc);meta('name','twitter:description',desc);
+  if(img){meta('property','og:image',img);meta('name','twitter:image',img)}
+  if(path){
+    const url=ORIGIN+path;
+    let l=document.head.querySelector('link[rel=canonical]');
+    if(!l){l=document.createElement('link');l.rel='canonical';document.head.appendChild(l)}
+    l.href=url;meta('property','og:url',url);
+  }
 }
+export function noindex(){meta('name','robots','noindex,follow')}
 export function initials(name){
   const p=String(name||'?').trim().split(/\s+/);
   return (p[0][0]+(p[1]?p[1][0]:'')).toUpperCase();
