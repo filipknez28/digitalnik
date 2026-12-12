@@ -6,6 +6,7 @@ const L=require('./_lib.js');
 const TZ='Europe/Ljubljana';
 const fmtDate=iso=>{try{return new Date(iso).toLocaleDateString('sl-SI',{day:'numeric',month:'long',year:'numeric',timeZone:TZ})}catch(e){return ''}};
 const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
+const readMin=t=>Math.max(1,Math.round(((t||'').match(/\S+/g)||[]).length/200));
 const PUBLISHER={'@type':'NewsMediaOrganization',name:'Digitalnik',url:L.ORIGIN+'/',logo:{'@type':'ImageObject',url:L.ORIGIN+'/icon-512.png',width:512,height:512}};
 
 function send(res,status,html,maxAge){
@@ -52,7 +53,7 @@ async function article(slug){
   html=L.replaceSeo(html,L.seoBlock({title:(a.title||'Članek')+' | Digitalnik',desc,url,image:img,type:'article',extra}));
   // glava članka že v HTML: naslov se pokaže takoj, iskalniki ga vidijo brez JS
   const catHref=a.category?'/kategorija/'+encodeURIComponent(a.category):'/';
-  const head=`<header class="art-head"><a class="cat" href="${L.esc(catHref)}">${L.esc(catName)}</a><h1 class="h-display">${L.esc(a.title||'')}</h1>${a.dek?`<p class="dek">${L.esc(a.dek)}</p>`:''}<div class="byline"><b>${L.esc(a.author||'Uredništvo')}</b>${a.publishedAt?`<span>${L.esc(fmtDate(a.publishedAt))}</span>`:''}</div></header>`;
+  const head=`<header class="art-head"><a class="cat" href="${L.esc(catHref)}">${L.esc(catName)}</a><h1 class="h-display">${L.esc(a.title||'')}</h1>${a.dek?`<p class="dek">${L.esc(a.dek)}</p>`:''}<div class="byline"><b>${L.esc(a.author||'Uredništvo')}</b>${a.publishedAt?`<time datetime="${L.esc(a.publishedAt)}">${L.esc(fmtDate(a.publishedAt))}</time>`:''}<span>${readMin(L.plain(a.body))} min branja</span></div></header>`;
   html=html.replace(/<!--art-head-->[\s\S]*?<!--\/art-head-->/,()=>head);
   if(!cover)html=html.replace(/<div class="sk sk-cover"[^>]*><\/div>/,'');
   return [200,html,300];

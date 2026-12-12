@@ -181,10 +181,17 @@ export async function renderEditor(host,id,user){
       if(idv)document.execCommand('insertHTML',false,'<div class="vidwrap"><iframe src="https://www.youtube-nocookie.com/embed/'+escA(idv)+'" title="Video" allowfullscreen loading="lazy"></iframe></div><p><br></p>');
     }
   });
-  body.addEventListener('paste',e=>{ // prilepi samo čisto besedilo, brez tujega oblikovanja
+  // nove vrstice naj bodo odstavki <p> (brskalnik sicer piše <div>, kar se na strani zlepi v eno kepo)
+  try{document.execCommand('defaultParagraphSeparator',false,'p')}catch(e){}
+  const ensureP=()=>{if(!body.textContent.trim()&&!body.querySelector('img,iframe'))body.innerHTML='<p><br></p>'};
+  body.addEventListener('focus',ensureP);
+  body.addEventListener('paste',e=>{ // prilepi samo čisto besedilo, brez tujega oblikovanja; vsaka vrstica je odstavek
     e.preventDefault();
-    const t=(e.clipboardData||window.clipboardData).getData('text/plain');
-    document.execCommand('insertText',false,t);
+    const t=((e.clipboardData||window.clipboardData).getData('text/plain')||'').replace(/\r/g,'').replace(/\u00a0/g,' ');
+    const paras=t.split(/\n+/).map(s=>s.replace(/[ \t]+/g,' ').trim()).filter(Boolean);
+    if(!paras.length)return;
+    if(paras.length===1){document.execCommand('insertText',false,paras[0]);return}
+    document.execCommand('insertHTML',false,paras.map(s=>'<p>'+esc(s)+'</p>').join(''));
   });
   const msg=(t,kind)=>{const m=$('eMsg');m.textContent=t||'';m.className='msg '+(kind||'')};
   const flash=sessionStorage.getItem('dgFlash');if(flash){sessionStorage.removeItem('dgFlash');msg(flash,'ok')}
@@ -226,7 +233,8 @@ export async function renderEditor(host,id,user){
     h.appendChild(el('span','cat',catName($('eCat').value)||'Novice'));
     h.appendChild(el('h1','h-display',$('eTitle').value||'Naslov članka'));
     if($('eDek').value)h.appendChild(el('p','dek',$('eDek').value));
-    const by=el('div','byline');by.appendChild(el('b',null,$('eAuthor').value||'Uredništvo'));by.appendChild(el('span',null,fmtDate(new Date())));h.appendChild(by);
+    const words=(body.textContent.match(/\S+/g)||[]).length;
+    const by=el('div','byline');by.appendChild(el('b',null,$('eAuthor').value||'Uredništvo'));by.appendChild(el('span',null,fmtDate($('eDate').value?new Date($('eDate').value):new Date())));by.appendChild(el('span',null,Math.max(1,Math.round(words/200))+' min branja'));h.appendChild(by);
     box.appendChild(h);
     if(cover){const f=el('figure','art-cover');const i=document.createElement('img');i.src=cover;i.alt='';f.appendChild(i);if($('eCapt').value||$('eCred').value)f.appendChild(el('figcaption',null,[$('eCapt').value,$('eCred').value&&('Vir: '+$('eCred').value)].filter(Boolean).join(' ')));box.appendChild(f)}
     const col=el('div','art-col');const b=el('div','art-body');b.appendChild(proseNode(body.innerHTML));col.appendChild(b);box.appendChild(col);
