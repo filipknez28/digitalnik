@@ -14,7 +14,7 @@ async function main(){
   const slug=pathSlug();
   let a=null;
   try{a=await bySlug(slug)}catch(e){console.warn(e);root.innerHTML='';root.appendChild(empty('Članka trenutno ni mogoče naložiti. Osveži stran čez nekaj trenutkov.'));return}
-  root.innerHTML='';
+  root.innerHTML='';root.removeAttribute('aria-busy');root.classList.add('fade-in');
   if(!a){
     document.title='Članek ni najden | Digitalnik';
     const b=el('a','btn','Nazaj na naslovnico');b.href='/';

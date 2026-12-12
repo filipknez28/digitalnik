@@ -32,9 +32,9 @@ export async function resolve(ids,pool){
   return out.filter(Boolean);
 }
 
-/** Rubrike iz baze (najprej hiter predpomnilnik iz seje, nato sveži podatki). */
+/** Rubrike iz baze (najprej hiter lokalni predpomnilnik, nato sveži podatki). */
 let catsPromise=null;
-export function cachedCats(){try{return JSON.parse(sessionStorage.getItem('dg-cats')||'[]')}catch(e){return []}}
+export function cachedCats(){try{return JSON.parse(localStorage.getItem('dg-cats')||sessionStorage.getItem('dg-cats')||'[]')}catch(e){return []}}
 export function loadCats(force){
   if(catsPromise&&!force)return catsPromise;
   catsPromise=(async()=>{
@@ -42,7 +42,7 @@ export function loadCats(force){
       const s=await getDocs(query(collection(db,'categories'),orderBy('order','asc')));
       const list=s.docs.map(d=>({id:d.id,slug:d.data().slug||d.id,name:d.data().name||d.id,order:d.data().order||0,showInHeader:d.data().showInHeader!==false}));
       setCats(list);
-      try{sessionStorage.setItem('dg-cats',JSON.stringify(list))}catch(e){}
+      try{localStorage.setItem('dg-cats',JSON.stringify(list))}catch(e){}
       return list;
     }catch(e){console.warn('rubrike:',e);const c=cachedCats();setCats(c);return c}
   })();

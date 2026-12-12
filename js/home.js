@@ -34,13 +34,14 @@ function section(title,href,linkText){
   s.appendChild(h);return s;
 }
 
+function ready(){hero.removeAttribute('aria-busy');hero.classList.add('fade-in')}
 async function main(){
   let all=[],layout={};
   try{[all,layout]=await Promise.all([latest(40),getLayout(),loadCats()]).then(r=>[r[0],r[1]])}
-  catch(e){console.warn(e);hero.innerHTML='';hero.appendChild(el('p','empty','Člankov trenutno ni mogoče naložiti. Osveži stran čez nekaj trenutkov.'));return}
+  catch(e){console.warn(e);hero.innerHTML='';ready();hero.appendChild(el('p','empty','Člankov trenutno ni mogoče naložiti. Osveži stran čez nekaj trenutkov.'));return}
 
   if(!all.length){
-    hero.innerHTML='';
+    hero.innerHTML='';ready();
     hero.style.display='block';
     const t=el('div','hero-text');
     t.appendChild(el('h1','h-display hero-title','Kmalu prva novica'));
@@ -66,7 +67,7 @@ async function main(){
   }
 
   // hero + Zdaj
-  hero.innerHTML='';
+  hero.innerHTML='';ready();
   const [txt,art]=heroBlock(heroA);
   const nowList=all.filter(a=>a.id!==heroA.id).slice(0,5);
   hero.append(txt,art,nowBlock(nowList));

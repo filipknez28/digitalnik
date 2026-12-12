@@ -5,7 +5,8 @@ Slovenski tehnološki medij. Statična stran (HTML/CSS/JS brez build koraka) + F
 ## Zgradba
 - `index.html`, `clanek.html`, `kategorija.html`, `iskanje.html`, `profil.html`, `admin.html`
 - `css/` (`base.css` osnova, `portal.css` javne strani, `admin.css` nadzorna plošča)
-- `js/` (`firebase.js` init, `auth.js` računi, `shell.js` glava/noga/prijava, `data.js` branje, `admin/*` nadzorna plošča)
+- Glava (`<header class="site-head">`) je vpisana v vsaki HTML datoteki, da je vidna takoj; če jo spreminjaš, jo spremeni v vseh in v `headerHTML()` v `js/shell.js`.
+- `js/` (`firebase.js` init, `auth.js` računi, `shell.js` glava/noga/prijava/hitro iskanje (brez statičnega uvoza Firebase, da se glava pokaže takoj), `searchcore.js` skupna logika iskanja, `data.js` branje, `admin/*` nadzorna plošča)
 - `firestore.rules`, `firestore.indexes.json`, `vercel.json`
 
 ## Enkratna nastavitev (Firebase konzola, projekt digitalnik-slovenia)
