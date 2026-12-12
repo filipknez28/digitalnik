@@ -33,4 +33,14 @@ export async function saveArticle(id,data){
 }
 export const removeArticle=id=>deleteDoc(doc(db,'articles',id));
 export const setStatus=(id,status,extra={})=>updateDoc(doc(db,'articles',id),{status,updatedAt:serverTimestamp(),...extra});
+/** Blokada računa: bans/{uid} (obstane, tudi če uporabnik izbriše profil) + zastavica v users za prikaz. */
+export async function setBan(uid,on){
+  if(on)await setDoc(doc(db,'bans',uid),{createdAt:serverTimestamp()});
+  else await deleteDoc(doc(db,'bans',uid));
+  try{await updateDoc(doc(db,'users',uid),{banned:!!on})}catch(e){/* profil je morda izbrisan */}
+}
+export async function isBannedUid(uid){
+  try{if((await getDoc(doc(db,'bans',uid))).exists())return true}catch(e){}
+  try{const s=await getDoc(doc(db,'users',uid));return !!(s.exists()&&s.data().banned)}catch(e){return false}
+}
 export {Timestamp,serverTimestamp};

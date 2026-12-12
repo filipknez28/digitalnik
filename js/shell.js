@@ -369,3 +369,6 @@ if(footHost)footHost.replaceWith(buildFooter());
 authP().then(A=>A.onUser(u=>renderAccount(A,u))).catch(e=>console.warn('prijava:',e));
 dataP().then(D=>D.loadCats()).then(renderNav).catch(()=>{});
 if(new URLSearchParams(location.search).get('prijava')!==null)openAuth('in');
+
+// Obrazci z data-popup (novičnik): po oddaji odpri stran storitve v oknu (brez inline onsubmit, zaradi CSP)
+document.querySelectorAll('form[data-popup]').forEach(f=>f.addEventListener('submit',()=>window.open(f.dataset.popup,'popupwindow')));

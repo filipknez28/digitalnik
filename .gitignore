@@ -1,0 +1,10 @@
+# Urejevalnik (DigitalnikUrejevalnik.hta) shranjuje GitHub žeton in osnutke poleg index.html; nikoli v git
+token.txt
+osnutek.txt
+.env
+.env.*
+.vercel
+node_modules
+*.log
+*-service-account*.json
+*firebase-adminsdk*.json

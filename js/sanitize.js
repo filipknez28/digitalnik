@@ -1,7 +1,7 @@
 // Čistilec HTML z dovoljenim seznamom (članki). Vse, kar ni naštetega, se odstrani ali odvije.
 const ALLOWED=new Set(['P','BR','H2','H3','H4','STRONG','B','EM','I','U','A','UL','OL','LI','BLOCKQUOTE','FIGURE','FIGCAPTION','IMG','IFRAME','DIV','HR']);
 const DROP=new Set(['SCRIPT','STYLE','OBJECT','EMBED','LINK','META','TEMPLATE','NOSCRIPT','FORM','INPUT','BUTTON','TEXTAREA','SELECT','SVG','MATH']);
-const YT=/^https:\/\/(www\.youtube-nocookie\.com|www\.youtube\.com|player\.vimeo\.com)\/(embed\/|video\/)[\w-]+(\?[\w=&%-]*)?$/;
+const YT=/^https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]+(\?[\w=&%-]*)?$/; // samo način brez piškotkov (tako piše tudi politika zasebnosti)
 
 function safeUrl(u,{mail=false}={}){
   u=(u||'').trim();
@@ -28,7 +28,7 @@ function clean(node){
       if(!s){ch.remove();return}
       keep.src=s;keep.alt=ch.getAttribute('alt')||'';keep.loading='lazy';
     }else if(tag==='IFRAME'){
-      const s=ch.getAttribute('src')||'';
+      const s=(ch.getAttribute('src')||'').replace(/^https:\/\/www\.youtube\.com\/embed\//,'https://www.youtube-nocookie.com/embed/');
       if(!YT.test(s)){ch.remove();return}
       keep.src=s;keep.title=ch.getAttribute('title')||'Video';keep.loading='lazy';keep.allowfullscreen='';
       keep.referrerpolicy='strict-origin-when-cross-origin';

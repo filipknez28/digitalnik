@@ -1,6 +1,7 @@
 // Registrirani bralci
 import {el,fmtDateTime} from '../util.js';
-import {db,collection,getDocs,query,orderBy,limit,updateDoc,doc} from '../firebase.js';
+import {db,collection,getDocs,query,orderBy,limit} from '../firebase.js';
+import {setBan} from './api.js';
 
 export async function renderUsers(host){
   host.innerHTML='';
@@ -22,7 +23,7 @@ export async function renderUsers(host){
     const b=el('button','btn small'+(u.banned?' danger':''),u.banned?'Blokiran: odblokiraj':'Dovoljeno: blokiraj');
     b.addEventListener('click',async()=>{
       if(!u.banned&&!confirm('Blokiram uporabnika '+(u.email||'')+'?'))return;
-      await updateDoc(doc(db,'users',u.id),{banned:!u.banned});u.banned=!u.banned;
+      await setBan(u.id,!u.banned);u.banned=!u.banned;
       b.textContent=u.banned?'Blokiran: odblokiraj':'Dovoljeno: blokiraj';b.className='btn small'+(u.banned?' danger':'');
     });
     td.appendChild(b);tr.appendChild(td);tb.appendChild(tr);

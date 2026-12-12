@@ -104,6 +104,10 @@ export async function deleteAccount(){
   await reauth();
   const cs=await getDocs(query(collection(db,'comments'),where('uid','==',u.uid)));
   await Promise.all(cs.docs.map(d=>deleteDoc(d.ref)));
+  try{ // zgoščeni IP ob komentarjih (commentMeta), če obstajajo
+    const ms=await getDocs(query(collection(db,'commentMeta'),where('uid','==',u.uid)));
+    await Promise.all(ms.docs.map(d=>deleteDoc(d.ref)));
+  }catch(e){console.warn(e)}
   await deleteDoc(doc(db,'users',u.uid));
   await deleteUser(u);
 }

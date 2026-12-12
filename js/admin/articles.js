@@ -1,5 +1,5 @@
 // Seznam člankov + pregled
-import {el,esc,CATS,catName,fmtDateTime,articleUrl} from '../util.js';
+import {el,esc,escA,CATS,catName,fmtDateTime,articleUrl} from '../util.js';
 import {db,collection,getCountFromServer,query,where} from '../firebase.js';
 import {listArticles,setStatus,removeArticle,serverTimestamp} from './api.js';
 
@@ -43,7 +43,7 @@ export async function renderArticles(host){
   const filt=el('div','a-filters');
   filt.innerHTML=`<label class="sr" for="fq">Iskanje</label><input class="in" id="fq" placeholder="Išči po naslovu">
   <label class="sr" for="fs">Stanje</label><select class="in" id="fs"><option value="">Vsa stanja</option><option value="published">Objavljeno</option><option value="draft">Osnutek</option></select>
-  <label class="sr" for="fc">Rubrika</label><select class="in" id="fc"><option value="">Vse rubrike</option>${CATS.map(c=>`<option value="${c.slug}">${esc(c.name)}</option>`).join('')}</select>`;
+  <label class="sr" for="fc">Rubrika</label><select class="in" id="fc"><option value="">Vse rubrike</option>${CATS.map(c=>`<option value="${escA(c.slug)}">${esc(c.name)}</option>`).join('')}</select>`;
   host.appendChild(filt);
   const tbl=el('div','a-table');host.appendChild(tbl);
   tbl.appendChild(el('p','a-dim','Nalagam …'));
