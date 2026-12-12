@@ -11,7 +11,7 @@ module.exports=async(req,res)=>{
 <channel>
 <title>Digitalnik</title>
 <link>${L.ORIGIN}/</link>
-<description>Slovenski tehnološki medij: AI, telefoni, igre in internet. Brez fraz.</description>
+<description>Slovenski tehnološki medij: AI, telefoni, igre in internet. Ko tehnološke novice postanejo razumljive.</description>
 <language>sl</language>
 <atom:link href="${L.ORIGIN}/rss.xml" rel="self" type="application/rss+xml"/>
 ${items[0]?`<lastBuildDate>${date(items[0].publishedAt)}</lastBuildDate>\n`:''}${items.map(a=>{
