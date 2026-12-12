@@ -61,9 +61,10 @@
 
 <h2>2. Katere podatke obdelujemo</h2>
 <ul>
-<li><b>Branje strani brez računa.</b> Ne zahtevamo nobenih podatkov. Ob obisku strežnik in ponudniki infrastrukture samodejno beležijo tehnične podatke (IP-naslov, čas, naslov strani, brskalnik).</li>
+<li><b>Branje strani brez računa.</b> Ne zahtevamo nobenih podatkov. Ob obisku strežnik in ponudniki infrastrukture samodejno beležijo tehnične podatke (IP-naslov, čas, naslov strani, brskalnik). Brskalnik pri vsakem obisku naloži programsko knjižnico Firebase z Googlovega strežnika (gstatic.com) in prebere članke iz Googlove baze (Cloud Firestore), zato Google pri tem prejme tvoj IP-naslov in tehnične podatke brskalnika. Slike in podcasti se nalagajo s strežnikov Cloudinary, ki prav tako vidijo IP-naslov. Pisave gostimo sami.</li>
 <li><b>Račun.</b> E-poštni naslov, ime, ki ga izbereš, neobvezna profilna slika, enolična oznaka računa, čas registracije ter zapis, da si sprejel Pogoje uporabe in to politiko (čas in različica). Če se prijaviš z Google, od Googla prejmemo e-naslov, ime in sliko računa. Gesla ne vidimo: hrani ga Firebase Authentication.</li>
-<li><b>Komentarji.</b> Besedilo, ime in slika ob komentarju, čas objave, oznaka članka ter morebitne prijave neprimernosti (kdo je prijavil).</li>
+<li><b>Komentarji.</b> Besedilo, ime in slika ob komentarju, čas objave, oznaka članka ter morebitne prijave neprimernosti (kdo je prijavil). Ob objavi komentarja shranimo tudi <b>zgoščeno vrednost IP-naslova</b> (kriptografski HMAC; samega IP-naslova ne shranimo in ga ne moremo obnoviti) in oznako računa, in sicer 30 dni. Če uredništvo komentar skrije, shranimo tudi razlog skritja.</li>
+<li><b>Blokade zaradi zlorab.</b> Če nekdo večkrat ali hudo krši Pogoje uporabe, lahko blokiramo račun ali za omejen čas (največ 365 dni) zgoščeno vrednost njegovega IP-naslova, tako da s tega omrežja ni mogoče objavljati komentarjev. Blokada IP-naslova ne prepreči branja strani.</li>
 <li><b>Novičnik.</b> E-poštni naslov, ki ga vpišeš v obrazec; obdeluje ga storitev Buttondown.</li>
 </ul>
 
@@ -71,16 +72,16 @@
 <ul>
 <li><b>Delovanje računa in komentiranja</b>: izvajanje pogodbe oziroma uporabe storitve (6. člen (1)(b) GDPR).</li>
 <li><b>Novičnik</b>: tvoje soglasje (6. člen (1)(a)). Soglasje lahko kadar koli prekličeš z odjavo v vsakem e-sporočilu.</li>
-<li><b>Varnost, preprečevanje zlorab, moderiranje komentarjev, tehnični dnevniki</b>: naš zakoniti interes (6. člen (1)(f)).</li>
+<li><b>Varnost, preprečevanje zlorab, moderiranje komentarjev, blokade računov in IP-naslovov, tehnični dnevniki</b>: naš zakoniti interes (6. člen (1)(f)); ta je zaščita skupnosti in strani pred žalitvami, neželeno pošto in nezakonitimi vsebinami.</li>
 <li><b>Dokaz soglasja s pogoji</b>: zakoniti interes in izpolnjevanje pravnih obveznosti.</li>
 </ul>
 <p>Podatkov ne prodajamo in jih ne uporabljamo za oglaševanje ali profiliranje.</p>
 
 <h2>4. Komu podatke posredujemo (obdelovalci)</h2>
 <ul>
-<li><b>Google (Firebase Authentication in Cloud Firestore)</b>: prijava in shranjevanje računov, komentarjev ter člankov. Podatkovna baza je v Evropi (Frankfurt). Pri prijavi z Google Google obdeluje podatke po lastnih pogojih.</li>
-<li><b>Vercel Inc.</b>: gostovanje spletne strani; vidi tehnične podatke obiska.</li>
-<li><b>Cloudinary</b>: shranjevanje in dostava slik, podcastov in profilnih slik.</li>
+<li><b>Google (Firebase Authentication, Cloud Firestore, knjižnice z gstatic.com)</b>: prijava in shranjevanje računov, komentarjev ter člankov; Google prejme IP-naslov vsakega obiskovalca (glej poglavje 2). Podatkovna baza je v Evropi (Frankfurt). Pri prijavi z Google Google obdeluje podatke po lastnih pogojih.</li>
+<li><b>Vercel Inc.</b>: gostovanje spletne strani in strežniških funkcij (med drugim objave komentarjev); vidi tehnične podatke obiska.</li>
+<li><b>Cloudinary</b>: shranjevanje in dostava slik, podcastov in profilnih slik; vidi IP-naslov obiskovalca, ki sliko ali podcast naloži.</li>
 <li><b>Buttondown</b>: pošiljanje novičnika.</li>
 <li><b>YouTube (način youtube-nocookie)</b>: samo v člankih z vdelanim videom; ob predvajanju se podatki pošljejo Googlu.</li>
 </ul>
@@ -91,12 +92,16 @@
 <ul>
 <li>Račun in komentarje, dokler jih ne izbrišeš ali ne izbrišeš računa.</li>
 <li>Naročnino na novičnik, do odjave.</li>
+<li>Zgoščeno vrednost IP-naslova ob komentarju: 30 dni; zapis o blokadi IP-naslova: do izteka blokade (največ 365 dni, nato se izbriše).</li>
+<li>Podatek o blokadi računa in razlog skritja komentarja: dokler je to potrebno za preprečevanje zlorab.</li>
 <li>Tehnične dnevnike, kot določajo ponudniki infrastrukture (običajno kratek čas).</li>
 </ul>
 
 <h2>6. Tvoje pravice</h2>
-<p>Imaš pravico do dostopa, popravka, izbrisa, omejitve obdelave, prenosljivosti, ugovora in preklica soglasja. Večino lahko uveljaviš sam v <a href="/profil">Moj račun</a>: popraviš ime in sliko, <b>prenesеš vse svoje podatke</b> (JSON) in <b>izbrišeš račun</b> skupaj s komentarji. Za druge zahteve piši na <span data-site="email"></span>; odgovorimo v 30 dneh.</p>
+<p>Imaš pravico do dostopa, popravka, izbrisa, omejitve obdelave, prenosljivosti, ugovora in preklica soglasja. Večino lahko uveljaviš sam v <a href="/profil">Moj račun</a>: popraviš ime in sliko, <b>preneseš vse svoje podatke</b> (JSON) in <b>izbrišeš račun</b> skupaj s komentarji. Za druge zahteve piši na <span data-site="email"></span>; odgovorimo v 30 dneh.</p>
 <p>Če meniš, da kršimo pravila o varstvu podatkov, se lahko pritožiš pri <a href="https://www.ip-rs.si" target="_blank" rel="noopener">Informacijskem pooblaščencu</a> Republike Slovenije.</p>
+
+<p><b>Blokirani računi.</b> Če ti je uredništvo onemogočilo komentiranje, izbrisa računa ne moreš opraviti sam. Piši nam in račun izbrišemo; podatek o blokadi lahko zaradi preprečevanja ponovnih zlorab (zakoniti interes) obdržimo v najnujnejšem obsegu.</p>
 
 <h2>7. Otroci</h2>
 <p>Račun lahko ustvari oseba, stara vsaj 15 let. Če izvemo, da je račun ustvaril mlajši otrok brez soglasja staršev, ga izbrišemo.</p>

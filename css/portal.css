@@ -182,3 +182,5 @@
 .sk-img{aspect-ratio:16/10;margin-bottom:8px}
 .search-status{padding:20px 0;color:var(--dim);font-family:var(--text);font-size:18px}
 .search-count{color:var(--dim);font-size:14.5px;margin-bottom:12px}
+.nl .nl-consent{flex-basis:100%;margin-top:6px;color:var(--bg-deep);font-size:13.5px}
+.nl .nl-consent input{accent-color:var(--bg-deep)}

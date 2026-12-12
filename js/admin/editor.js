@@ -68,7 +68,7 @@ export async function renderEditor(host,id,user){
     <div class="a-box">
       <h3>Podatki</h3>
       <label class="f" for="eCat">Rubrika</label>
-      <select class="in" id="eCat"><option value="">Brez rubrike</option>${CATS.map(c=>`<option value="${c.slug}">${esc(c.name)}</option>`).join('')}</select>
+      <select class="in" id="eCat"><option value="">Brez rubrike</option>${CATS.map(c=>`<option value="${escA(c.slug)}">${esc(c.name)}</option>`).join('')}</select>
       <label class="f" for="eSlug">Povezava (slug)</label>
       <input class="in" id="eSlug" maxlength="80" autocomplete="off">
       <div class="a-hint" id="eSlugHint"></div>

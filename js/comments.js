@@ -7,6 +7,29 @@ import {openAuth} from './shell.js';
 const MAX=1000,COOLDOWN=20000;
 let lastPost=0;
 
+const ERR={
+  ipban:'Komentiranje s tvojega omrežja je začasno onemogočeno.',
+  banned:'Tvoj račun nima pravice komentiranja.',
+  unverified:'Najprej potrdi e-poštni naslov.',
+  rate:'Počakaj nekaj sekund pred naslednjim komentarjem.',
+  auth:'Seja je potekla. Prijavi se znova.',
+  text:'Komentar je prazen ali predolg.',
+  article:'Članka ni mogoče najti.'
+};
+
+/** Komentar gre prek /api/comment (preverjanje blokad). Če strežnik ni nastavljen, zapišemo neposredno kot prej. */
+async function postComment(user,articleId,text){
+  let r=null,j={};
+  try{
+    r=await fetch('/api/comment',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({idToken:await user.getIdToken(),articleId,text})});
+    j=await r.json().catch(()=>({}));
+  }catch(e){r=null}
+  if(r&&r.ok)return;
+  const direct=!r||j.error==='not_configured'||(r.status===404&&!j.error);
+  if(!direct){const e=new Error(j.error||'server');e.apiCode=j.error;throw e}
+  await addDoc(collection(db,'comments'),{articleId,uid:user.uid,authorName:user.displayName||(user.email||'').split('@')[0],photoURL:user.photoURL||null,text,status:'visible',reports:0,reportedBy:[],createdAt:serverTimestamp()});
+}
+
 export function mountComments(host,articleId){
   host.innerHTML='';
   const title=el('h2',null,'Komentarji');
@@ -20,9 +43,25 @@ export function mountComments(host,articleId){
     try{
       const s=await getDocs(query(collection(db,'comments'),where('articleId','==',articleId),where('status','==','visible'),orderBy('createdAt','asc')));
       title.textContent=s.size?'Komentarji ('+s.size+')':'Komentarji';
-      if(!s.size){list.appendChild(el('p','dim','Še ni komentarjev. Napiši prvega.'));return}
+      if(!s.size)list.appendChild(el('p','dim','Še ni komentarjev. Napiši prvega.'));
       s.docs.forEach(d=>list.appendChild(row(d.id,d.data())));
+      await loadMyHidden();
     }catch(e){console.warn('komentarji:',e);list.appendChild(el('p','dim','Komentarjev trenutno ni mogoče naložiti.'))}
+  }
+  /** Obrazložitev: avtor vidi svoje skrite komentarje pod tem člankom in razlog skritja. */
+  async function loadMyHidden(){
+    if(!user)return;
+    try{
+      const h=await getDocs(query(collection(db,'comments'),where('articleId','==',articleId),where('uid','==',user.uid),where('status','==','hidden')));
+      h.docs.forEach(d=>{
+        const c=d.data();
+        const b=el('div','cnote');
+        b.appendChild(el('b',null,'Tvoj komentar je skrit. '));
+        b.appendChild(el('span',null,(c.modReason?'Razlog: '+c.modReason+'. ':'')+'Če se ne strinjaš z odločitvijo, nam piši (glej Pogoje uporabe).'));
+        b.appendChild(el('p','text',c.text||''));
+        list.appendChild(b);
+      });
+    }catch(e){/* nepomembno */}
   }
   function row(id,c){
     const r=el('article','comment');
@@ -73,9 +112,9 @@ export function mountComments(host,articleId){
       if(Date.now()-lastPost<COOLDOWN){msg.className='msg err';msg.textContent='Počakaj nekaj sekund pred naslednjim komentarjem.';return}
       btn.disabled=true;
       try{
-        await addDoc(collection(db,'comments'),{articleId,uid:user.uid,authorName:user.displayName||(user.email||'').split('@')[0],photoURL:user.photoURL||null,text,status:'visible',reports:0,reportedBy:[],createdAt:serverTimestamp()});
+        await postComment(user,articleId,text);
         lastPost=Date.now();t.value='';cnt.textContent='0 / '+MAX;msg.className='msg ok';msg.textContent='Objavljeno.';load();
-      }catch(err){console.warn(err);msg.className='msg err';msg.textContent='Komentarja ni bilo mogoče objaviti. Poskusi znova.'}
+      }catch(err){console.warn(err);msg.className='msg err';msg.textContent=ERR[err.apiCode]||'Komentarja ni bilo mogoče objaviti. Poskusi znova.'}
       btn.disabled=false;
     });
     formBox.appendChild(f);

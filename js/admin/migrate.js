@@ -1,5 +1,5 @@
 // Enkratni uvoz starih novic (zbirka »novice«) v nove članke
-import {el,esc,CATS,slugify} from '../util.js';
+import {el,esc,escA,CATS,slugify} from '../util.js';
 import {db,collection,getDocs,query,orderBy,deleteDoc,doc} from '../firebase.js';
 import {listArticles,saveArticle,uniqueSlug,serverTimestamp} from './api.js';
 import {sanitizeHTML} from '../sanitize.js';
@@ -21,7 +21,7 @@ export async function renderMigrate(host){
   if(!old.length)return;
   const lab=el('label','f','Rubrika za uvožene članke');lab.htmlFor='mCat';
   const sel=document.createElement('select');sel.id='mCat';sel.className='in';
-  sel.innerHTML='<option value="">Brez rubrike</option>'+CATS.map(c=>`<option value="${c.slug}">${esc(c.name)}</option>`).join('');
+  sel.innerHTML='<option value="">Brez rubrike</option>'+CATS.map(c=>`<option value="${escA(c.slug)}">${esc(c.name)}</option>`).join('');
   box.append(lab,sel);
   const msg=el('div','msg');msg.setAttribute('role','status');
   const act=el('div','a-actions');
