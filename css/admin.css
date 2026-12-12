@@ -61,7 +61,6 @@ td.a-row-actions{padding-top:10px}
 .body-edit{min-height:420px;background:var(--bg-deep);border:1.5px solid var(--line);border-radius:var(--r-s);padding:20px 22px;outline:none}
 .body-edit:focus{border-color:var(--mint)}
 .body-edit:empty::before{content:attr(data-ph);color:var(--dim)}
-.body-edit>p:first-of-type::first-letter{all:unset}
 .cover-prev img{width:100%;border-radius:var(--r-s);margin-bottom:10px;aspect-ratio:16/10;object-fit:cover}
 .ed-side input[type=file]{font-size:13px;width:100%;margin-top:6px}
 @media(max-width:1000px){.ed{grid-template-columns:1fr}}
