@@ -1,17 +1,68 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
-  "rewrites": [
-    {"source": "/clanek/:slug", "destination": "/clanek.html"},
-    {"source": "/kategorija/:slug", "destination": "/kategorija.html"}
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "digitalnik.vercel.app"
+        }
+      ],
+      "destination": "https://www.digitalnik.top/:path*",
+      "permanent": true
+    }
   ],
+  "rewrites": [
+    {
+      "source": "/clanek/:slug",
+      "destination": "/api/meta?t=clanek&slug=:slug"
+    },
+    {
+      "source": "/kategorija/:slug",
+      "destination": "/api/meta?t=kategorija&slug=:slug"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/rss.xml",
+      "destination": "/api/rss"
+    }
+  ],
+  "functions": {
+    "api/meta.js": {
+      "includeFiles": "{clanek,kategorija}.html",
+      "maxDuration": 10
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        {"key": "X-Content-Type-Options", "value": "nosniff"},
-        {"key": "Referrer-Policy", "value": "strict-origin-when-cross-origin"},
-        {"key": "X-Frame-Options", "value": "SAMEORIGIN"}
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        }
+      ]
+    },
+    {
+      "source": "/fonts/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000"
+        }
       ]
     }
   ]
