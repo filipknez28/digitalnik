@@ -52,8 +52,8 @@ export const catUrl=slug=>'/kategorija/'+encodeURIComponent(slug);
 export const tagUrl=t=>'/oznaka/'+encodeURIComponent(slugify(t)||'x');
 export const authorUrl=n=>'/avtor/'+encodeURIComponent(slugify(n)||'x');
 const catOf=(ctx,slug)=>(slug&&ctx.cats||[]).find(c=>c.slug===slug)||null;
-/** Članek je viden, ko je objavljen in je njegov čas objave že mimo (prihodnji čas = načrtovana objava). */
-export function isLive(a,now=Date.now()){const d=toDate(a.publishedAt);return !!d&&d.getTime()<=now&&(!a.status||a.status==='published')}
+/** Članek je viden, ko je objavljen ali načrtovan in je njegov čas objave že mimo. */
+export function isLive(a,now=Date.now()){const d=toDate(a.publishedAt);return !!d&&d.getTime()<=now&&(!a.status||a.status==='published'||a.status==='scheduled')}
 export const LABELS=['Mnenje','Analiza','Intervju','Recenzija','Vodič','Oglasna vsebina'];
 export const isAd=a=>a.label==='Oglasna vsebina';
 

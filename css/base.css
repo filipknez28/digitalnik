@@ -163,7 +163,7 @@ textarea.in{resize:vertical;min-height:110px;line-height:1.5}
 .panel label.f{margin:12px 0 5px}
 .tabs{display:flex;gap:4px;background:var(--bg-deep);border-radius:99px;padding:4px;margin-bottom:16px}
 .tabs button{flex:1;border:0;background:none;padding:9px;border-radius:99px;font-weight:700;color:var(--dim);cursor:pointer;transition:background .18s var(--ease),color .18s var(--ease)}
-.tabs button[aria-selected=true]{background:var(--mint);color:var(--bg-deep)}
+.tabs button[aria-pressed=true]{background:var(--mint);color:var(--bg-deep)}
 .gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1b1b1b;border:0;border-radius:99px;padding:11px;font-weight:700;font-size:15px;cursor:pointer}
 .gbtn:hover{background:var(--mint)}
 .or{display:flex;align-items:center;gap:12px;color:var(--dim);font-size:13px;margin:14px 0 0}

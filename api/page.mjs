@@ -71,7 +71,7 @@ async function preview(c,key){
   if(!m||!configured()||previews.length>=40)return null; // omejitev, da nihče z ugibanjem ne porabi branj baze
   previews.push(c.now);
   const a=await getDoc('articles/'+m[1]);
-  if(!a||a.previewKey!==m[2]||a.status==='trash')return null;
+  if(!a||a.previewKey!==m[2]||a.status==='trash'||a.status==='version')return null;
   const p=articlePage(c,{...a,publishedAt:a.publishedAt||new Date(c.now).toISOString()},'<div class="obvestilo"><div class="wrap">Predogled neobjavljenega članka. Povezave ne deli javno.</div></div>');
   return {...p,meta:{...p.meta,index:false},cc:'private, no-store'};
 }
@@ -162,7 +162,8 @@ async function commentList(id,fresh){
 }
 function data(c,t,p){
   if(t==='lupina')return {...shellData(c,c.pages),latest:c.list.slice(0,5).map(a=>({url:R.articleUrl(a),title:a.title}))};
-  const hits=R.search(c.list,(p.get('q')||'').slice(0,100),c.cats);
+  const term=(p.get('q')||'').slice(0,100),hits=R.search(c.list,term,c.cats);
+  if(t==='seznam'){const l=term?hits:c.list;return {total:l.length,items:l.slice(0,Math.min(300,+p.get('n')||30))}} // izbira članka v nadzorni plošči
   return {total:hits.length,hits:hits.slice(0,6).map(a=>({url:R.articleUrl(a),title:a.title,cat:(c.cats.find(x=>x.slug===a.category)||{}).name||'Novice',at:R.iso(a.publishedAt)}))};
 }
 
@@ -177,7 +178,7 @@ export default async function handler(req,res){
     const d=await load(),now=Date.now(),live=d.items.filter(a=>R.isLive(a,now));
     const c={now,cats:d.cats,site:d.site,home:d.home,list:live.filter(a=>a.kind!=='page'),pages:live.filter(a=>a.kind==='page').sort((a,b)=>(a.order||99)-(b.order||99)||a.title.localeCompare(b.title,'sl'))};
     const life=cache(d.ok?60:15,300);
-    if(t==='lupina'||t==='isci')return json(res,200,data(c,t,p),life);
+    if(/^(lupina|isci|seznam)$/.test(t))return json(res,200,data(c,t,p),life);
     if(feeds[t])return send(res,200,t==='rss'||t==='podcast'?'application/rss+xml':'application/xml',feeds[t](c,c.list.filter(a=>!a.test),c.pages,now),cache(300,3600));
     const n=pageNo(p);
     const r=(p.has('predogled')?await preview(c,p.get('predogled')||''):t==='domov'?home(c):t==='clanek'?await article(c,slug):t==='kategorija'?category(c,slug,n):t==='oznaka'?tag(c,slug,n):
@@ -187,7 +188,7 @@ export default async function handler(req,res){
   }catch(e){
     console.error(t+':',e);
     res.setHeader('retry-after','30');
-    if(/^(lupina|isci|komentarji)$/.test(t))return json(res,503,{error:'server'});
+    if(/^(lupina|isci|seznam|komentarji)$/.test(t))return json(res,503,{error:'server'});
     send(res,503,'text/html',broken(),'no-store');
   }
 }

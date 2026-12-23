@@ -66,6 +66,9 @@ function dec(v){
 }
 const decFields=f=>{const o={};for(const k in f)o[k]=dec(f[k]);return o};
 const fromDoc=d=>({...decFields(d.fields||{}),id:d.name.split('/').pop()});
+/** Čas zadnje spremembe dokumenta v bazi, za pogojni zapis (commit z if:). */
+const VERSION=Symbol('updateTime');
+export const versionOf=d=>d[VERSION];
 function enc(v){
   if(v===null||v===undefined)return {nullValue:null};
   if(typeof v==='string')return {stringValue:v};
@@ -82,7 +85,8 @@ export async function getDoc(path,{pub=false}={}){
   const r=await call('/'+path.split('/').map(encodeURIComponent).join('/'),null,pub);
   if(r.status===404||(pub&&r.status===403))return null;
   if(!r.ok)throw new Error('firestore get '+r.status);
-  return fromDoc(await r.json());
+  const d=await r.json();
+  return Object.defineProperty(fromDoc(d),VERSION,{value:d.updateTime});
 }
 /** Poizvedba (structuredQuery); vrne dokumente (id + polja). */
 export async function query(sq,{pub=false}={}){
@@ -96,13 +100,13 @@ export async function count(sq){
   if(!r.ok)throw new Error('firestore count '+r.status);
   const j=await r.json();return Number(j[0].result.aggregateFields.n.integerValue);
 }
-/** Atomarno zapiše več dokumentov. writes: [{path,data,serverTime:[polja],create:true,merge:true}] */
+/** Atomarno zapiše več dokumentov. writes: [{path,data,serverTime:[polja],create:true,merge:true,if:čas}] */
 export async function commit(writes){
   const r=await call(':commit',{writes:writes.map(w=>({
     update:{name:`${DB}/${w.path}`,fields:encFields(w.data)},
     ...(w.merge?{updateMask:{fieldPaths:Object.keys(w.data)}}:{}),
     ...(w.serverTime&&w.serverTime.length?{updateTransforms:w.serverTime.map(f=>({fieldPath:f,setToServerValue:'REQUEST_TIME'}))}:{}),
-    ...(w.create?{currentDocument:{exists:false}}:{})
+    ...(w.create?{currentDocument:{exists:false}}:w.if?{currentDocument:{updateTime:w.if}}:{})
   }))});
   if(!r.ok)throw new Error('firestore commit '+r.status);
 }
@@ -113,7 +117,7 @@ export async function remove(paths){
 }
 
 /* --- kratice za poizvedbe --- */
-const OPS={'==':'EQUAL','>':'GREATER_THAN','<':'LESS_THAN','>=':'GREATER_THAN_OR_EQUAL','<=':'LESS_THAN_OR_EQUAL',has:'ARRAY_CONTAINS'};
+const OPS={'==':'EQUAL','>':'GREATER_THAN','<':'LESS_THAN','>=':'GREATER_THAN_OR_EQUAL','<=':'LESS_THAN_OR_EQUAL',in:'IN'};
 const f=(field,op,v)=>({fieldFilter:{field:{fieldPath:field},op:OPS[op],value:enc(v)}});
 /** q('articles',[['status','==','published']],{order:'-publishedAt',limit:10,select:[…]}) */
 export function q(from,where=[],{order,limit,select,after}={}){

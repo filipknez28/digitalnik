@@ -14,9 +14,9 @@ async function shrink(file,max){
   if(!blob||(k===1&&blob.size>=file.size&&png))return file;
   return new File([blob],(file.name||'slika').replace(/\.\w+$/,'')+(png?file.name.match(/\.\w+$/)?.[0]||'':'.jpg'),{type:blob.type});
 }
-/** Naloži datoteko; vrne {url,w,h,sec,bytes}. */
+/** Naloži datoteko ali sliko z naslova (https://…); vrne {url,w,h,sec,bytes}. */
 export async function upload(file,folder,{max=2400}={}){
-  const image=/^image\//.test(file.type);
+  const image=typeof file!=='string'&&/^image\//.test(file.type);
   if(image)file=await shrink(file,max);
   if(file.size>(image?10e6:100e6))throw new Error(image?'Slika je prevelika (največ 10 MB).':'Datoteka je prevelika (največ 100 MB).');
   const f=new FormData();

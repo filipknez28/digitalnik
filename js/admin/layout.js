@@ -1,104 +1,68 @@
-// Urejanje postavitve prve strani
-import {el,catName,relTime} from '../util.js';
-import {db,doc,getDoc,setDoc,serverTimestamp} from '../firebase.js';
-import {publishedList} from './api.js';
+// Postavitev prve strani: udarno, glavna novica, izpostavljeni članki in priporočila, s pravim predogledom
+import {el,CATS,relTime} from '../util.js';
+import {home} from '../render.mjs';
+import {db,doc,setDoc,one,ms,site,changed,listArticles,Timestamp,serverTimestamp} from './api.js';
+import {head,btn,link,field,busy,pick,articles,frame,sizes,toast} from './ui.js';
+import {localInput} from './editor.js';
 
-export async function renderLayout(host){
-  host.innerHTML='';
-  const bar=el('div','a-bar');bar.appendChild(el('h1',null,'Postavitev prve strani'));host.appendChild(bar);
-  host.appendChild(el('p','a-dim','Izberi, kaj bralci vidijo na vrhu. Kar pustiš prazno, se samodejno zapolni z najnovejšimi članki.'));
-  host.appendChild(el('p','a-dim','Za izbiro so na voljo objavljeni članki.'));
+const HOUR=36e5;
+export async function renderLayout(page,{guard}){
+  page.append(head('Prva stran',link('Odpri prvo stran','/','btn',true)),el('p','a-dim','Izberi, kaj je na vrhu. Kar pustiš prazno, se samo zapolni z najnovejšimi članki.'));
+  const [cur,items,plan]=await Promise.all([one('layout/home').then(d=>d||{}),articles('',300),listArticles('nacrtovano').then(r=>r.rows)]);
+  const all=new Map([...plan,...items].map(a=>[a.id,a]));
+  const until=t=>t&&ms(t)>Date.now()?localInput(t):'',over=t=>t&&ms(t)<=Date.now();
+  const st={breaking:over(cur.breakingUntil)?'':cur.breaking||'',breakingUntil:until(cur.breakingUntil),hero:over(cur.heroUntil)?'':cur.hero||'',heroUntil:until(cur.heroUntil),
+    featured:[...(cur.featured||[])],picks:[...(cur.picks||[])]};
+  // članek, ki ga ni več, iz izbora odpade
+  for(const k of ['breaking','hero'])if(!all.has(st[k]))st[k]='';
+  for(const k of ['featured','picks'])st[k]=st[k].filter(i=>all.has(i));
+  let clean=JSON.stringify(st);guard(()=>JSON.stringify(st)!==clean);
 
-  let arts=[],cur={};
-  try{
-    [arts,cur]=await Promise.all([publishedList(150),getDoc(doc(db,'layout','home')).then(d=>d.exists()?d.data():{})]);
-  }catch(e){console.warn(e);host.appendChild(el('p','a-dim','Nalaganje ni uspelo ('+(e.code||e.message)+').'));return}
-  const byId=new Map(arts.map(a=>[a.id,a]));
-  const st={
-    breaking:cur.breaking&&byId.has(cur.breaking)?cur.breaking:'',
-    hero:cur.hero&&byId.has(cur.hero)?cur.hero:'',
-    featured:(cur.featured||[]).filter(i=>byId.has(i)).slice(0,4),
-    picks:(cur.picks||[]).filter(i=>byId.has(i)).slice(0,3)
-  };
+  const wrap=el('div','lay'),left=el('div'),right=el('aside','lay-prev'),view=el('div','lay-view');
+  right.append(sizes(view),view);wrap.append(left,right);page.append(wrap);
+  const box=(title,hint)=>{const b=el('section','a-box');b.append(el('h2','a-h',title),el('p','a-hint',hint));left.append(b);return b};
+  const label=a=>{const s=el('span','t',a.title);if(ms(a.publishedAt)>Date.now())s.append(el('span','a-dim',' · od '+relTime(a.publishedAt)));return s};
+  const choose=async title=>{const a=await pick(title,plan);if(a)all.set(a.id,a);return a};
 
-  const wrap=el('div','lay');host.appendChild(wrap);
-  const left=el('div','lay-left'),right=el('aside','lay-prev');
-  wrap.append(left,right);
-
-  function single(label,hint,key){
-    const b=el('div','a-box');b.appendChild(el('h3',null,label));
-    if(hint)b.appendChild(el('div','a-hint',hint));
-    const s=document.createElement('select');s.className='in';s.setAttribute('aria-label',label);
-    s.innerHTML='<option value="">Samodejno / brez</option>';
-    arts.forEach(a=>{const o=document.createElement('option');o.value=a.id;o.textContent=a.title;s.appendChild(o)});
-    s.value=st[key];
-    s.addEventListener('change',()=>{st[key]=s.value;preview()});
-    b.appendChild(s);left.appendChild(b);
+  function single(title,hint,key,hours){
+    const b=box(title,hint),row=el('div','a-order'),end=field({label:'Prikazuj do',type:'datetime-local',hint:'Prazno pomeni, dokler ne spremeniš.'});b.append(row,end.node);
+    end.input.addEventListener('change',()=>{st[key+'Until']=end.value;draw()});
+    const paint=()=>{
+      const a=all.get(st[key]);end.node.hidden=!a;end.value=st[key+'Until'];
+      row.replaceChildren(...(a?[label(a),btn('Zamenjaj','small',set),btn('✕','ico',()=>{st[key]=st[key+'Until']='';paint();draw()},'Odstrani')]:[el('span','t a-dim',key==='hero'?'Samodejno: najnovejši članek.':'Ni izbrano.'),btn('Izberi','small',set)]));
+    };
+    const set=async()=>{const a=await choose(title);if(!a)return;st[key]=a.id;if(hours&&!st[key+'Until'])st[key+'Until']=localInput(new Date(Math.max(Date.now(),ms(a.publishedAt))+hours*HOUR));paint();draw()};
+    paint();
   }
-  function multi(label,hint,key,max){
-    const b=el('div','a-box');b.appendChild(el('h3',null,label+' (do '+max+')'));
-    if(hint)b.appendChild(el('div','a-hint',hint));
-    const ul=el('ol','a-order');b.appendChild(ul);
-    const add=document.createElement('select');add.className='in';add.setAttribute('aria-label','Dodaj: '+label);
-    function draw(){
-      ul.innerHTML='';
-      st[key].forEach((id,i)=>{
-        const a=byId.get(id);const li=el('li');
-        li.appendChild(el('span','t',a.title));
-        const mk=(txt,lbl,fn,dis)=>{const x=el('button','a-ico',txt);x.type='button';x.setAttribute('aria-label',lbl);x.disabled=!!dis;x.addEventListener('click',fn);li.appendChild(x)};
-        mk('↑','Premakni više',()=>{[st[key][i-1],st[key][i]]=[st[key][i],st[key][i-1]];draw();preview()},i===0);
-        mk('↓','Premakni niže',()=>{[st[key][i+1],st[key][i]]=[st[key][i],st[key][i+1]];draw();preview()},i===st[key].length-1);
-        mk('✕','Odstrani',()=>{st[key].splice(i,1);draw();preview()});
-        ul.appendChild(li);
-      });
-      if(!st[key].length)ul.appendChild(el('li','a-dim','Samodejno: najnovejši članki.'));
-      add.innerHTML='<option value="">Dodaj članek …</option>';
-      arts.filter(a=>!st[key].includes(a.id)).forEach(a=>{const o=document.createElement('option');o.value=a.id;o.textContent=a.title;add.appendChild(o)});
-      add.hidden=st[key].length>=max;
-    }
-    add.addEventListener('change',()=>{if(add.value&&st[key].length<max){st[key].push(add.value);draw();preview()}});
-    b.appendChild(add);left.appendChild(b);draw();
+  function multi(title,hint,key,max){
+    const b=box(title,hint),ul=el('ol','a-orders'),add=btn('Dodaj članek','small',async()=>{const a=await choose(title);if(!a)return;if(st[key].includes(a.id)){toast('Ta članek je že izbran.');return}st[key].push(a.id);paint();draw()});b.append(ul,add);
+    const paint=()=>{
+      const l=st[key],go=(i,j)=>{[l[i],l[j]]=[l[j],l[i]];paint();draw()};
+      ul.replaceChildren(...(l.length?l.map((id,i)=>{
+        const li=el('li','a-order'),up=btn('↑','ico',()=>go(i,i-1),'Premakni više'),dn=btn('↓','ico',()=>go(i,i+1),'Premakni niže');up.disabled=!i;dn.disabled=i===l.length-1;
+        li.append(label(all.get(id)),up,dn,btn('✕','ico',()=>{l.splice(i,1);paint();draw()},'Odstrani'));return li;
+      }):[el('li','a-dim',key==='featured'?'Samodejno: najnovejši članki.':'Ni izbrano, zato razdelka ni.')]));
+      add.hidden=l.length>=max;
+    };
+    paint();
   }
-  single('Udarno','Rožnata vrstica na samem vrhu strani. Pusti prazno, če ni nič nujnega.','breaking');
-  single('Glavna novica','Velik naslov in cela slika na barvnem pasu na vrhu.','hero');
-  multi('Izpostavljeno','Prve plošče pod glavno novico, v tem vrstnem redu. Širino določi oblika slike.','featured',4);
-  multi('Urednik priporoča','Trije izbrani članki.','picks',3);
+  single('Udarno','Rožnata vrstica čisto na vrhu, za nujne novice. Po enem dnevu izgine sama.','breaking',24);
+  single('Glavna novica','Največji naslov in slika.','hero');
+  multi('Izpostavljeno','Do šest člankov takoj pod glavno novico, v tem vrstnem redu.','featured',6);
+  multi('Urednik priporoča','Do trije članki v svojem razdelku.','picks',3);
 
-  const act=el('div','a-actions');
-  const save=el('button','btn solid','Shrani postavitev');save.type='button';
-  const msg=el('div','msg');msg.setAttribute('role','status');
-  const view=el('a','btn','Odpri prvo stran');view.href='/';view.target='_blank';view.rel='noopener';
-  act.append(save,view);left.append(act,msg);
-  save.addEventListener('click',async()=>{
-    save.disabled=true;msg.className='msg';msg.textContent='Shranjujem …';
-    try{
-      await setDoc(doc(db,'layout','home'),{breaking:st.breaking||null,hero:st.hero||null,featured:st.featured,picks:st.picks,updatedAt:serverTimestamp()});
-      msg.className='msg ok';msg.textContent='Shranjeno. Prva stran je posodobljena.';
-    }catch(e){console.warn(e);msg.className='msg err';msg.textContent='Shranjevanje ni uspelo ('+(e.code||e.message)+').'}
-    save.disabled=false;
-  });
+  const save=btn('Shrani postavitev','solid',async()=>{
+    const t=v=>v?Timestamp.fromDate(new Date(v)):null;
+    await setDoc(doc(db,'layout','home'),{breaking:st.breaking||null,breakingUntil:t(st.breakingUntil),hero:st.hero||null,heroUntil:t(st.heroUntil),featured:st.featured,picks:st.picks,updatedAt:serverTimestamp()});
+    clean=JSON.stringify(st);await changed();toast('Prva stran je shranjena.');
+  }),row=el('div','a-actions');row.append(save);left.append(row);
 
-  function preview(){
-    right.innerHTML='';
-    right.appendChild(el('h3',null,'Tako bo izgledalo'));
-    const mini=el('div','mini');right.appendChild(mini);
-    const used=new Set();
-    const heroA=byId.get(st.hero)||arts[0];
-    if(st.breaking&&byId.get(st.breaking)){const b=el('div','m-break','Udarno: '+byId.get(st.breaking).title);mini.appendChild(b)}
-    if(heroA){used.add(heroA.id);const h=el('div','m-hero');h.appendChild(el('small',null,catName(heroA.category)||'Novice'));h.appendChild(el('b',null,heroA.title));mini.appendChild(h)}
-    // enako kot v js/home.js: šest plošč, nato kratke novice
-    let feat=st.featured.map(i=>byId.get(i)).filter(a=>!used.has(a.id));
-    feat=feat.concat(arts.filter(a=>!used.has(a.id)&&!feat.includes(a))).slice(0,6);
-    feat.forEach(a=>used.add(a.id));
-    const f=el('div','m-feat');
-    feat.forEach(a=>{const x=el('div','m-small');x.textContent=a.title;f.appendChild(x)});
-    mini.appendChild(f);
-    const more=arts.filter(a=>!used.has(a.id)).slice(0,7);
-    if(more.length>=4){const now=el('div','m-now');now.appendChild(el('small',null,'Še na hitro'));more.slice(0,3).forEach(a=>now.appendChild(el('span',null,a.title)));mini.appendChild(now)}
-    if(st.picks.length){
-      const p=el('div','m-picks');p.appendChild(el('small',null,'Urednik priporoča'));
-      st.picks.forEach(i=>p.appendChild(el('span',null,byId.get(i).title)));mini.appendChild(p);
-    }
+  let timer=0;
+  function draw(){ // predogled nariše ista koda kot pravo stran
+    clearTimeout(timer);timer=setTimeout(()=>{
+      const h=home({items,home:st},{cats:CATS,now:Date.now()}),f=frame(`${h.breaking}<main class="wrap">${`<div id="hero">${h.hero}</div>`}${h.rest}</main>`,'Predogled prve strani');
+      view.replaceChildren(f);
+    },150);
   }
-  preview();
+  draw();
 }
