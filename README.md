@@ -8,7 +8,7 @@ Slovenski tehnološki medij. Statična stran (HTML/CSS/JS brez build koraka) + F
 - Glava (`<header class="site-head">`) je vpisana v vsaki HTML datoteki, da je vidna takoj; če jo spreminjaš, jo spremeni v vseh in v `headerHTML()` v `js/shell.js`.
 - `js/` (`firebase.js` init, `auth.js` računi, `shell.js` glava/noga/prijava/hitro iskanje (brez statičnega uvoza Firebase, da se glava pokaže takoj), `searchcore.js` skupna logika iskanja, `data.js` branje, `admin/*` nadzorna plošča)
 - `api/` strežniške funkcije na Vercelu: `meta.js` (meta oznake, kanonični URL in strukturirani podatki za `/clanek/*` in `/kategorija/*`, pravi 404), `sitemap.js` (`/sitemap.xml`), `rss.js` (`/rss.xml`), `_lib.js` (branje Firestore prek REST), `comment.js` (objava komentarjev s preverjanjem blokad računa in IP-ja), `_fb.js` (dostop do Firestore s servisnim računom)
-- `firestore.rules`, `firestore.indexes.json`, `vercel.json`, `robots.txt`, `site.webmanifest`, `og.png` (privzeta slika za predoglede), `404.html`
+- `firestore.rules`, `firestore.indexes.json`, `vercel.json`, `robots.txt`, `site.webmanifest`, `og.png` (privzeta slika za predoglede; ob zamenjavi povečaj `?v=` v HTML in `api/_lib.js`), `favicon.ico`, `favicon-96.png`, `favicon-192.png`, `favicon.svg` (Google zahteva vsaj 48 × 48), `404.html`
 
 ## Prikaz novic
 Tri pravila, ki se jih drži celotna stran:
