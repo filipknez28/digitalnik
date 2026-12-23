@@ -67,7 +67,7 @@ async function route(){
 /** Naslov se zamenja brez ponovnega nalaganja strani (nov članek dobi ID). */
 export function rename(hash){shown=hash;history.replaceState(null,'',hash)}
 addEventListener('hashchange',route);
-addEventListener('beforeunload',e=>{if(dirty&&dirty())e.preventDefault()});
+addEventListener('beforeunload',e=>{if(dirty&&dirty()){e.preventDefault();e.returnValue=true}}); // returnValue za starejše brskalnike
 
 gate('Nadzorna plošča','Nalagam …');
 loadAuth().then(A=>A.onUser(async(u,r)=>{

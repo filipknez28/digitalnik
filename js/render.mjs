@@ -315,7 +315,7 @@ export function footer({cats=[],site={},pages=[]}={}){
   <div class="foot-grid">
     <div><a class="logo" href="/" aria-label="Digitalnik, domov">${LOGO}</a><p>Slovenski tehnološki medij: AI, telefoni, igre in internet. Tehnologija, ki jo razumeš.</p></div>
     ${cats.length?`<div><p class="foot-h">Rubrike</p><ul>${cats.map(c=>li(catUrl(c.slug),c.name)).join('')}</ul></div>`:''}
-    <div><p class="foot-h">Digitalnik</p><ul>${li('/arhiv','Vsi članki')}${li('/iskanje','Iskanje')}${li('/#novicnik','Novičnik')}${pages.map(p=>li(articleUrl(p),p.title)).join('')}${li('/profil','Moj račun')}</ul></div>
+    <div><p class="foot-h">Digitalnik</p><ul>${li('/arhiv','Vsi članki')}${li('/iskanje','Iskanje')}${site.newsletter?li('/#novicnik','Novičnik'):''}${pages.map(p=>li(articleUrl(p),p.title)).join('')}${li('/profil','Moj račun')}</ul></div>
     <div><p class="foot-h">Spremljaj</p><ul>${soc.map(([u,n])=>li(u,n,1)).join('')}${li('/rss.xml','RSS')}</ul></div>
   </div>
   <div class="foot-end"><span>© ${new Date().getFullYear()} Digitalnik</span><span class="foot-legal"><a href="/zasebnost">Zasebnost</a><a href="/piskotki">Piškotki</a><a href="/pogoji">Pogoji uporabe</a></span><span>Izdelava strani: FK Digital</span></div>

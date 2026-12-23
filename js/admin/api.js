@@ -1,8 +1,8 @@
 // Skupni klici nadzorne plošče: članki, različice, rubrike, nastavitve in osvežitev strani po spremembi
-import {db,auth,collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,query,where,orderBy,limit,startAfter,serverTimestamp,runTransaction,writeBatch,getCountFromServer} from '../firebase.js';
+import {db,auth,collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,deleteField,query,where,orderBy,limit,startAfter,serverTimestamp,runTransaction,writeBatch,getCountFromServer} from '../firebase.js';
 import {slugify,setCats,toDate} from '../util.js';
-export {db,auth,collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,query,where,orderBy,limit,startAfter,serverTimestamp,writeBatch};
-export {Timestamp,deleteField,arrayUnion} from '../firebase.js';
+export {db,auth,collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,deleteField,query,where,orderBy,limit,startAfter,serverTimestamp,writeBatch};
+export {Timestamp} from '../firebase.js';
 
 export const norm=d=>({...d.data(),id:d.id});
 export const ms=t=>{const d=toDate(t);return d?d.getTime():0};
@@ -21,7 +21,7 @@ export const onLive=fn=>{say=fn};
 /** Pokliči po vsaki spremembi, ki jo vidijo bralci: strežnik jo prebere in počisti predpomnilnik. */
 export async function changed(){
   say('Osvežujem stran za bralce …');
-  await setDoc(doc(db,'layout','stanje'),{v:serverTimestamp()});
+  await setDoc(doc(db,'layout','stanje'),{v:serverTimestamp()}).catch(e=>console.warn('stanje:',e)); // vsebina je že shranjena; strežnik jo opazi tudi brez tega, le pozneje
   clearTimeout(timer);timer=setTimeout(push,250);
 }
 async function push(){
@@ -91,8 +91,8 @@ export async function patch(a,data){
   await updateDoc(doc(db,'articles',a.id),{...data,updatedAt:serverTimestamp()});
   if(a.status==='published'||a.status==='scheduled'||data.status)await changed();
 }
-export const publish=a=>patch(a,{status:'published',...(ms(a.publishedAt)&&ms(a.publishedAt)<=Date.now()?{}:{publishedAt:serverTimestamp()})});
-export const withdraw=a=>patch(a,{status:'draft'});
+export const publish=a=>patch(a,{status:'published',previewKey:deleteField(),...(ms(a.publishedAt)&&ms(a.publishedAt)<=Date.now()?{}:{publishedAt:serverTimestamp()})});
+export const withdraw=a=>patch(a,{status:'draft',previewKey:deleteField()}); // stara povezava za predogled ne velja več
 export const trash=a=>patch(a,{status:'trash',trashedAt:serverTimestamp()});
 export async function duplicate(a){
   const s=await saveArticle(null,{...content(a),title:(a.title||'').slice(0,130)+' (kopija)',slug:await uniqueSlug((a.slug||a.title)+'-kopija'),status:'draft',publishedAt:null,...(a.kind?{kind:a.kind}:{})});

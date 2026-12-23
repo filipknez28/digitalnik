@@ -1,10 +1,12 @@
 // XML: sitemap.xml, sitemap-news.xml (Google News), rss.xml in podcast.xml
-import {ORIGIN,esc,articleUrl,catUrl,iso,toDate,isAd,plain} from '../js/render.mjs';
+import {ORIGIN,esc as escHtml,articleUrl,catUrl,iso,toDate,isAd,plain} from '../js/render.mjs';
 import {ogImage} from './_html.mjs';
 import {SITE} from '../js/site.js';
 
 const XML='<?xml version="1.0" encoding="UTF-8"?>\n';
 const ABOUT='Slovenski tehnološki medij: AI, telefoni, igre in internet. Tehnologija, ki jo razumeš.';
+/** XML ne pozna krmilnih znakov, ki pridejo z lepljenjem iz Worda ali PDF-ja; en sam bi pokvaril celo datoteko. */
+const esc=s=>escHtml(s).replace(/[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu,'');
 const abs=u=>new URL(u,ORIGIN).href;
 const rfc=ts=>{const d=toDate(ts);return d?d.toUTCString():''};
 const time=ts=>{const d=toDate(ts);return d?d.getTime():0};

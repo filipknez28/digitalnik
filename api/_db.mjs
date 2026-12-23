@@ -41,9 +41,11 @@ async function accessToken(){
   tok={v:j.access_token,exp:Date.now()+(j.expires_in||3600)*1000};
   return tok.v;
 }
+/** fetch s časovno omejitvijo, ki velja za cel odgovor (tudi če se strežnik ustavi sredi pošiljanja). */
 async function timed(url,opt={},ms=8000){
   const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
-  try{return await fetch(url,{...opt,signal:c.signal})}finally{clearTimeout(t)}
+  try{const r=await fetch(url,{...opt,signal:c.signal}),s=await r.text();return {ok:r.ok,status:r.status,json:async()=>JSON.parse(s)}}
+  finally{clearTimeout(t)}
 }
 /** Klic Firestore. pub:true bere kot obiskovalec (velja po pravilih baze). */
 async function call(path,body,pub){

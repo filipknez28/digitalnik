@@ -1,5 +1,5 @@
 // Pregled in seznam člankov
-import {el,CATS,catName,fmtDateTime,articleUrl,sklon,store} from '../util.js';
+import {el,CATS,catName,fmtDateTime,articleUrl,sklon,store,fold} from '../util.js';
 import {db,collection,where,count,one,many,limit,query,listArticles,stateOf,STATE,publish,withdraw,trash,erase,duplicate,patch,serverTimestamp,serverInfo,ms,changed} from './api.js';
 import {btn,link,head,busy,toast,errText,articles} from './ui.js';
 
@@ -11,11 +11,12 @@ export async function renderOverview(page,{role}){
   const note=(text,href,go)=>{const n=el('div','a-note');n.append(text+' ',link(go,href,'a-link'));warn.append(n)};
   const A=collection(db,'articles'),C=collection(db,'comments');
   const safe=p=>p.catch(e=>{console.warn(e);return '–'});
-  const [pub,plan,drafts,com,rep,hid,usr]=await Promise.all([
-    count(A,where('status','==','published')),listArticles('nacrtovano').then(r=>r.rows),listArticles('osnutki').then(r=>r.rows),
+  const [all,pages,plan,drafts,com,rep,hid,usr]=await Promise.all([
+    count(A,where('status','==','published')),listArticles('strani').then(r=>r.rows),listArticles('nacrtovano').then(r=>r.rows),listArticles('osnutki').then(r=>r.rows),
     safe(count(C,where('status','==','visible'))),safe(count(C,where('reports','>',0))),safe(count(C,where('status','==','hidden'))),
     role==='admin'?safe(count(collection(db,'users'))):null
   ]);
+  const pub=Math.max(0,all-pages.filter(p=>p.status==='published').length); // stalne strani niso članki
   stat('Objavljeno',pub,'#/clanki');stat('Načrtovano',plan.length,'#/clanki?z=nacrtovano');stat('Osnutki',drafts.length,'#/clanki?z=osnutki');
   stat('Komentarji',com,'#/komentarji');stat('Prijavljeni komentarji',rep,'#/komentarji?f=prijavljeni');stat('Skriti komentarji',hid,'#/komentarji?f=skriti');
   if(usr!==null)stat('Registrirani bralci',usr,'#/uporabniki');
@@ -74,8 +75,8 @@ export async function renderArticles(page,{params,role}){
     catch(e){if(my===turn)box.replaceChildren(el('p','a-dim',errText(e)))}
   }
   function draw(){
-    const v=q.value.trim().toLowerCase();
-    const l=found?found.filter(a=>!cat.value||a.category===cat.value):tab==='objavljeno'?rows:rows.filter(a=>!v||(a.title||'').toLowerCase().includes(v));
+    const v=fold(q.value.trim());
+    const l=found?found.filter(a=>!cat.value||a.category===cat.value):tab==='objavljeno'?rows:rows.filter(a=>!v||fold(a.title).includes(v));
     more.replaceChildren(...(next&&!found?[btn('Naloži starejše','',()=>load())]:[]));
     if(!l.length){
       const e=el('div','a-empty');e.append(el('p',null,v||cat.value?'Noben članek ne ustreza.':{objavljeno:'Še ni objavljenih člankov.',nacrtovano:'Ni načrtovanih objav. Pri članku nastavi datum v prihodnosti.',osnutki:'Ni osnutkov.',strani:'Ni še stalnih strani.',kos:'Koš je prazen.'}[tab]));

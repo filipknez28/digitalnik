@@ -146,8 +146,8 @@ async function run(force){
 export async function load({force=false}={}){
   if(mem&&!force&&Date.now()-mem.at<QUICK)return mem;
   if(!busy||force)busy=run(force).finally(()=>{busy=null});
-  if(!mem)return busy;
-  return Promise.race([busy,wait(4000).then(()=>mem)]);
+  if(!mem||force)return busy;
+  return Promise.race([busy,wait(4000).then(()=>mem)]); // počasna baza bralca ne zadržuje
 }
 
 /* ------- besedilo posameznega članka ------- */

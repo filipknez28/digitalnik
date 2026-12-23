@@ -25,7 +25,8 @@ const tidy=s=>s.replace(/&nbsp;|&#160;|&#xa0;|\u00a0/gi,' ').replace(/[\u200b\u2
 
 // katere odprte oznake nova oznaka zapre in do kod sme seči
 const CLOSES={li:[['li'],['ul','ol']],tr:[['tr','td','th'],['table','thead','tbody']],td:[['td','th'],['tr','table']],th:[['td','th'],['tr','table']],
-  thead:[['thead','tbody','tr','td','th'],['table']],tbody:[['thead','tbody','tr','td','th'],['table']],figcaption:[['p'],['figure']]};
+  thead:[['thead','tbody','tr','td','th'],['table']],tbody:[['thead','tbody','tr','td','th'],['table']],figcaption:[['p'],['figure']],
+  a:[['a'],['li','td','th','blockquote','div','figure','figcaption','table']]};
 function parse(html){
   const root={n:'#',a:{},c:[]},st=[root];
   const top=()=>st[st.length-1];
@@ -70,15 +71,15 @@ export function safeUrl(u,mail){
   return /^https?:\/\/[^\s<>"'`\\]+$/i.test(u)||(mail&&/^mailto:[^\s<>"'`\\]+$/i.test(u))||/^\/(?![\/\\])[^\s<>"'`\\]*$/.test(u)||(mail&&/^#[\w-]*$/.test(u))?u:null;
 }
 const OWN=/^https?:\/\/(www\.)?digitalnik\.top(?=\/|$)/i;
-function clean(list){
+function clean(list,inLink){
   const out=[];
   for(const o of list){
     if(o.x!=null){out.push(o);continue}
     const {n,a}=o;
     if(DROP.has(n))continue;
-    const c=clean(o.c);
+    const h0=n==='a'&&!inLink?safeUrl(a.href,true):null,c=clean(o.c,inLink||!!h0);
     if(n==='a'){
-      let h=safeUrl(a.href,true);
+      let h=h0; // povezave v povezavi HTML ne pozna: ostane zunanja
       if(!h){out.push(...c);continue}
       h=h.replace(OWN,'')||'/';
       out.push({n,a:{href:h},c});
@@ -162,12 +163,14 @@ function rows(c){
   if(!head.length&&body.length>1&&body[0].c.every(x=>x.n==='th'))head.push(body.shift());
   return [...(head.length?[el('thead',head)]:[]),...(body.length?[el('tbody',body)]:[])];
 }
+/** Napis je ena vrstica: bloki v njem se zlijejo v besedilo. */
+const flat=c=>c.flatMap(o=>isText(o)?[o]:isBlock(o)?[...flat(o.c),{x:' '}]:[{...o,c:flat(o.c)}]);
 const deep=(c,n)=>c.flatMap(o=>isText(o)?[]:n.includes(o.n)?[o]:deep(o.c,n));
 function figure(o){
   const cap=o.c.find(x=>x.n==='figcaption'),vid=deep(o.c,['iframe'])[0],tab=o.c.find(x=>x.n==='table'),img=deep(o.c,['img'])[0];
   const main=img?[img]:vid?[el('div',[vid],{class:'vidwrap'})]:tab?block(tab):[];
-  if(!main.length)return cap&&!blank(cap)?paras(cap.c):[];
-  const t=cap?trim(cap.c.flatMap(x=>isBlock(x)?[...x.c,{x:' '}]:[x])):[];
+  if(!main.length)return cap&&!blank(cap)?blocks(cap.c):[];
+  const t=cap?trim(flat(cap.c)):[];
   return [el('figure',[...main,...(t.length&&!t.every(blank)?[el('figcaption',t)]:[])])];
 }
 function block(o){
@@ -178,7 +181,7 @@ function block(o){
     case 'ul':case 'ol':{const c=items(o.c);return c.length?[el(o.n,c)]:[]}
     case 'li':case 'td':case 'th':case 'tr':case 'thead':case 'tbody':case 'figcaption':return blocks(o.c);
     case 'table':{const c=rows(o.c);return c.length?[el('table',c)]:[]}
-    case 'pre':{const t=plainOf(o);return t.trim()?[el('pre',[el('code',[{x:t.replace(/^\n|\s+$/g,'')}])])]:[]}
+    case 'pre':{const t=plainOf(o);return t.trim()?[el('pre',[el('code',[{x:t.replace(/^(?:[^\S\n]*\n)+|\s+$/g,'')}])])]:[]}
     case 'blockquote':{const c=o.c.some(isBlockDeep)?blocks(o.c):trim(o.c);return c.length&&!c.every(blank)?[el('blockquote',c)]:[]}
     case 'div':
       if(o.a.class==='vidwrap'){const v=deep(o.c,['iframe'])[0];return v?[el('div',[v],{class:'vidwrap'})]:[]}

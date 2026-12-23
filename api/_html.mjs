@@ -19,7 +19,7 @@ ${url?`<link rel="canonical" href="${esc(url)}">\n`:''}<meta name="robots" conte
 <meta property="og:title" content="${og}">
 <meta property="og:description" content="${d}">
 ${url?`<meta property="og:url" content="${esc(url)}">\n`:''}<meta property="og:image" content="${esc(img)}">
-${image?'':'<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'}<meta name="twitter:card" content="summary_large_image">
+${image&&!isCld(image)?'':'<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'}<meta name="twitter:card" content="summary_large_image">
 ${extra}${ld?`<script type="application/ld+json">${safeJson(ld)}</script>\n`:''}`;
 }
 const HEAD=`<link rel="alternate" type="application/rss+xml" title="Digitalnik" href="/rss.xml">
@@ -39,11 +39,13 @@ const HEAD=`<link rel="alternate" type="application/rss+xml" title="Digitalnik" 
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/portal.css">`;
 
+/** Ime računa pri Buttondown; dokler v nastavitvah ni zapisa, velja »digitalnik«, prazno pomeni brez novičnika. */
+export const newsletterOf=site=>site.newsletter===undefined?'digitalnik':site.newsletter;
 /** Podatki, ki jih potrebuje skripta v brskalniku (meni, prijava, komentarji) in statične strani. */
 export const shellData=(d,pages)=>({
   cats:d.cats.map(({slug,name,showInHeader})=>({slug,name,showInHeader})),
   pages:pages.map(p=>({kind:'page',slug:p.slug,title:p.title})),
-  site:{social:d.site.social||{},notice:d.site.notice||null,comments:d.site.comments!==false,publisher:d.site.publisher||null}
+  site:{social:d.site.social||{},notice:d.site.notice||null,comments:d.site.comments!==false,publisher:d.site.publisher||null,newsletter:!!newsletter(newsletterOf(d.site))}
 });
 export function page({meta,main,here='',shell,top='',now}){
   return `<!DOCTYPE html>
@@ -69,4 +71,3 @@ ${footer(shell)}
 export const broken=()=>page({now:Date.now(),shell:{cats:[],pages:[],site:{}},
   meta:{title:'Digitalnik se ne odziva | Digitalnik',desc:'Vsebine trenutno ni mogoče naložiti.',index:false,extra:'<meta http-equiv="refresh" content="20">\n'},
   main:'<header class="page-head"><h1 class="h-display">Samo trenutek</h1><p>Vsebine trenutno ni mogoče naložiti. Stran bo čez 20 sekund poskusila znova.</p></header>'});
-export {newsletter};

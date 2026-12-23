@@ -274,7 +274,6 @@
 .comment .odgovori .comment{padding:14px 0;border-top:0}
 .comment .odgovori .comment+.comment{border-top:1px solid var(--line)}
 .comment .cform{margin:14px 0 4px}
-.comment.moj-skrit>.avatar{opacity:.5}
 .ekipa{background:var(--mint);color:var(--bg-deep);font-size:12px;font-weight:700;border-radius:99px;padding:1px 9px}
 @media(max-width:600px){.comment .odgovori{grid-column:1/-1;margin-left:14px}}
 
@@ -302,18 +301,12 @@
 .legal ul{padding-left:1.3em;margin:0 0 14px}.legal li{margin-bottom:8px}
 .legal a{color:var(--mint);text-decoration:underline;text-underline-offset:3px}
 .legal .box-todo{background:var(--surface);border-radius:var(--r-m);padding:14px 18px;font-family:var(--ui);font-size:15.5px}
-.legal .todo{background:var(--signal);color:var(--bg-deep);padding:0 6px;border-radius:4px;font-weight:600}
 .table-wrap{overflow-x:auto;margin:10px 0 18px}
 .legal table{width:100%;border-collapse:collapse;font-size:15.5px}
 .legal th,.legal td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-family:var(--ui);font-size:15px;color:var(--ink)}
 .legal th{color:var(--dim);font-weight:600}
 .danger-zone{border:1px solid var(--signal)!important}
 
-/* nadomestni bloki med nalaganjem: ista zgradba, tiha barva */
-[aria-hidden].glavna,[aria-hidden].art-head{--pas:var(--surface)}
-.sk-row{display:flex;gap:clamp(10px,1.1vw,16px)}
-.sk-row .sk{height:clamp(200px,30vw,400px);border-radius:0 0 40px 0}
-@media(max-width:620px){.sk-row .sk:nth-child(n+2){display:none}}
 .search-status{padding:20px 0;color:var(--dim);font-family:var(--text);font-size:17px}
 .search-count{color:var(--dim);font-size:14.5px;margin-bottom:12px}
 .nl .nl-consent{flex-basis:100%;margin-top:6px;color:var(--bg-deep);font-size:13.5px}
