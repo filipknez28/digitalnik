@@ -1,5 +1,6 @@
 // Pregled in seznam člankov
-import {el,CATS,catName,fmtDateTime,articleUrl,sklon,store,fold} from '../util.js';
+import {el,CATS,catName,fmtDateTime,articleUrl,sklon,store} from '../util.js';
+import {search as match} from '../render.mjs';
 import {db,collection,where,count,one,many,limit,query,listArticles,stateOf,STATE,publish,withdraw,trash,erase,duplicate,patch,serverTimestamp,serverInfo,ms,changed} from './api.js';
 import {btn,link,head,busy,toast,errText,articles} from './ui.js';
 import {views,viewsBox,viewsText} from './views.js';
@@ -78,8 +79,8 @@ export async function renderArticles(page,{params,role}){
     catch(e){if(my===turn)box.replaceChildren(el('p','a-dim',errText(e)))}
   }
   function draw(){
-    const v=fold(q.value.trim());
-    const l=found?found.filter(a=>!cat.value||a.category===cat.value):tab==='objavljeno'?rows:rows.filter(a=>!v||fold(a.title).includes(v));
+    const v=q.value.trim(),hit=v&&new Set(match(rows,v,CATS).map(a=>a.id));
+    const l=found?found.filter(a=>!cat.value||a.category===cat.value):tab==='objavljeno'?rows:rows.filter(a=>!v||hit.has(a.id));
     more.replaceChildren(...(next&&!found?[btn('Naloži starejše','',()=>load())]:[]));
     if(!l.length){
       const e=el('div','a-empty');e.append(el('p',null,v||cat.value?'Noben članek ne ustreza.':{objavljeno:'Še ni objavljenih člankov.',nacrtovano:'Ni načrtovanih objav. Pri članku nastavi datum v prihodnosti.',osnutki:'Ni osnutkov.',strani:'Ni še stalnih strani.',kos:'Koš je prazen.'}[tab]));
