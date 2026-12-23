@@ -270,14 +270,30 @@ export function results(hits,term,ctx,max=40){
 }
 
 /* ------- iskanje po naslovu, povzetku, oznakah, rubriki in avtorju ------- */
+const ENDS='ega|emu|ami|imi|emi|ama|oma|ema|ima|om|em|am|im|ah|eh|ih|ov|ev|mi|a|e|i|o|u';
+/** Vzorec, ki najde besedo tudi v drugem sklonu, spolu ali številu: kava/kavo, igra/iger, pameten/pametnega, članek/članki, podjetje/podjetij. */
+export function forms(w){
+  if(!/^[a-z]{4,}$/.test(w))return null;
+  const r=new Set([w]),cut=w.match(new RegExp('^([a-z]{3,}?)(?:'+ENDS+')$'));
+  if(cut)r.add(cut[1]);
+  for(const x of [...r]){
+    const v=[x.replace(/([^aeiou])e([^aeiou])$/,'$1$2'),x.replace(/([^aeiou])([^aeiou])$/,'$1e$2'),x.replace(/([^aeiou])j$/,'$1ij'),x.replace(/([^aeiou])ij$/,'$1j')]; // neobstojni samoglasnik
+    if(x.length>5)v.push(x.replace(/rj$/,'r')); // procesorja, procesor
+    for(const y of v)if(y.length>2)r.add(y);
+  }
+  return new RegExp('\\b(?:'+[...r].join('|')+')(?:'+ENDS+')?\\b');
+}
 export function search(items,term,cats=[]){
-  const words=fold(term).split(/\s+/).filter(Boolean).slice(0,8);
+  const words=fold(term).split(/\s+/).filter(Boolean).slice(0,8).map(w=>({w,f:forms(w)}));
   if(!words.length)return [];
   const name=s=>{const c=cats.find(c=>c.slug===s);return c?c.name:''};
   return items.map(a=>{
-    const t=fold(a.title),g=fold((a.tags||[]).join(' ')+' '+name(a.category)),r=fold((a.dek||'')+' '+(a.author||''));
+    const texts=[fold(a.title),fold((a.tags||[]).join(' ')+' '+name(a.category)),fold((a.dek||'')+' '+(a.author||''))];
     let s=0;
-    for(const w of words){const p=t.includes(w)?3:g.includes(w)?2:r.includes(w)?1:0;if(!p)return null;s+=p}
+    for(const {w,f} of words){ // naslov šteje največ, enaka beseda malo več kot njena druga oblika
+      const i=texts.findIndex(t=>t.includes(w)||(f&&f.test(t)));if(i<0)return null;
+      s+=3-i-(texts[i].includes(w)?0:.5);
+    }
     return {a,s};
   }).filter(Boolean).sort((x,y)=>y.s-x.s||toDate(y.a.publishedAt)-toDate(x.a.publishedAt)).map(x=>x.a);
 }
@@ -334,7 +350,7 @@ export function notice(site,now=Date.now()){
 export function newsletter(user){
   if(!/^[\w-]{1,40}$/.test(user||''))return'';
   return `<section class="sklop" id="novicnik"><div class="nl">
-<div><h2>Digitalnik v tvojem e-naslovu</h2><p>Ena novica, ki šteje. Tehnologija, ki jo razumeš.</p></div>
+<div><h2>Digitalnik v tvojem e-nabiralniku</h2><p>Ena novica, ki šteje. Tehnologija, ki jo razumeš.</p></div>
 <div><form action="https://buttondown.com/api/emails/embed-subscribe/${user}" method="post" target="popupwindow" data-popup="https://buttondown.com/${user}">
 <label class="sr" for="nlMail">E-poštni naslov</label><input id="nlMail" type="email" name="email" placeholder="tvoj@eposta.si" autocomplete="email" required>
 <button type="submit">Naroči me</button>

@@ -174,12 +174,13 @@
 /* novičnik */
 .nl{background:var(--mint);color:var(--bg-deep);border-radius:0 0 84px 0;padding:clamp(26px,4vw,56px);display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(20px,4vw,56px);align-items:center}
 .nl h2{text-wrap:balance;font-family:var(--display);font-stretch:78%;font-weight:800;font-size:clamp(34px,4.4vw,60px);letter-spacing:-.025em;line-height:.98}
-.nl p{margin-top:10px;font-size:17px;max-width:30em}
+.nl p{margin-top:10px;font-size:17px;max-width:30em;text-wrap:balance}
 .nl form{display:flex;gap:8px;flex-wrap:wrap}
 .nl input[type=email]{flex:1;min-width:200px;background:#fff;border:2px solid var(--bg-deep);color:var(--bg-deep);border-radius:99px;padding:12px 18px;font:inherit;font-size:16px}
 .nl button{background:var(--bg-deep);color:var(--mint);border:0;border-radius:99px;padding:12px 24px;font-weight:700;cursor:pointer;font-size:16px}
 .nl button:hover{background:var(--ink);color:var(--bg-deep)}
 .nl small{display:block;margin-top:10px;font-size:13.5px}
+.nl small a{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:800px){.nl{grid-template-columns:1fr}}
 
 /* članek: glava na zelenem pasu, slika cela, nato en bralni stolpec */
@@ -215,7 +216,7 @@
 .prose blockquote p+p{margin-top:.6em}
 .prose ul,.prose ol{padding-left:1.3em}
 .prose li+li{margin-top:.45em}
-.prose li::marker{color:var(--dim)}
+.prose li::marker{color:var(--dim);font-variant-numeric:normal} /* brez presledka med številko in piko */
 .prose figure{margin:1.8em 0}
 .prose img{width:auto;height:auto;max-width:100%;max-height:80vh}
 .prose hr{border:0;border-top:1px solid var(--line);margin:2.2em 0}
@@ -321,7 +322,7 @@
 .search-status{padding:20px 0;color:var(--dim);font-family:var(--text);font-size:17px}
 .search-count{color:var(--dim);font-size:14.5px;margin-bottom:12px}
 .nl .nl-consent{flex-basis:100%;margin-top:6px;color:var(--bg-deep);font-size:13.5px}
-.nl .nl-consent input{accent-color:var(--bg-deep)}
+.nl .nl-consent input{accent-color:var(--bg-deep);color-scheme:light} /* na meti: prazno polje je belo, ne temno zapolnjeno */
 
 /* tisk: samo besedilo članka na belem */
 @media print{

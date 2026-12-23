@@ -61,3 +61,14 @@ test('obvestilo in novičnik',()=>{
   assert.equal(R.notice({notice:{text:'a',until:ure(1)}},ctx.now),'');assert.doesNotMatch(R.notice({notice:{text:'a',url:'javascript:x'}},ctx.now),/href/);
   assert.equal(R.newsletter(''),'');assert.match(R.newsletter('digitalnik'),/embed-subscribe\/digitalnik"/);
 });
+
+test('iskanje najde besedo tudi v drugem sklonu, spolu ali številu',()=>{
+  const najde=(kaj,naslov)=>R.search([{title:naslov,publishedAt:new Date()}],kaj).length===1;
+  for(const [kaj,naslov] of [['kava','začel odrekati kavo'],['igra','najboljših iger leta'],['iger','igrami'],['pameten','iz pametnega doma'],['članek','članki'],['članki','članek'],['podjetij','podjetje'],
+    ['podjetje','podjetij'],['procesorji','nov procesor'],['telefoni','telefon'],['programi','program'],['aplikacijami','aplikacija'],['mačka','maček'],['umetna inteligenca','umetne inteligence'],['novice','novica'],
+    ['september','septembra'],['kabli','kabel'],['posodobitve','posodobitev'],['Kávo','kava']])assert.ok(najde(kaj,naslov),`${kaj} → ${naslov}`);
+  for(const [kaj,naslov] of [['meta','meter'],['meta','metoda'],['luna','lunch'],['moda','model'],['kava','kabel'],['[a-z]+','kava'],['kava.*','kavo']])assert.ok(!najde(kaj,naslov),`${kaj} ne sme najti ${naslov}`);
+  // enaka beseda je pred drugo obliko, naslov pred povzetkom
+  const d=new Date(),l=[{id:1,title:'O skodelicah',dek:'Kava'},{id:2,title:'Brez kave'},{id:3,title:'Kava'}].map(a=>({...a,publishedAt:d}));
+  assert.deepEqual(R.search(l,'kava').map(a=>a.id),[3,2,1]);
+});
