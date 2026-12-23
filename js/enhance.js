@@ -107,9 +107,6 @@ document.querySelectorAll('img[data-polna]').forEach(i=>{
   i.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();zoom(i)}});
 });
 
-/* ------- široke preglednice na telefonu: drsenje tudi s tipkovnico ------- */
-document.querySelectorAll('.table-wrap').forEach(t=>{if(t.scrollWidth>t.clientWidth){t.tabIndex=0;t.setAttribute('role','region');t.setAttribute('aria-label','Preglednica')}});
-
 /* ------- komentarji: naložijo se, ko se bralec približa ------- */
 const com=document.getElementById('komentarji');
 if(com){
