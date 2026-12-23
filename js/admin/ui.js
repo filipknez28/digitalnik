@@ -24,7 +24,7 @@ export async function busy(b,fn){
 }
 export function btn(text,cls,fn,label){
   const b=el('button',cls==='ico'?'a-ico':'btn '+(cls||''),text);b.type='button';
-  if(label){b.setAttribute('aria-label',label);b.title=label}
+  if(label){b.title=label;if(!/\p{L}{3}/u.test(text))b.setAttribute('aria-label',label)} // gumb z besedo se imenuje po njej, znak ali ikona dobi ime
   if(fn)b.addEventListener('click',()=>busy(b,fn));
   return b;
 }

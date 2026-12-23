@@ -54,7 +54,7 @@ html{scroll-padding-top:84px}
 /* tipografija */
 .h-display{font-family:var(--display);font-weight:800;font-stretch:78%;letter-spacing:-.025em;line-height:.95}
 .dim{color:var(--dim)}
-.cat{font-weight:700;font-size:14px;color:var(--mint);letter-spacing:.01em}
+.cat{font-weight:700;font-size:14px;color:var(--mint);letter-spacing:.01em;padding:3px 0}
 .cat:hover{text-decoration:underline;text-underline-offset:3px}
 .when{font-size:13.5px;color:var(--dim);font-variant-numeric:tabular-nums}
 

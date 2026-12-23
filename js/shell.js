@@ -143,7 +143,7 @@ export async function openAuth(m='in'){
    dg-who: začetnice in slika prijavljenega, da se ikona pokaže takoj (in da vemo, ali naložiti Firebase). */
 function avatarBtn(name,photo){
   const b=avatar(name,photo,'avatar','button');b.type='button';
-  b.setAttribute('aria-expanded','false');b.setAttribute('aria-label','Račun');return b;
+  b.setAttribute('aria-expanded','false');b.setAttribute('aria-label',('Račun '+b.textContent).trim());return b;
 }
 function loginBtn(){
   const b=el('button','btn small','Prijava');b.type='button';

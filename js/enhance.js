@@ -101,10 +101,14 @@ function zoom(i){
 }
 document.querySelectorAll('img[data-polna]').forEach(i=>{
   if(i.closest('a'))return;
-  i.tabIndex=0;i.setAttribute('role','button');if(!i.alt)i.setAttribute('aria-label','Povečaj sliko');
+  i.tabIndex=0;i.setAttribute('role','button');i.setAttribute('aria-haspopup','dialog');
+  if(!i.alt)i.alt=i.closest('figure')?.querySelector('figcaption')?.textContent.trim()||'Slika v članku';
   i.addEventListener('click',()=>zoom(i));
   i.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();zoom(i)}});
 });
+
+/* ------- široke preglednice na telefonu: drsenje tudi s tipkovnico ------- */
+document.querySelectorAll('.table-wrap').forEach(t=>{if(t.scrollWidth>t.clientWidth){t.tabIndex=0;t.setAttribute('role','region');t.setAttribute('aria-label','Preglednica')}});
 
 /* ------- komentarji: naložijo se, ko se bralec približa ------- */
 const com=document.getElementById('komentarji');
