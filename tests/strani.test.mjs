@@ -159,3 +159,8 @@ test('komentarji: zavrnjeni brez prijave in z napačnimi podatki',async()=>{
   const l=JSON.parse((await odpri('komentarji','c3')).telo);
   assert.deepEqual(l.map(c=>c.id),['k1']);assert.deepEqual(Object.keys(l[0]).sort(),['at','id','name','photo','text']); // brez oznak uporabnikov
 });
+
+test('v bazo piše produkcija, predogled pa ne',async()=>{
+  const pise=async(okolje)=>{if(okolje)process.env.VERCEL_ENV=okolje;else delete process.env.VERCEL_ENV;return (await import('../api/_index.mjs?'+okolje)).WRITES};
+  assert.deepEqual([await pise('production'),await pise('preview'),await pise('development'),await pise('')],[true,false,false,true]);
+});

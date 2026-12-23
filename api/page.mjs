@@ -5,7 +5,7 @@ import * as R from '../js/render.mjs';
 import {cleanHTML} from '../js/clean.mjs';
 import {SITE} from '../js/site.js';
 import {getDoc,query,q,configured,purger,json} from './_db.mjs';
-import {load,full} from './_index.mjs';
+import {load,full,WRITES} from './_index.mjs';
 import {page,broken,shellData,newsletterOf,ogImage,OG_DEFAULT,PUBLISHER} from './_html.mjs';
 import * as feeds from './_feeds.mjs';
 
@@ -178,7 +178,7 @@ export default async function handler(req,res){
     const d=await load(),now=Date.now(),live=d.items.filter(a=>R.isLive(a,now));
     const c={now,cats:d.cats,site:d.site,home:d.home,top:d.top,list:live.filter(a=>a.kind!=='page'),pages:live.filter(a=>a.kind==='page').sort((a,b)=>(a.order||99)-(b.order||99)||a.title.localeCompare(b.title,'sl'))};
     // za zunanji nadzor delovanja (glej README): 200, če baza dela, sicer 503
-    if(t==='stanje')return json(res,d.ok?200:503,{ok:d.ok,racun:d.own,clanki:c.list.length,ciscenje:!!purger(),node:process.version});
+    if(t==='stanje')return json(res,d.ok?200:503,{ok:d.ok,racun:d.own,zapis:d.own&&WRITES,clanki:c.list.length,ciscenje:!!purger(),okolje:process.env.VERCEL_ENV||null,node:process.version});
     const life=cache(d.ok?60:15,300);
     if(/^(lupina|isci|seznam)$/.test(t))return json(res,200,data(c,t,p),life);
     if(feeds[t])return send(res,200,t==='rss'||t==='podcast'?'application/rss+xml':'application/xml',feeds[t](c,c.list.filter(a=>!a.test),c.pages,now),cache(300,3600));

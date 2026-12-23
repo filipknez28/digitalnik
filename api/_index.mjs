@@ -17,8 +17,8 @@ const SCHEMA=1,PART=700000,QUICK=5000,DEEP=6e5,DAY=864e5;
 const FIELDS=['title','slug','dek','category','tags','author','status','cover','audio','audioMeta','publishedAt','updatedAt','revisedAt','test','oldSlugs','kind','order','label','comments'];
 const OUT=[['status','in',['published','scheduled']]]; // načrtovane pokažemo, ko jim pride čas (isLive)
 
-// predogledi (preview) berejo isto bazo, zato vanjo piše samo produkcija
-export const WRITES=process.env.VERCEL_ENV==='production'||!!process.env.FIRESTORE_EMULATOR_HOST;
+// predogledi (preview) berejo isto bazo, zato vanjo ne pišejo; brez podatka o okolju velja, da je to produkcija
+export const WRITES=!/^(preview|development)$/.test(process.env.VERCEL_ENV||'');
 
 let mem=null,busy=null;
 const wait=ms=>new Promise(r=>setTimeout(r,ms).unref());
