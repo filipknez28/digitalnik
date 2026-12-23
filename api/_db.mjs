@@ -170,6 +170,9 @@ export function hashIp(ip){
 }
 export const clientIp=req=>req.headers['x-vercel-forwarded-for']||req.headers['x-real-ip']||req.headers['x-forwarded-for']||(req.socket&&req.socket.remoteAddress)||'';
 
+/** Vercelov klic za čiščenje predpomnilnika strani; null, če ga okolje ne ponuja (takrat se strani osvežijo same). */
+export const purger=()=>{const g=globalThis[Symbol.for('@vercel/request-context')],c=g&&g.get&&g.get();return c&&c.purge||null};
+
 /* --- odgovori JSON --- */
 export function json(res,status,obj,cache='no-store'){
   res.statusCode=status;

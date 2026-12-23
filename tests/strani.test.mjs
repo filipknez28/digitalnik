@@ -141,10 +141,12 @@ test('izpad baze: velja zadnje stanje, nato zasilno branje',async t=>{
     await osvezi();const r=await odpri('domov');
     assert.equal(r.status,200);assert.match(r.telo,/Naslov c3/);assert.match(r.glave['cache-control'],/s-maxage=15/);
     assert.equal((await odpri('clanek','c1')).status,200); // že prebran članek ostane na voljo
+    assert.equal((await odpri('stanje')).status,503);
     const novega=await klic((await import('../api/page.mjs?nov')).default,'/api/page?t=clanek&slug=c40');
     assert.equal(novega.status,503);assert.equal(novega.glave['cache-control'],'no-store');assert.ok(novega.glave['retry-after']); // CDN medtem kaže shranjeno stran
   }finally{stanje.nedosegljiva=false}
   assert.equal((await odpri('clanek','c40')).status,200);
+  await osvezi();const s=await odpri('stanje');assert.equal(s.status,200);assert.equal(JSON.parse(s.telo).racun,true);
 });
 test('komentarji: zavrnjeni brez prijave in z napačnimi podatki',async()=>{
   assert.equal((await klic(comment,'/api/comment')).status,405);

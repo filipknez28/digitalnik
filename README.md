@@ -42,6 +42,7 @@ V urejevalniku: slike se vedno prikažejo cele, z napisom, virom in opisom; gale
 2. Baza ne odgovarja: bralci še teden dni vidijo zadnjo različico strani, vse ostalo se popravi samo, ko se baza vrne.
 3. Po objavi nove kode je kaj narobe: Vercel → Deployments → prejšnja objava → **Instant Rollback**.
 4. Izbrisan ali pokvarjen članek: *Koš*, *Prejšnje različice* v urejevalniku ali *Obnovi iz kopije* v Orodjih.
+5. Če želiš ob izpadu dobiti sporočilo: v brezplačni storitvi za nadzor strani (na primer UptimeRobot) dodaj naslov `https://www.digitalnik.top/api/page?t=stanje`. Odgovor 200 pomeni, da stran in baza delata, 503 pa, da baza ne odgovarja.
 
 Približno enkrat na mesec prenesi varnostno kopijo (Orodja). Enkrat na leto preveri, ali je domena podaljšana.
 
