@@ -1,6 +1,9 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
+  "regions": [
+    "fra1"
+  ],
   "redirects": [
     {
       "source": "/:path*",
@@ -12,32 +15,84 @@
       ],
       "destination": "https://www.digitalnik.top/:path*",
       "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/clanek",
+      "destination": "/arhiv",
+      "permanent": true
+    },
+    {
+      "source": "/kategorija",
+      "destination": "/arhiv",
+      "permanent": true
     }
   ],
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/api/page?t=domov"
+    },
+    {
       "source": "/clanek/:slug",
-      "destination": "/api/meta?t=clanek&slug=:slug"
+      "destination": "/api/page?t=clanek&slug=:slug"
     },
     {
       "source": "/kategorija/:slug",
-      "destination": "/api/meta?t=kategorija&slug=:slug"
+      "destination": "/api/page?t=kategorija&slug=:slug"
+    },
+    {
+      "source": "/oznaka/:slug",
+      "destination": "/api/page?t=oznaka&slug=:slug"
+    },
+    {
+      "source": "/avtor/:slug",
+      "destination": "/api/page?t=avtor&slug=:slug"
+    },
+    {
+      "source": "/stran/:slug",
+      "destination": "/api/page?t=stran&slug=:slug"
+    },
+    {
+      "source": "/arhiv",
+      "destination": "/api/page?t=arhiv"
+    },
+    {
+      "source": "/iskanje",
+      "destination": "/api/page?t=iskanje"
     },
     {
       "source": "/sitemap.xml",
-      "destination": "/api/sitemap"
+      "destination": "/api/page?t=sitemap"
+    },
+    {
+      "source": "/sitemap-news.xml",
+      "destination": "/api/page?t=news"
     },
     {
       "source": "/rss.xml",
-      "destination": "/api/rss"
+      "destination": "/api/page?t=rss"
+    },
+    {
+      "source": "/podcast.xml",
+      "destination": "/api/page?t=podcast"
     }
   ],
   "functions": {
-    "api/meta.js": {
-      "includeFiles": "{clanek,kategorija}.html",
-      "maxDuration": 10
+    "api/page.mjs": {
+      "maxDuration": 20
     },
-    "api/comment.js": {
+    "api/comment.mjs": {
+      "maxDuration": 15
+    },
+    "api/refresh.mjs": {
+      "maxDuration": 30
+    },
+    "api/ogled.mjs": {
       "maxDuration": 15
     }
   },
@@ -63,7 +118,7 @@
         },
         {
           "key": "Permissions-Policy",
-          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
         },
         {
           "key": "Content-Security-Policy",

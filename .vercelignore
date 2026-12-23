@@ -1,0 +1,6 @@
+# Datoteke, ki jih obiskovalci ne potrebujejo in ne smejo biti na strani
+README.md
+firestore.rules
+firestore.indexes.json
+*.hta
+tests

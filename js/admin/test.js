@@ -1,8 +1,9 @@
 // Testni članki: trije daljši, očitno izmišljeni članki s slikami različnih oblik, za preizkus videza.
 // Zapišejo se pod stalnimi ID-ji (test-…), zato jih ponovni klik prepiše, izbris pa odstrani samo te.
-// Polje test:true jih izloči iz iskalnikov (noindex), sitemap.xml in rss.xml.
+// Polje test:true jih izloči iz iskalnikov (noindex) ter iz sitemap.xml in rss.xml.
 import {el,ORIGIN,articleUrl} from '../util.js';
-import {db,doc,getDoc,setDoc,deleteDoc,Timestamp,serverTimestamp} from '../firebase.js';
+import {db,doc,getDoc,setDoc,Timestamp,serverTimestamp,changed,erase} from './api.js';
+import {btn,link,toast} from './ui.js';
 
 const NOTE='<p><em>To je testni članek za preizkus videza strani. Podjetja, ljudje, izjave in številke so izmišljeni.</em></p>';
 const fig=(file,cap,vir)=>`<figure><img src="/test/${file}" alt="${cap}"><figcaption>${cap} Vir: ${vir}</figcaption></figure>`;
@@ -123,37 +124,16 @@ function record(t){
     publishedAt:Timestamp.fromDate(new Date(Date.now()-t.ageMin*6e4)),createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
 }
 
-export async function renderTest(host){
-  host.innerHTML='';
-  const bar=el('div','a-bar');bar.appendChild(el('h1',null,'Testni članki'));host.appendChild(bar);
-  host.appendChild(el('p','a-dim','Trije daljši izmišljeni članki s slikami, da vidiš, kako je stran videti z vsebino. Bralci jih vidijo, iskalniki pa ne. Preden začneš objavljati prave novice, jih izbriši.'));
-  const box=el('div','a-box');host.appendChild(box);
-  const list=el('ul','a-dim');list.style.paddingLeft='1.2em';box.appendChild(list);
-  const act=el('div','a-actions');
-  const pub=el('button','btn solid','Objavi testne članke'),del=el('button','btn danger','Izbriši testne članke');
-  pub.type=del.type='button';act.append(pub,del);
-  const msg=el('div','msg');msg.setAttribute('role','status');box.append(act,msg);
-  const say=(t,k)=>{msg.className='msg '+(k||'');msg.textContent=t};
+/** Razdelek na strani Orodja. */
+export async function testBox(){
+  const box=el('section','a-box'),list=el('ul','a-list'),act=el('div','a-actions');
+  box.append(el('h2','a-h','Testni članki'),el('p','a-hint','Trije daljši izmišljeni članki s slikami, da vidiš, kako je stran videti z vsebino. Bralci jih vidijo, iskalniki pa ne. Preden začneš objavljati prave novice, jih izbriši.'),list,act);
+  const all=async(work,text)=>{for(const t of TEST)await work(t);await changed();await draw();toast(text)};
   async function draw(){
-    const on=await Promise.all(TEST.map(t=>getDoc(ref(t)).then(d=>d.exists())));
-    list.replaceChildren(...TEST.map((t,i)=>{
-      const li=el('li');
-      if(on[i]){const a=el('a',null,t.title);a.href=articleUrl({slug:t.id});a.target='_blank';a.rel='noopener';a.style.textDecoration='underline';li.append(a,' (objavljeno)')}
-      else li.textContent=t.title;
-      return li;
-    }));
-    pub.textContent=on.some(Boolean)?'Objavi znova':'Objavi testne članke';del.hidden=!on.some(Boolean);
+    const on=await Promise.all(TEST.map(t=>getDoc(ref(t)).then(d=>d.exists()))),some=on.some(Boolean);
+    list.replaceChildren(...TEST.map((t,i)=>{const li=el('li');li.append(on[i]?link(t.title,articleUrl({slug:t.id}),'a-title',true):el('span',null,t.title),el('span','a-dim',on[i]?'objavljen':'ni objavljen'));return li}));
+    act.replaceChildren(btn(some?'Objavi znova':'Objavi testne članke','',()=>all(t=>setDoc(ref(t),record(t)),'Testni članki so objavljeni.')),
+      ...(some?[btn('Izbriši testne članke','danger',async()=>{if(confirm('Izbrišem tri testne članke? Drugi članki ostanejo.'))await all(erase,'Testni članki so izbrisani.')})]:[]));
   }
-  async function run(work,busy,done){
-    pub.disabled=del.disabled=true;say(busy);
-    try{for(const t of TEST)await work(t);say(done,'ok')}
-    catch(e){console.warn(e);say('Ni uspelo ('+(e.code||e.message)+').','err')}
-    pub.disabled=del.disabled=false;await draw().catch(()=>{});
-  }
-  pub.addEventListener('click',()=>run(t=>setDoc(ref(t),record(t)),'Objavljam …','Objavljeno. Odpri naslovnico in poglej.'));
-  del.addEventListener('click',()=>{
-    if(!confirm('Izbrišem tri testne članke? Drugi članki ostanejo.'))return;
-    run(t=>deleteDoc(ref(t)),'Brišem …','Testni članki so izbrisani.');
-  });
-  await draw();
+  await draw();return box;
 }

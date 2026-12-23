@@ -1,291 +1,271 @@
-// Urejevalnik članka
-import {el,esc,escA,CATS,slugify,toDate} from '../util.js';
-import {sanitizeHTML,proseNode} from '../sanitize.js';
-import {getArticle,saveArticle,uniqueSlug,removeArticle,Timestamp,serverTimestamp} from './api.js';
-import {cldUpload} from './upload.js';
-import {measureUrl} from '../slika.js';
-import {articleHead,articleCover} from '../cards.js';
+// Urejevalnik članka in stalnih strani
+import {el,esc,CATS,slugify,toDate,fmtDateTime,LABELS,store,articleUrl,ORIGIN} from '../util.js';
+import {cleanHTML} from '../clean.mjs';
+import {upload} from '../upload.js';
+import {article,articleCover,pageHead,plain} from '../render.mjs';
+import {db,doc,updateDoc,getArticle,saveArticle,uniqueSlug,versions,trash,withdraw,duplicate,changed,site,stateOf,STATE,ms,Timestamp,serverTimestamp,deleteField} from './api.js';
+import {btn,link,busy,field,toast,errText,preview,copy,articles} from './ui.js';
+import {mountBody} from './body.js';
+import {rename} from './main.js';
 
-function ytId(u){const m=(u||'').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test((u||'').trim())?u.trim():null)}
-function localInput(d){
-  if(!d)return'';
-  const p=n=>String(n).padStart(2,'0');
-  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());
+/** Datum za polje datetime-local (v času te naprave). */
+export function localInput(ts){
+  const d=toDate(ts),p=n=>String(n).padStart(2,'0');
+  return d?`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`:'';
 }
+const slugOk=/^[a-z0-9]+(-[a-z0-9]+)*$/;
+const box=(title,...kids)=>{const b=el('section','a-box');b.append(el('h2','a-h',title),...kids);return b};
+const fold=(title,open,...kids)=>{const d=el('details','a-box');d.open=open;d.append(el('summary','a-h',title),...kids);return d};
 
-export async function renderEditor(host,id,user){
-  host.innerHTML='<p class="a-dim">Nalagam …</p>';
-  let a=null;
-  if(id){a=await getArticle(id);if(!a){host.innerHTML='';host.appendChild(el('p','a-dim','Članka ni.'));return}}
-  const key='dg-draft-'+(id||'new');
-  host.innerHTML='';
+export async function renderEditor(page,{name,arg,user,guard}){
+  let id=name==='uredi'?arg:null,a=null;
+  if(id){a=await getArticle(id);if(!a||a.status==='version'){page.append(el('h1',null,'Članka ni'),el('p','a-dim','Morda je bil za vedno izbrisan.'),link('Vsi članki','#/clanki','btn'));return}}
+  a=a||{status:'draft'};
+  const isPage=(id?a.kind:name==='nova-stran'?'page':'')==='page',word=isPage?'Stran':'Članek';
+  let key='dg-draft-'+(id||(isPage?'stran':'new')),base=id?ms(a.updatedAt):null;
 
-  const bar=el('div','a-bar');
-  bar.appendChild(el('h1',null,id?'Uredi članek':'Nov članek'));
-  const state=el('span','a-badge '+((a&&a.status)||'draft'),a&&a.status==='published'?'Objavljeno':'Osnutek');
-  bar.appendChild(state);
-  host.appendChild(bar);
+  /* ------- vrstica na vrhu ------- */
+  const bar=el('div','ed-bar'),badge=el('span','a-badge'),msg=el('span','msg'),acts=el('div','ed-acts');
+  msg.setAttribute('role','status');bar.append(badge,msg,acts);
+  const say=(t,k)=>{msg.className='msg '+(k||'');msg.replaceChildren(...[].concat(t))};
+  const note=el('div','a-note');note.hidden=true;
 
-  const restore=el('div','a-note');restore.hidden=true;host.appendChild(restore);
+  /* ------- glavni stolpec ------- */
+  const grid=el('div','ed'),left=el('div','ed-main'),side=el('aside','ed-side');
+  const F={
+    title:field({label:'Naslov',type:'textarea',rows:1,max:140}),
+    dek:field({label:'Povzetek (en ali dva stavka)',type:'textarea',rows:2,max:300,hint:'Prikaže se pod naslovom, na naslovnici in v Googlu.'}),
+    date:field({label:'Datum in ura objave',type:'datetime-local',hint:'Prazno pomeni takoj. Z datumom v prihodnosti se članek objavi sam.'}),
+    author:field({label:'Avtor',max:60}),
+    label:field({label:'Vrsta',type:'select',options:[['','Novica'],...LABELS.map(l=>[l,l])]}),
+    category:field({label:'Rubrika',type:'select',options:[['','Brez rubrike'],...CATS.map(c=>[c.slug,c.name])]}),
+    tags:field({label:'Oznake (loči jih z vejico)',max:200}),
+    slug:field({label:'Povezava',max:80}),
+    alt:field({label:'Kaj je na sliki',max:300,hint:'Za slepe bralce in za Google. Če pustiš prazno, velja napis.'}),
+    caption:field({label:'Napis pod sliko',max:300}),
+    credit:field({label:'Vir slike (ime ali povezava)',max:300}),
+    revised:field({label:'Bralcem pokaži, da je članek posodobljen',type:'checkbox',hint:'Pod naslovom se izpiše »Posodobljeno« z današnjim datumom. Za popravek tipkarske napake tega ne potrebuješ.'}),
+    correction:field({label:'Popravek (opombo bralci vidijo pod člankom)',type:'textarea',rows:2,max:600}),
+    seoTitle:field({label:'Drugačen naslov za Google',max:70,hint:'Prazno: velja naslov članka.'}),
+    comments:field({label:'Bralci lahko komentirajo',type:'checkbox',value:true}),
+    noindex:field({label:'Skrij pred Googlom in RSS',type:'checkbox'}),
+    order:field({label:'Vrstni red v nogi',type:'number',hint:'Manjša številka je višje.'})
+  };
+  F.title.input.classList.add('big');F.title.input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();F.dek.input.focus()}});
+  const grow=()=>{for(const k of ['title','dek']){const t=F[k].input;t.style.height='auto';t.style.height=t.scrollHeight+3+'px'}};
+  const text=el('div','ed-text');left.append(F.title.node,F.dek.node,el('span','f-label','Besedilo'),text);
 
-  const form=el('form','ed');form.noValidate=true;
-  form.innerHTML=`
-  <div class="ed-main">
-    <label class="f" for="eTitle">Naslov</label>
-    <input class="in big" id="eTitle" maxlength="140" autocomplete="off">
-    <label class="f" for="eDek">Povzetek (en do dva stavka)</label>
-    <textarea class="in" id="eDek" rows="2" maxlength="300"></textarea>
-    <label class="f" id="eBodyLbl">Besedilo</label>
-    <div class="tools" id="eTools" role="toolbar" aria-label="Oblikovanje">
-      <button type="button" data-cmd="bold" title="Odebeljeno"><b>B</b></button>
-      <button type="button" data-cmd="italic" title="Poševno"><i>I</i></button>
-      <button type="button" data-act="link">Povezava</button>
-      <button type="button" data-act="h2">Naslov</button>
-      <button type="button" data-act="h3">Podnaslov</button>
-      <button type="button" data-act="quote">Citat</button>
-      <button type="button" data-act="list">Seznam</button>
-      <button type="button" data-act="img">Slika</button>
-      <button type="button" data-act="video">Video</button>
-      <button type="button" data-act="clear">Počisti oblikovanje</button>
-    </div>
-    <div class="body-edit prose" id="eBody" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="eBodyLbl" data-ph="Piši tukaj. Označi besedilo in uporabi gumbe zgoraj."></div>
-    <input type="file" id="eImgFile" accept="image/*" hidden>
-  </div>
-  <aside class="ed-side">
-    <div class="a-box">
-      <h3>Objava</h3>
-      <label class="f" for="eStatus">Stanje</label>
-      <select class="in" id="eStatus"><option value="draft">Osnutek (viden samo tebi)</option><option value="published">Objavljeno</option></select>
-      <label class="f" for="eDate">Datum objave</label>
-      <input class="in" id="eDate" type="datetime-local">
-      <div class="a-hint">Prazno = ob objavi se vstavi trenutni čas.</div>
-      <label class="f" for="eAuthor">Avtor</label>
-      <input class="in" id="eAuthor" maxlength="60">
-      <div class="a-actions">
-        <button type="submit" class="btn solid" id="eSave">Shrani</button>
-        <button type="button" class="btn" id="ePrev">Predogled</button>
-      </div>
-      <div class="msg" id="eMsg" role="status" aria-live="polite"></div>
-    </div>
-    <div class="a-box">
-      <h3>Podatki</h3>
-      <label class="f" for="eCat">Rubrika</label>
-      <select class="in" id="eCat"><option value="">Brez rubrike</option>${CATS.map(c=>`<option value="${escA(c.slug)}">${esc(c.name)}</option>`).join('')}</select>
-      <label class="f" for="eSlug">Povezava (slug)</label>
-      <input class="in" id="eSlug" maxlength="80" autocomplete="off">
-      <div class="a-hint" id="eSlugHint"></div>
-      <label class="f" for="eTags">Oznake (z vejicami)</label>
-      <input class="in" id="eTags" autocomplete="off">
-    </div>
-    <div class="a-box">
-      <h3>Naslovna slika</h3>
-      <div id="eCoverPrev" class="cover-prev"></div>
-      <input type="file" id="eCover" accept="image/*">
-      <label class="f" for="eCapt">Napis pod sliko</label>
-      <input class="in" id="eCapt" maxlength="200">
-      <label class="f" for="eCred">Vir slike (ime ali povezava)</label>
-      <input class="in" id="eCred" maxlength="200">
-      <button type="button" class="btn small danger" id="eCoverDel" hidden style="margin-top:12px">Odstrani sliko</button>
-    </div>
-    <div class="a-box">
-      <h3>Podcast</h3>
-      <div id="eAudPrev"></div>
-      <input type="file" id="eAud" accept="audio/*">
-      <button type="button" class="btn small danger" id="eAudDel" hidden style="margin-top:12px">Odstrani zvok</button>
-    </div>
-    ${id?'<button type="button" class="btn danger small" id="eDelete">Izbriši članek</button>':''}
-  </aside>
-  <div class="ed-prev" id="ePrevBox" hidden></div>`;
-  host.appendChild(form);
-  const $=i=>form.querySelector('#'+i);
-
-  /* stanje */
-  let cover=null,audio=null; // cover: URL-niz
-  let size=null; // mere naslovne slike, da se okvir na strani prilagodi že pred nalaganjem
-  async function readCover(){
-    const url=cover;size=null;
-    if(!url)return;
-    const m=await measureUrl(url,{max:2400,ms:15000});
-    if(url!==cover||!m)return; // slika se je medtem zamenjala
-    if(m.w&&m.h)size={w:m.w,h:m.h};
+  /* ------- slika in zvok ------- */
+  let cover=null,audio=null; // {url,w,h} in {url,sec,bytes}
+  const file=(accept,fn)=>{const i=el('input');i.type='file';i.accept=accept;i.hidden=true;i.addEventListener('change',()=>{const f=i.files[0];i.value='';if(f)fn(f)});return i};
+  const coverBox=el('div','cover-prev'),audioBox=el('div');let loads=0;
+  async function load(f,folder,done){
+    loads++;say(folder==='slika'?'Nalagam sliko …':'Nalagam zvok …');
+    try{done(await upload(f,folder));say('')}catch(e){say(errText(e),'err')}
+    loads--;paint();touched();
   }
-  let reading=Promise.resolve();
-  const measureCover=()=>{reading=readCover().catch(e=>console.warn('slika:',e))};
-  let slugTouched=!!(a&&a.slug);
+  const setCover=f=>{if(f.type.startsWith('image/'))return load(f,'slika',u=>{cover={url:u.url,w:u.w,h:u.h}})};
+  const coverIn=file('image/*',setCover),audioIn=file('audio/*',f=>load(f,'podcast',u=>{audio={url:u.url,sec:u.sec,bytes:u.bytes}}));
+  function paint(){
+    if(cover){
+      const i=el('img');i.alt='Naslovna slika';i.src=cover.url;
+      i.addEventListener('load',()=>{if(cover&&!cover.w&&i.naturalWidth)cover={...cover,w:i.naturalWidth,h:i.naturalHeight}});
+      coverBox.replaceChildren(i,btn('Zamenjaj','small',()=>coverIn.click()),btn('Odstrani','small danger',()=>{cover=null;paint();touched()}));
+    }else coverBox.replaceChildren(btn('Izberi sliko','',()=>coverIn.click()),el('p','a-hint','Lahko jo tudi povlečeš sem. Slika bo vedno prikazana cela.'));
+    for(const k of ['alt','caption','credit'])F[k].node.hidden=!cover;
+    if(audio){
+      const p=el('audio');p.controls=true;p.preload='none';p.src=audio.url;
+      audioBox.replaceChildren(p,btn('Zamenjaj','small',()=>audioIn.click()),btn('Odstrani','small danger',()=>{audio=null;paint();touched()}));
+    }else audioBox.replaceChildren(btn('Izberi zvočni posnetek','',()=>audioIn.click()),el('p','a-hint','MP3 ali M4A do 100 MB. Pokaže se v članku in v podcastu (digitalnik.top/podcast.xml).'));
+  }
 
+  /* ------- stranski stolpec ------- */
+  const tips=el('ul','ed-tips'),tagBox=el('div','a-chips'),slugHint=el('div','a-hint'),names=el('datalist'),hist=el('div');
+  names.id='avtorji';F.author.input.setAttribute('list','avtorji');F.slug.node.append(slugHint);
+  F.date.node.append(btn('Zdaj','small',()=>{F.date.value=localInput(new Date());touched()}));
+  const pub=box('Objava',F.date.node,...(isPage?[F.order.node]:[F.author.node,names,F.label.node]),F.revised.node,tips);
+  const coverSec=box('Naslovna slika',coverBox,coverIn,F.alt.node,F.caption.node,F.credit.node);
+  const more=fold('Dodatno',false,F.seoTitle.node,...(isPage?[]:[F.correction.node,F.comments.node]),F.noindex.node);
+  const past=fold('Prejšnje različice',false,hist);
+  const tail=el('div','a-actions');
+  F.tags.node.append(tagBox);
+  side.append(pub,box('Razvrstitev',...(isPage?[]:[F.category.node,F.tags.node]),F.slug.node),coverSec,...(isPage?[]:[fold('Podcast',!!a.audio,audioBox,audioIn)]),more,past,tail);
+  coverSec.addEventListener('dragover',e=>e.preventDefault());
+  coverSec.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files[0])setCover(e.dataTransfer.files[0])});
+  grid.append(left,side);
+  page.append(el('h1','sr',id?'Uredi: '+(a.title||word):isPage?'Nova stran':'Nov članek'),bar,note,grid);
+  const body=mountBody(text,{onInput:touched});
+
+  /* ------- stanje obrazca ------- */
+  const KEYS=['title','dek','date','author','label','category','tags','slug','alt','caption','credit','correction','seoTitle','comments','noindex','order'];
+  const fromDoc=d=>({title:d.title,dek:d.dek,body:d.body,date:localInput(d.publishedAt),author:d.author||(id?'':store.get('dg-avtor')||user.displayName||'Uredništvo'),label:d.label||'',category:d.category||'',
+    tags:(d.tags||[]).join(', '),slug:d.slug||'',alt:d.cover&&d.cover.alt,caption:d.cover&&d.cover.caption,credit:d.cover&&d.cover.credit,correction:d.correction,seoTitle:d.seoTitle,comments:d.comments!==false,noindex:!!d.test,order:d.order,
+    cover:d.cover&&d.cover.url?{url:d.cover.url,w:d.cover.w||0,h:d.cover.h||0}:null,audio:d.audio?{url:d.audio,...(d.audioMeta||{})}:null});
+  const snapshot=()=>({...Object.fromEntries(KEYS.map(k=>[k,F[k].value])),body:body.get(),cover,audio});
+  const same=s=>JSON.stringify({...s,cover:s.cover&&s.cover.url,audio:s.audio&&s.audio.url});
+  let slugTouched=!!a.slug;
   function fill(s){
-    $('eTitle').value=s.title||'';
-    $('eDek').value=s.dek||'';
-    $('eBody').innerHTML=sanitizeHTML(s.body||'');
-    $('eStatus').value=s.status||'draft';
-    $('eDate').value=s.date||'';
-    $('eAuthor').value=s.author||user.displayName||'Uredništvo';
-    $('eCat').value=s.category||'';
-    $('eSlug').value=s.slug||'';
-    $('eTags').value=s.tags||'';
-    $('eCapt').value=s.caption||'';
-    $('eCred').value=s.credit||'';
-    cover=s.cover||null;audio=s.audio||null;
-    paintMedia();measureCover();
+    for(const k of KEYS)F[k].value=s[k];
+    if(s.category&&F.category.input.value!==s.category){const o=el('option',null,s.category+' (izbrisana rubrika)');o.value=s.category;F.category.input.append(o);F.category.value=s.category}
+    // kopije iz starejše različice urejevalnika imajo samo povezavo
+    cover=typeof s.cover==='string'?{url:s.cover}:s.cover||null;audio=typeof s.audio==='string'?{url:s.audio}:s.audio||null;
+    body.set(s.body||'');slugTouched=!!s.slug;paint();
   }
-  function snapshot(){
-    return {title:$('eTitle').value,dek:$('eDek').value,body:$('eBody').innerHTML,status:$('eStatus').value,date:$('eDate').value,
-      author:$('eAuthor').value,category:$('eCat').value,slug:$('eSlug').value,tags:$('eTags').value,
-      caption:$('eCapt').value,credit:$('eCred').value,cover,audio};
-  }
-  function paintMedia(){
-    const cp=$('eCoverPrev');cp.innerHTML='';
-    if(cover){const i=document.createElement('img');i.src=cover;i.alt='Naslovna slika';cp.appendChild(i)}
-    $('eCoverDel').hidden=!cover;
-    const ap=$('eAudPrev');ap.innerHTML='';
-    if(audio){const p=document.createElement('audio');p.controls=true;p.src=audio;p.style.width='100%';p.style.marginBottom='8px';ap.appendChild(p)}
-    $('eAudDel').hidden=!audio;
-  }
-  fill({
-    title:a&&a.title,dek:a&&a.dek,body:a&&a.body,status:a&&a.status,date:a&&a.publishedAt?localInput(toDate(a.publishedAt)):'',
-    author:a&&a.author,category:a&&a.category,slug:a&&a.slug,tags:a&&(a.tags||[]).join(', '),
-    caption:a&&a.cover&&a.cover.caption,credit:a&&a.cover&&a.cover.credit,cover:a&&a.cover&&a.cover.url?a.cover.url:null,audio:a&&a.audio
-  });
+  fill(fromDoc(a));
+  let clean=same(snapshot()),timer=0;
+  const dirty=()=>loads>0||same(snapshot())!==clean;
+  guard(dirty);
 
-  /* lokalni osnutek (samodejno shranjevanje v brskalnik) */
-  const initial=JSON.stringify(snapshot());
-  try{
-    const saved=JSON.parse(localStorage.getItem(key)||'null');
-    if(saved&&JSON.stringify(saved.data)!==initial){
-      restore.hidden=false;
-      restore.append(document.createTextNode('V brskalniku je neshranjena različica ('+new Date(saved.t).toLocaleString('sl-SI')+'). '));
-      const r=el('button','linkbtn','Obnovi');r.type='button';
-      r.addEventListener('click',()=>{fill(saved.data);restore.hidden=true;slugTouched=!!saved.data.slug});
-      const d=el('button','linkbtn','Zavrzi');d.type='button';d.style.marginLeft='12px';
-      d.addEventListener('click',()=>{localStorage.removeItem(key);restore.hidden=true});
-      restore.append(r,d);
+  function touched(){
+    grow();clearTimeout(timer);
+    timer=setTimeout(()=>{ // sprotna kopija v brskalniku
+      if(!page.isConnected)return;
+      paintState();
+      const s=snapshot();
+      if(same(s)===clean){store.set(key,null);return}
+      if(!store.set(key,{t:Date.now(),base,data:s})&&!note.dataset.full){note.dataset.full=1;toast('Brskalnik ne more shraniti sprotne kopije. Shranjuj sproti.','err')}
+    },700);
+  }
+  grid.addEventListener('input',e=>{if(!text.contains(e.target))touched()});
+  F.title.input.addEventListener('input',()=>{if(!slugTouched)F.slug.value=slugify(F.title.value)});
+  F.slug.input.addEventListener('input',()=>{slugTouched=!!F.slug.value});
+  F.slug.input.addEventListener('blur',()=>{F.slug.value=slugify(F.slug.value||F.title.value);paintState()});
+
+  /* neshranjena kopija */
+  const saved=store.get(key);
+  if(saved&&saved.data&&(saved.data.title||saved.data.body||saved.data.dek)&&same({...fromDoc({}),...saved.data})!==clean){
+    note.hidden=false;
+    note.append(`V tem brskalniku je neshranjena različica (${fmtDateTime(saved.t)})${id&&saved.base&&saved.base!==base?', članek pa je bil od takrat že spremenjen':''}. `,
+      btn('Obnovi','small solid',()=>{fill({...fromDoc({}),...saved.data});note.hidden=true;touched()}),' ',btn('Zavrzi','small',()=>{store.set(key,null);note.hidden=true}));
+  }
+
+  /* ------- gumbi in namigi glede na stanje ------- */
+  const when=()=>F.date.value?new Date(F.date.value):null;
+  const future=()=>{const d=when();return !!d&&d.getTime()>Date.now()+30000};
+  let painted='';
+  function paintState(){
+    const st=stateOf(a),live=st==='published'||st==='scheduled',go=future()?'Načrtuj objavo':'Objavi';
+    badge.className='a-badge '+st;badge.textContent=st==='scheduled'?'Načrtovano za '+fmtDateTime(a.publishedAt):STATE[st];
+    const now=[st,go,id].join();
+    if(now!==painted){
+      painted=now;
+      acts.replaceChildren(btn('Predogled','',show),
+        ...(st==='trash'?[btn('Vrni med osnutke','solid',()=>save('draft'))]:live?[btn('Shrani spremembe','solid',()=>save('keep'))]:[btn('Shrani osnutek','',()=>save('draft')),btn(go,'solid',()=>save('publish'))]));
+      tail.replaceChildren(...(!id?[]:[
+        ...(st==='published'?[link('Odpri na strani',articleUrl(a),'btn small',true)]:[]),
+        ...(st==='draft'||st==='scheduled'?[btn('Povezava za predogled','small',sharePreview)]:[]),
+        ...(st==='scheduled'?[btn('Objavi zdaj','small',()=>{F.date.value='';return save('publish')})]:[]),
+        ...(live?[btn('Umakni med osnutke','small',async()=>{if(!confirm(word+' umaknem s strani?'))return;await withdraw(a);await reload();toast('Bralci ga ne vidijo več.')})]:[]),
+        btn('Podvoji','small',async()=>{if(dirty()&&!confirm('Podvojim zadnjo shranjeno različico?'))return;location.hash='#/uredi/'+await duplicate(a)}),
+        ...(st==='trash'?[]:[btn('V koš','small danger',async()=>{if(!confirm(`${word} dam v koš?${live?' Bralci ga ne bodo več videli.':''}`))return;await trash(a);store.set(key,null);guard(null);location.hash='#/clanki';toast(word+' je v košu.')})])]));
+      past.hidden=!id;F.revised.node.hidden=st!=='published';
     }
-  }catch(e){}
-  let last=initial;
-  const auto=setInterval(()=>{
-    if(!document.body.contains(form)){clearInterval(auto);return}
-    const cur=JSON.stringify(snapshot());
-    if(cur!==last&&cur!==initial){last=cur;try{localStorage.setItem(key,JSON.stringify({t:Date.now(),data:snapshot()}))}catch(e){}}
-  },4000);
-  window.onbeforeunload=()=>JSON.stringify(snapshot())!==last&&JSON.stringify(snapshot())!==initial?'Neshranjene spremembe.':undefined;
+    const n=F.title.value.length,t=[];
+    if(!cover&&!isPage)t.push('Naslovne slike še ni.');
+    if(!F.dek.value)t.push('Povzetka še ni.');
+    if(!isPage&&CATS.length&&!F.category.value)t.push('Rubrika ni izbrana.');
+    if(n>80)t.push(`Naslov ima ${n} znakov. V Googlu bo prikazanih približno 60.`);
+    if(cover&&!F.alt.value&&!F.caption.value)t.push('Opiši, kaj je na sliki, ali dodaj napis.');
+    if(st==='draft'&&a.publishedAt&&F.date.value===localInput(a.publishedAt)&&!future())t.push(`Ob objavi ostane datum ${fmtDateTime(a.publishedAt)}. Za nov datum klikni »Zdaj«.`);
+    if(live&&F.date.value!==localInput(a.publishedAt)&&future())t.push('Bralci članka do novega datuma ne bodo videli.');
+    tips.replaceChildren(...t.map(x=>el('li',null,x)));
+    const s=F.slug.value;slugHint.textContent=`${ORIGIN.replace('https://www.','')}/${isPage?'stran':'clanek'}/${s||'…'}`+(live&&a.slug&&s!==a.slug?'. Stara povezava bo še vedno delovala.':'');
+  }
 
-  /* slug iz naslova */
-  $('eTitle').addEventListener('input',()=>{if(!slugTouched)$('eSlug').value=slugify($('eTitle').value)});
-  $('eSlug').addEventListener('input',()=>{slugTouched=true});
-  $('eSlug').addEventListener('blur',()=>{$('eSlug').value=slugify($('eSlug').value)});
-
-  /* orodna vrstica */
-  const body=$('eBody');
-  $('eTools').addEventListener('click',e=>{
-    const b=e.target.closest('button');if(!b)return;
-    body.focus();
-    if(b.dataset.cmd){document.execCommand(b.dataset.cmd);return}
-    const act=b.dataset.act;
-    if(act==='link'){const u=prompt('Naslov povezave (https://…):');if(u)document.execCommand('createLink',false,u)}
-    else if(act==='h2')document.execCommand('formatBlock',false,'h2');
-    else if(act==='h3')document.execCommand('formatBlock',false,'h3');
-    else if(act==='quote')document.execCommand('formatBlock',false,'blockquote');
-    else if(act==='list')document.execCommand('insertUnorderedList');
-    else if(act==='clear'){document.execCommand('removeFormat');document.execCommand('formatBlock',false,'p')}
-    else if(act==='img')$('eImgFile').click();
-    else if(act==='video'){
-      const idv=ytId(prompt('Prilepi YouTube povezavo:'));
-      if(idv)document.execCommand('insertHTML',false,'<div class="vidwrap"><iframe src="https://www.youtube-nocookie.com/embed/'+escA(idv)+'" title="Video" allowfullscreen loading="lazy"></iframe></div><p><br></p>');
-    }
-  });
-  // nove vrstice naj bodo odstavki <p> (brskalnik sicer piše <div>, kar se na strani zlepi v eno kepo)
-  try{document.execCommand('defaultParagraphSeparator',false,'p')}catch(e){}
-  const ensureP=()=>{if(!body.textContent.trim()&&!body.querySelector('img,iframe'))body.innerHTML='<p><br></p>'};
-  body.addEventListener('focus',ensureP);
-  body.addEventListener('paste',e=>{ // prilepi samo čisto besedilo, brez tujega oblikovanja; vsaka vrstica je odstavek
-    e.preventDefault();
-    const t=((e.clipboardData||window.clipboardData).getData('text/plain')||'').replace(/\r/g,'').replace(/\u00a0/g,' ');
-    const paras=t.split(/\n+/).map(s=>s.replace(/[ \t]+/g,' ').trim()).filter(Boolean);
-    if(!paras.length)return;
-    if(paras.length===1){document.execCommand('insertText',false,paras[0]);return}
-    document.execCommand('insertHTML',false,paras.map(s=>'<p>'+esc(s)+'</p>').join(''));
-  });
-  const msg=(t,kind)=>{const m=$('eMsg');m.textContent=t||'';m.className='msg '+(kind||'')};
-  const flash=sessionStorage.getItem('dgFlash');if(flash){sessionStorage.removeItem('dgFlash');msg(flash,'ok')}
-  $('eImgFile').addEventListener('change',async function(){
-    const f=this.files[0];this.value='';if(!f)return;
-    msg('Nalagam sliko …');
+  /* ------- shranjevanje ------- */
+  let saving=false;
+  async function save(next,force){
+    if(saving)return;
+    const title=F.title.value;
+    if(!title){say('Manjka naslov.','err');F.title.input.focus();return}
+    if(loads){say('Počakaj, da se slika ali zvok naloži.','err');return}
+    saving=true;say('Shranjujem …');
     try{
-      const url=await cldUpload(f,'slika');
-      const cap=prompt('Napis pod sliko (lahko prazno):')||'';
-      const vir=prompt('Vir slike: povezava ali ime (lahko prazno):')||'';
-      let h='<figure><img src="'+escA(url)+'" alt="'+escA(cap)+'">';
-      const parts=[];
-      if(cap)parts.push(esc(cap));
-      if(vir)parts.push(/^https?:\/\//i.test(vir)?'vir: <a href="'+escA(vir)+'">'+esc(vir.replace(/^https?:\/\//,''))+'</a>':'vir: '+esc(vir));
-      if(parts.length)h+='<figcaption>'+parts.join(' ')+'</figcaption>';
-      h+='</figure><p><br></p>';
-      body.focus();document.execCommand('insertHTML',false,h);msg('');
-    }catch(e){msg('Nalaganje slike ni uspelo: '+e.message,'err')}
-  });
-  $('eCover').addEventListener('change',async function(){
-    const f=this.files[0];this.value='';if(!f)return;
-    msg('Nalagam naslovno sliko …');
-    try{cover=await cldUpload(f,'slika');paintMedia();measureCover();msg('')}catch(e){msg('Nalaganje ni uspelo: '+e.message,'err')}
-  });
-  $('eCoverDel').addEventListener('click',()=>{cover=null;paintMedia();measureCover()});
-  $('eAud').addEventListener('change',async function(){
-    const f=this.files[0];this.value='';if(!f)return;
-    msg('Nalagam zvok …');
-    try{audio=await cldUpload(f,'podcast');paintMedia();msg('')}catch(e){msg('Nalaganje ni uspelo: '+e.message,'err')}
-  });
-  $('eAudDel').addEventListener('click',()=>{audio=null;paintMedia()});
-
-  /* predogled v pravem videzu */
-  $('ePrev').addEventListener('click',()=>{
-    const box=$('ePrevBox');
-    if(!box.hidden){box.hidden=true;$('ePrev').textContent='Predogled';return}
-    box.innerHTML='';
-    const words=(body.textContent.match(/\S+/g)||[]).length;
-    const art={title:$('eTitle').value||'Naslov članka',dek:$('eDek').value,category:$('eCat').value,author:$('eAuthor').value,
-      publishedAt:$('eDate').value?new Date($('eDate').value):new Date(),cover:{caption:$('eCapt').value,credit:$('eCred').value}};
-    box.appendChild(articleHead(art,Math.max(1,Math.round(words/200))));
-    const cv=cover&&articleCover(art,{url:cover,w:size?size.w:0,h:size?size.h:0,r:size?size.w/size.h:1.5});
-    if(cv)box.appendChild(cv);
-    const col=el('div','art-col');const b=el('div','art-body');b.appendChild(proseNode(body.innerHTML));col.appendChild(b);box.appendChild(col);
-    box.hidden=false;$('ePrev').textContent='Skrij predogled';box.scrollIntoView({behavior:'smooth'});
-  });
-
-  /* shranjevanje */
-  form.addEventListener('submit',async e=>{
-    e.preventDefault();
-    const title=$('eTitle').value.trim();
-    const status=$('eStatus').value;
-    if(!title){msg('Manjka naslov.','err');$('eTitle').focus();return}
-    const html=sanitizeHTML(body.innerHTML);
-    if(status==='published'&&!html.replace(/<[^>]*>/g,'').trim()&&!/<(img|iframe)/.test(html)){msg('Besedilo je prazno.','err');body.focus();return}
-    const btn=$('eSave');btn.disabled=true;msg('Shranjujem …');
-    try{
-      await reading;
-      const slug=await uniqueSlug($('eSlug').value||title,id);
+      await body.ready();
+      const html=body.get(),st=stateOf(a),d=when(),live=next==='publish'||next==='keep'&&(st==='published'||st==='scheduled');
+      if(live&&!plain(html)&&!/<(img|iframe|table)/.test(html)){say('Besedilo je prazno.','err');body.focus();return}
+      if(!d&&F.date.input.value===''&&F.date.input.validity.badInput){say('Datum ni popoln.','err');return}
+      const status=live?(future()?'scheduled':'published'):'draft';
+      if(st==='published'&&status==='scheduled'&&!confirm('Članek je že objavljen. Z datumom v prihodnosti ga bralci do takrat ne bodo videli. Nadaljujem?')){say('');return}
+      const slug=slugOk.test(F.slug.value)&&F.slug.value===a.slug?a.slug:await uniqueSlug(F.slug.value||title,id);
       const data={
-        title,slug,dek:$('eDek').value.trim(),body:html,category:$('eCat').value,
-        tags:$('eTags').value.split(',').map(t=>t.trim()).filter(Boolean).slice(0,10),
-        author:$('eAuthor').value.trim()||'Uredništvo',status,
-        cover:cover?{url:cover,caption:$('eCapt').value.trim(),credit:$('eCred').value.trim(),...(size||{})}:null,
-        audio:audio||null
+        title,slug,dek:F.dek.value,body:html,status,seoTitle:F.seoTitle.value,test:F.noindex.value,
+        cover:cover?{url:cover.url,w:cover.w||0,h:cover.h||0,caption:F.caption.value,credit:F.credit.value,alt:F.alt.value}:null,
+        ...(isPage?{kind:'page',order:+F.order.value||99,author:'Uredništvo'}:{
+          author:F.author.value||'Uredništvo',label:F.label.value,category:F.category.value,correction:F.correction.value,comments:F.comments.value,
+          tags:[...new Map(F.tags.value.split(',').map(t=>t.trim().slice(0,40)).filter(t=>slugify(t)).map(t=>[slugify(t),t])).values()].slice(0,10),
+          audio:audio?audio.url:null,audioMeta:audio&&(audio.sec||audio.bytes)?{sec:audio.sec||0,bytes:audio.bytes||0}:null})
       };
-      const d=$('eDate').value;
-      if(d)data.publishedAt=Timestamp.fromDate(new Date(d));
-      else if(status==='published'&&!(a&&a.publishedAt))data.publishedAt=serverTimestamp();
-      else if(!(a&&a.publishedAt))data.publishedAt=null;
-      const newId=await saveArticle(id,data);
-      localStorage.removeItem(key);last=JSON.stringify(snapshot());window.onbeforeunload=null;
-      msg(status==='published'?'Objavljeno.':'Osnutek shranjen.','ok');
-      state.textContent=status==='published'?'Objavljeno':'Osnutek';state.className='a-badge '+status;
-      $('eSlug').value=slug;
-      if(!id){sessionStorage.setItem('dgFlash',status==='published'?'Objavljeno.':'Osnutek shranjen.');location.hash='#/uredi/'+newId}
-    }catch(err){console.warn(err);msg('Shranjevanje ni uspelo ('+(err.code||err.message)+').','err')}
-    btn.disabled=false;
-  });
-  const del=$('eDelete');
-  if(del)del.addEventListener('click',async()=>{
-    if(!confirm('Res izbrišem članek »'+$('eTitle').value+'«? Tega ni mogoče razveljaviti.'))return;
-    try{await removeArticle(id);localStorage.removeItem(key);window.onbeforeunload=null;location.hash='#/clanki'}catch(e){msg('Brisanje ni uspelo.','err')}
-  });
+      // datum: spremenjen v polju, zdaj (prazno polje ob objavi) ali pa ostane, kot je bil
+      if(F.date.value!==localInput(a.publishedAt))data.publishedAt=d?Timestamp.fromDate(d):live?serverTimestamp():null;
+      else if(!a.publishedAt)data.publishedAt=live?serverTimestamp():null;
+      if(status==='published'&&st==='published'&&F.revised.value)data.revisedAt=serverTimestamp();
+      // stara povezava po spremembi še naprej deluje
+      if(id&&a.slug&&a.slug!==slug&&(a.publishedAt||a.oldSlugs))data.oldSlugs=[...new Set([...(a.oldSlugs||[]),a.slug])].filter(s=>s!==slug).slice(-20);
+      if(id&&live&&a.previewKey)data.previewKey=deleteField();
+      const fresh=!id;
+      a=await saveArticle(id,data,force?null:base);
+      id=a.id;base=ms(a.updatedAt);store.set(key,null);key='dg-draft-'+id;
+      if(!isPage)store.set('dg-avtor',a.author);
+      F.slug.value=a.slug;F.date.value=localInput(a.publishedAt);F.revised.value=false;F.tags.value=(a.tags||[]).join(', ');slugTouched=true;
+      clean=same(snapshot());note.hidden=true;
+      if(fresh)rename('#/uredi/'+id);
+      if(live||st==='published'||st==='scheduled')await changed();
+      paintState();if(past.open)history();
+      say(status==='scheduled'?`Načrtovano za ${fmtDateTime(a.publishedAt)}.`:status==='published'?[st==='published'?'Spremembe so objavljene. ':'Objavljeno. ',link('Odpri na strani',articleUrl(a),'a-link',true)]:'Osnutek je shranjen.','ok');
+    }catch(e){
+      if(e.code!=='conflict')console.warn(e);
+      if(e.code==='conflict'){
+        say(`${word} je bil medtem spremenjen (${fmtDateTime(e.at)}).`,'err');
+        if(confirm(`${word} je bil medtem spremenjen v drugem oknu ali pri drugem uredniku (${fmtDateTime(e.at)}).\n\nShranim svojo različico? Druga ostane med prejšnjimi različicami.`)){saving=false;return await save(next,true)}
+      }else say(errText(e)+' Besedilo je varno v tem brskalniku.','err');
+    }finally{saving=false}
+  }
+  async function reload(){a=await getArticle(id);base=ms(a.updatedAt);painted='';paintState()}
+
+  /* ------- predogled, različice, predlogi ------- */
+  function current(){
+    const s=snapshot(),d=when();
+    return {...a,id:id||'novo',title:s.title||'Naslov',dek:s.dek,slug:s.slug||'x',category:s.category,label:s.label,author:s.author,correction:s.correction,tags:s.tags.split(',').map(t=>t.trim()).filter(Boolean),publishedAt:d||a.publishedAt||new Date(),
+      cover:cover?{...cover,caption:s.caption,credit:s.credit,alt:s.alt}:null,audio:audio&&audio.url,html:cleanHTML(s.body,{show:true,ad:s.label==='Oglasna vsebina'})};
+  }
+  function show(){
+    const x=current(),c={cats:CATS,now:Date.now()};
+    preview(`<main class="wrap" id="main">${isPage?`<article class="stalna">${pageHead(x.title,x.dek)}${articleCover(x)}<div class="art-col"><div class="art-body"><div class="prose">${x.html}</div></div></div></article>`:`<article id="article">${article({...x,comments:false},x.html,c)}</article>`}</main>`);
+  }
+  async function sharePreview(){
+    if(dirty()&&!confirm('Povezava pokaže zadnjo shranjeno različico. Nadaljujem?'))return;
+    if(!a.previewKey){
+      const k=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');
+      await updateDoc(doc(db,'articles',id),{previewKey:k});a.previewKey=k;
+    }
+    await copy(`${location.origin}/clanek/${a.slug}?predogled=${id}.${a.previewKey}`,'Povezava je kopirana. Odpre jo lahko vsak, ki mu jo pošlješ, dokler članka ne objaviš.');
+  }
+  async function history(){
+    const l=await versions(id);
+    if(!l.length){hist.replaceChildren(el('p','a-dim','Različic še ni. Nastanejo, ko shranjeni članek spremeniš.'));return}
+    hist.replaceChildren(...l.map(v=>{
+      const r=el('div','ed-ver');r.append(el('span',null,fmtDateTime(v.savedAt)),el('span','a-dim',`${(plain(v.body||'').match(/\S+/g)||[]).length} besed`),btn('Obnovi','small',()=>{
+        if(dirty()&&!confirm('Trenutne spremembe še niso shranjene. Jih zamenjam s to različico?'))return;
+        fill({...snapshot(),...fromDoc({...a,...v})});touched();toast('Različica je v urejevalniku. Shrani jo, če jo želiš obdržati.');
+      }));return r;
+    }));
+  }
+  past.addEventListener('toggle',()=>{if(past.open)history().catch(e=>hist.replaceChildren(el('p','a-dim',errText(e))))});
+  if(!isPage)Promise.all([articles('',150),site()]).then(([l,s])=>{ // avtorji in pogoste oznake za enotno pisanje
+    const by=new Map(),tag=new Map();
+    Object.values(s.authors||{}).forEach(x=>by.set(x.name,1));l.forEach(x=>{if(x.author)by.set(x.author,1);(x.tags||[]).forEach(t=>tag.set(t,(tag.get(t)||0)+1))});
+    names.innerHTML=[...by.keys()].map(x=>`<option value="${esc(x)}"></option>`).join('');
+    tagBox.replaceChildren(...[...tag].filter(([t])=>t!=='test').sort((x,y)=>y[1]-x[1]).slice(0,10).map(([t])=>btn(t,'small',()=>{
+      const cur=F.tags.value.split(',').map(x=>x.trim()).filter(Boolean);if(!cur.some(x=>slugify(x)===slugify(t)))F.tags.value=[...cur,t].join(', ');touched();
+    })));
+  }).catch(e=>console.warn(e));
+
+  const keys=e=>{ // Ctrl+S
+    if(!page.isConnected){removeEventListener('keydown',keys);return}
+    if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();const b=acts.querySelectorAll('button')[1];if(b&&!document.querySelector('dialog[open]'))busy(b,()=>save(stateOf(a)==='draft'||stateOf(a)==='trash'?'draft':'keep'))}
+  };
+  addEventListener('keydown',keys);
+  paint();paintState();grow();document.fonts&&document.fonts.ready.then(grow);
+  if(!id)F.title.input.focus();
 }

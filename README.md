@@ -1,65 +1,89 @@
 # Digitalnik
 
-Slovenski tehnološki medij. Statična stran (HTML/CSS/JS brez build koraka) + Firebase (Auth, Firestore) + Cloudinary (slike in podcasti). Gostuje na Vercelu.
+Slovenski tehnološki medij, [www.digitalnik.top](https://www.digitalnik.top). HTML, CSS in JavaScript brez gradnje in brez zunanjih paketov; gostuje na Vercelu, podatki so v Firebase (računi in baza), slike in zvok na Cloudinaryju.
+
+Besedila, slike in nastavitve urejaš v **nadzorni plošči** (`/admin`). Kode za to ni treba spreminjati.
+
+## Kaj znaš v nadzorni plošči
+
+| Stran | Kaj tam narediš |
+|---|---|
+| **Pregled** | Številke, ogledi zadnjih 30 dni, načrtovane objave, nedokončani osnutki in opozorila, če kaj potrebuje pozornost. |
+| **Članki** | Pišeš, urejaš, načrtuješ, podvajaš, umikaš in vračaš iz koša. **Stalne strani** (O nas, Oglaševanje …) imajo svoj zavihek in se same pokažejo v nogi. |
+| **Prva stran** | Udarno, glavna novica, izpostavljeno in priporočila. Vse lahko časovno omejiš; prazno se zapolni samo. |
+| **Komentarji** | Pregled prijavljenih, skrivanje z razlogom, izbris, blokada računa ali omrežja. |
+| **Rubrike** | Dodajanje, ime, opis, vrstni red. Ob izbrisu se članki preselijo, stara povezava pa preusmeri. |
+| **Uporabniki** | Iskanje, blokada in dodajanje urednikov. |
+| **Nastavitve** | Obvestilo na vrhu, družbena omrežja, komentarji da/ne, štetje ogledov in »Najbolj brano«, novičnik, izdajatelj, avtorji. |
+| **Orodja** | Stanje strani, varnostna kopija in obnova, testni članki. |
+
+V urejevalniku: slike se vedno prikažejo cele, z napisom, virom in opisom; galerije; videi z YouTuba (prilepi povezavo); preglednice (prilepiš jih iz Excela); okvir z dodatnimi podatki; lepljenje iz Worda in Google Dokumentov ohrani oblikovanje. Besedilo se sproti shranjuje v brskalniku, zadnjih deset različic pa v bazi. Osnutek lahko pošlješ drugim s povezavo za predogled. Če spremeniš povezavo članka, stara še naprej deluje.
+
+**Vlogi.** Lastnik strani (e-naslov v `firestore.rules`) lahko vse. Urednik, ki ga lastnik doda pod Uporabniki, ureja članke, prvo stran in komentarje.
+
+## Enkratna nastavitev
+
+**Firebase** (projekt `digitalnik-slovenia`)
+1. *Authentication → Sign-in method*: vklopljena naj bosta Email/Password in Google.
+2. *Authentication → Settings → Authorized domains*: `digitalnik.top` in `www.digitalnik.top`.
+3. *Firestore → Rules*: prilepi celotno vsebino `firestore.rules` in klikni **Publish**. To ponovi po vsaki spremembi te datoteke. Ali so objavljena najnovejša pravila, pove *Orodja → Stanje strani*.
+4. *Firestore → Indexes*: indeksi iz `firestore.indexes.json`.
+
+**Vercel** (*Settings → Environment Variables*, okolje Production)
+- `FIREBASE_SERVICE_ACCOUNT`: celotna vsebina JSON (Firebase → Project settings → Service accounts → Generate new private key) ali njen zapis base64. Brez nje stran deluje, komentarji in sprotna osvežitev pa ne.
+- `IP_HASH_SECRET` (ni obvezno): dolg naključen niz za zgoščevanje IP-naslovov.
+- Ključa JSON nikoli ne shranjuj v git (`.gitignore` ga ščiti).
+
+**Google**: v Search Console oddaj `sitemap.xml` in `sitemap-news.xml`.
+
+## Če gre kaj narobe
+
+1. Odpri *Orodja → Stanje strani*. Tam piše, kaj ne deluje in kaj narediti.
+2. Baza ne odgovarja: bralci še teden dni vidijo zadnjo različico strani, vse ostalo se popravi samo, ko se baza vrne.
+3. Po objavi nove kode je kaj narobe: Vercel → Deployments → prejšnja objava → **Instant Rollback**.
+4. Izbrisan ali pokvarjen članek: *Koš*, *Prejšnje različice* v urejevalniku ali *Obnovi iz kopije* v Orodjih.
+5. Če želiš ob izpadu dobiti sporočilo: v brezplačni storitvi za nadzor strani (na primer UptimeRobot) dodaj naslov `https://www.digitalnik.top/api/page?t=stanje`. Odgovor 200 pomeni, da stran in baza delata, 503 pa, da baza ne odgovarja.
+
+Približno enkrat na mesec prenesi varnostno kopijo (Orodja). Enkrat na leto preveri, ali je domena podaljšana.
 
 ## Zgradba
-- `index.html`, `clanek.html`, `kategorija.html`, `iskanje.html`, `profil.html`, `admin.html`
-- `css/` (`base.css` osnova, `portal.css` javne strani, `admin.css` nadzorna plošča)
-- Glava (`<header class="site-head">`) je vpisana v vsaki HTML datoteki, da je vidna takoj; če jo spreminjaš, jo spremeni v vseh in v `headerHTML()` v `js/shell.js`.
-- `js/` (`firebase.js` init, `auth.js` računi, `shell.js` glava/noga/prijava/hitro iskanje (brez statičnega uvoza Firebase, da se glava pokaže takoj), `searchcore.js` skupna logika iskanja, `data.js` branje, `admin/*` nadzorna plošča)
-- `api/` strežniške funkcije na Vercelu: `meta.js` (meta oznake, kanonični URL in strukturirani podatki za `/clanek/*` in `/kategorija/*`, pravi 404), `sitemap.js` (`/sitemap.xml`), `rss.js` (`/rss.xml`), `_lib.js` (branje Firestore prek REST), `comment.js` (objava komentarjev s preverjanjem blokad računa in IP-ja), `_fb.js` (dostop do Firestore s servisnim računom)
-- `firestore.rules`, `firestore.indexes.json`, `vercel.json`, `robots.txt`, `site.webmanifest`, `og.png` (privzeta slika za predoglede; ob zamenjavi povečaj `?v=` v HTML in `api/_lib.js`), `favicon.ico`, `favicon-96.png`, `favicon-192.png`, `favicon.svg` (Google zahteva vsaj 48 × 48), `404.html`
 
-## Prikaz novic
-Tri pravila, ki se jih drži celotna stran:
-1. **Slika je vedno cela.** Okvir dobi razmerje slike. V zidu (`wall()` v `js/cards.js`) se vrsta polni do ciljne vsote razmerij, plošče pa so široke v razmerju svojih slik, zato so slike v vrsti enako visoke in neobrezane. Drobnih slik ne povečamo čez 1,5-kratnik.
-2. **Ena barva.** Vse plošče novic in glave člankov so v meta zeleni iz logotipa (`--mint` v `css/base.css`). Ob nalaganju naslovne slike urejevalnik v članek zapiše njene mere (`cover.w`, `cover.h`); pri starih člankih se izmerijo v brskalniku.
-3. **Pika iz logotipa** zaključi velike naslove (`withDot()`) in loči kratke novice. Naslovi z `?`, `!` ali `…` je ne dobijo.
+- `api/page.mjs`: vse javne strani, XML in podatki za skripte (naslove nanj usmeri `vercel.json`); `api/_html.mjs` ovoj strani, `api/_feeds.mjs` XML, `api/_index.mjs` kazalo člankov, `api/_db.mjs` dostop do baze.
+- `api/comment.mjs`: objava komentarjev (preveri prijavo, blokade in hitrost). `api/refresh.mjs`: osveži stran po spremembi v nadzorni plošči. `api/ogled.mjs` in `api/_stats.mjs`: štetje ogledov.
+- `js/render.mjs`: prikaz novic. Uporabljajo ga strežnik, brskalnik in predogled v nadzorni plošči, zato je novica povsod enaka. `js/clean.mjs`: čiščenje besedil (varnost in zgradba).
+- `js/shell.js` glava, meni, prijava in iskanje; `js/enhance.js` dodatki na straneh; `js/comments.js`, `js/profile.js`, `js/auth.js`; `js/admin/` nadzorna plošča.
+- `css/base.css` osnova, `css/portal.css` javne strani, `css/admin.css` nadzorna plošča.
+- Statične so samo `404.html`, `admin.html`, `profil.html`, `pogoji.html`, `zasebnost.html` in `piskotki.html`. Glava je vpisana v vsaki; če jo spreminjaš v `header()` (`js/render.mjs`), jo popravi tudi tam.
 
-Pisavi: Bricolage Grotesque (naslovi, vmesnik) in Schibsted Grotesk (besedilo), obe OFL in gostovani lokalno.
+### Kako ostane hitra in poceni
+Strežnik ima seznam vseh člankov pripravljen v pomnilniku in shranjen v `sistem/kazalo`, zato obiski baze skoraj ne berejo (brezplačno je 50.000 branj na dan). CDN hrani strani minuto. Nadzorna plošča ob spremembi zapiše `layout/stanje` in pokliče `/api/refresh`, ki predpomnilnik počisti. Enkrat na dan se kazalo sestavi na novo. Predogledi vej na Vercelu berejo isto bazo, vanjo pa ne pišejo.
+
+### Podatki v bazi
+`articles` (članki, stalne strani `kind:'page'`, prejšnje različice `status:'version'`), `categories`, `layout` (`home` prva stran, `site` nastavitve, `stanje`, `kopija`), `comments`, `commentMeta` (zgoščen IP, 30 dni), `users`, `bans`, `ipbans`, `sistem` in `statistika` (samo strežnik). Stanja članka: `published`, `scheduled`, `draft`, `trash`, `version`.
+
+### Prikaz novic: tri pravila
+1. **Slika je vedno cela.** Okvir dobi razmerje slike; v zidu (`wall()`) so plošče široke v razmerju svojih slik, zato so slike v vrsti enako visoke in neobrezane.
+2. **Ena barva.** Meta zelena iz logotipa (`--mint`). Rožnata (`--signal`) je samo za »Udarno«, opozorila in piko.
+3. **Pika iz logotipa** zaključi velike naslove in loči kratke novice. Naslovi z `?`, `!` ali `…` je ne dobijo.
+
+Pisavi Bricolage Grotesque in Schibsted Grotesk (obe OFL) gostujeta v `/fonts`. Ob zamenjavi `og.png` povečaj `?v=` v HTML in `api/_html.mjs`.
+
+### Preizkusi
+```bash
+npm test
+```
+Tečejo v sekundi, brez interneta in brez prave baze (`tests/baza.mjs` jo posnema). Poženi jih pred vsako objavo kode. Vsaka veja na GitHubu dobi na Vercelu svoj predogled. `package.json` nima odvisnosti; `engines` skrbi, da nova objava vedno dobi podprto različico Node.js.
+
+### Varnost
+- Pravice določajo pravila baze, ne vmesnik. `.vercelignore` pove, katere datoteke niso javno dostopne na strani.
+- Glave (CSP, HSTS …) so v `vercel.json`. Nova zunanja storitev potrebuje dovoljenje v `Content-Security-Policy`.
+- IP-naslovi se ne shranijo. Komentar ima ob sebi 30 dni zgoščeno vrednost (HMAC), s katero je mogoče omrežje blokirati, ne da bi ga kdo videl. Pri IPv6 velja za omrežje /64.
+- Nalaganje v Cloudinary uporablja nepodpisan preset, ki je viden v kodi. V nastavitvah Cloudinaryja naj ima omejene vrste in velikost datotek.
+
+## Pravne strani
+`/zasebnost`, `/piskotki` in `/pogoji` opisujejo natanko to, kar koda dela. Podatke izdajatelja spremeniš v Nastavitvah. Ko spremeniš besedila, povečaj `datum` in `POLICY_VERSION` v `js/site.js`. Stran ne uporablja piškotkov za sledenje, zato pasice ni; pred analitiko ali oglasi moraš dodati soglasje in popraviti besedila.
+
+Štetje ogledov je privzeto izklopljeno. Ko ga vklopiš v Nastavitvah, se odstavek o njem v Politiki zasebnosti in na strani Piškotki pokaže sam. Šteje se odprt članek (osem sekund), shrani pa samo število: brez piškotkov, naslova IP in oznake bralca. Urednikovih ogledov ne šteje, prav tako ne bralcev z vklopljeno nastavitvijo »Ne sledi«.
 
 ## Testni članki
-`/admin` → **Testni članki** objavi ali izbriše tri izmišljene članke (`js/admin/test.js`, slike v `/test`). Imajo `test:true`, zato so `noindex` in jih ni v `sitemap.xml` ter `rss.xml`. Fotografiji `kava.jpg` (Rachel Michetti) in `macka.jpg` (Stefan van der Walt) sta CC0, ostale slike so narejene za ta namen.
-
-## Enkratna nastavitev (Firebase konzola, projekt digitalnik-slovenia)
-1. **Authentication → Sign-in method**: vklopi *Email/Password* (Google je že vklopljen).
-2. **Authentication → Settings → Authorized domains**: dodaj `digitalnik.top` in `www.digitalnik.top` (brez tega prijava z Google na domeni ne deluje).
-3. **Firestore → Rules**: prilepi vsebino `firestore.rules` in objavi.
-4. **Firestore → Indexes**: ustvari indekse iz `firestore.indexes.json` (ali klikni povezavo v konzoli brskalnika ob prvi napaki »requires an index«).
-5. Prijavi se z `filip.knez28@gmail.com`, odpri `/admin` → *Uvoz starih novic*, če imaš novice iz prejšnje različice.
-
-## SEO
-- Glavni naslov je `https://www.digitalnik.top` (`digitalnik.top` na Vercelu preusmeri na www, `digitalnik.vercel.app` preusmeri `vercel.json`). Naslov je zapisan v `api/_lib.js` (`ORIGIN`), `js/util.js` (`ORIGIN`), `robots.txt` in v blokih `<!--seo-->` v HTML datotekah.
-- V **Google Search Console** dodaj lastnost `https://www.digitalnik.top` (ali domeno `digitalnik.top` prek DNS) in oddaj `https://www.digitalnik.top/sitemap.xml`. Enako v Bing Webmaster Tools.
-
-## Blokada IP (komentarji)
-Firebase odjemalec IP-ja ne vidi, zato gredo komentarji prek `/api/comment`. Strežnik preveri prijavo, blokado računa in blokado IP-ja ter komentar zapiše s servisnim računom. IP se ne shrani: v `commentMeta` gre samo HMAC-zgoščena vrednost (30 dni), admin pa blokira to zgoščeno vrednost (gumb **Blokiraj IP** pri komentarju, zavihek **Blokirani IP** za odblokado). Blokada velja za objavo komentarjev z vsakim računom; branja strani ne omeji. Za IPv6 se šteje omrežje /64.
-
-Vklop (enkrat, brez tega komentarji delujejo kot prej, neposredno prek Firestore):
-1. Firebase konzola → Project settings → Service accounts → **Generate new private key** (prenese JSON).
-2. Vercel → Project → Settings → Environment Variables: `FIREBASE_SERVICE_ACCOUNT` = celotna vsebina JSON (ali base64 te vsebine), okolje Production. Neobvezno `IP_HASH_SECRET` = poljuben dolg naključen niz (sicer se ključ izpelje iz servisnega računa). Nato ponovno objavi (redeploy).
-3. Objavi `firestore.rules` v Firebase konzoli, preveri, da komentiranje deluje, nato v pravilih pri `comments` spremeni `allow create: if isVerified() ...` v `allow create: if false;` in ponovno objavi. Šele s tem koraka komentarji ne gredo več mimo blokad.
-4. Ključa JSON nikoli ne shranjuj v git (`.gitignore` ga ščiti).
-
-Pravne strani opisujejo to obdelavo (zgoščen IP 30 dni, blokade do 365 dni); ne vklapljaj blokade IP, če besedil ne objaviš.
-
-## Varnostne glave (Vercel)
-`vercel.json` vsebuje HSTS, Permissions-Policy in CSP. Polna CSP je vklopljena (`Content-Security-Policy`). Lokalno je preverjena za vse lastne strani; prijava z Google, Firestore in nalaganje v Cloudinary delujejo prek gstatic.com, googleapis.com, firebaseapp.com in api.cloudinary.com, ki so v njej naštete. Po objavi enkrat preizkusi prijavo z Google, komentar, članek z videom in nalaganje slike z odprto konzolo; če se pojavi opozorilo »Content Security Policy« za legitimen vir, ga dodaj v ustrezno direktivo v `vercel.json`.
-
-## Admin
-Dostop ima samo račun `filip.knez28@gmail.com` s potrjeno e-pošto. To preverjajo Firestore pravila, ne samo vmesnik.
-
-## Lokalni predogled
-```bash
-python3 -m http.server 8000
-```
-Čisti URL-ji (`/clanek/slug`) delujejo šele na Vercelu (`vercel.json`).
-
-## Pravno (zasebnost, piškotki, pogoji)
-- Strani `/zasebnost`, `/piskotki`, `/pogoji`. **Pred javno objavo v `js/site.js` vpiši podatke izdajatelja** (ime, naslov, e-pošta, matična št.); do tedaj so na straneh označeni z rdečim `[dopolni: …]`.
-- Registracija zahteva kljukico soglasja; v `users/{uid}` se shranita `consentAt` in `policyVersion`. Ob spremembi besedil povečaj `POLICY_VERSION` in `datum` v `js/site.js`.
-- Profil: uporabnik lahko prenese svoje podatke (JSON) in izbriše račun s komentarji (in zgoščenimi IP-ji ob njih). Blokiran uporabnik račun lahko izbriše; blokada ostane v `bans/{uid}` (samo oznaka in čas).
-- Ob skritju komentarja admin vpiše razlog; avtor ga vidi pod člankom (obrazložitev odločitve). Videi v člankih so samo `youtube-nocookie` (tako piše politika).
-- Vdelani YouTube/Vimeo v starih člankih: `youtube.com/embed` se samodejno pretvori v `youtube-nocookie`, Vimeo se ne prikaže.
-- Pisave so gostovane lokalno (`/fonts`), brez Google Fonts. Piškotkov za sledenje ni, zato pasica ni potrebna; če dodaš analitiko ali oglase, dodaj pasico s soglasjem in posodobi `/piskotki`.
-- Po spremembi `firestore.rules` jih ponovno objavi v Firebase konzoli.
+*Orodja → Testni članki* objavi ali izbriše tri izmišljene članke (`js/admin/test.js`, slike v `/test`). Iskalnikom so skriti. Fotografiji `kava.jpg` (Rachel Michetti) in `macka.jpg` (Stefan van der Walt) sta CC0, ostale slike so narejene za ta namen.

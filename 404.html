@@ -17,16 +17,16 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0b1f17">
 <meta name="color-scheme" content="dark">
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="modulepreload" href="/js/shell.js">
 <link rel="modulepreload" href="/js/util.js">
+<link rel="modulepreload" href="/js/render.mjs">
 <link rel="preload" href="/fonts/bricolage-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/portal.css">
 </head>
 <body>
+<a class="skok" href="#main">Preskoči na vsebino</a>
 <header class="site-head">
   <div class="wrap">
     <a class="logo" href="/" aria-label="Digitalnik, domov"><img class="logo-img" src="/logo.png" width="905" height="216" alt="Digitalnik"></a>
@@ -38,11 +38,14 @@
     </div>
   </div>
 </header>
-<main class="wrap" id="main">
-  <header class="page-head"><h1 class="h-display">Strani ni</h1><p>Povezava je napačna ali pa je stran umaknjena. Poskusi z iskanjem ali pojdi na naslovnico.</p></header>
-  <p><a class="btn solid" href="/">Na naslovnico</a> <a class="btn" href="/iskanje">Iskanje</a></p>
+<main class="wrap" id="main" tabindex="-1">
+  <header class="page-head"><h1 class="h-display">Strani ni</h1><p>Povezava ni pravilna ali pa strani ni več. Poskusi z iskanjem.</p></header>
+  <form class="search-box" action="/iskanje" role="search"><label class="sr" for="q404">Išči članke</label><input class="in" id="q404" name="q" type="search" placeholder="Išči članke" maxlength="100"><button class="btn solid" type="submit">Išči</button></form>
+  <section class="sklop" id="zadnje"></section>
+  <p class="vsi"><a class="btn" href="/">Na naslovnico</a></p>
 </main>
 <div id="shell-foot"></div>
 <script type="module" src="/js/shell.js"></script>
+<script type="module" src="/js/missing.js"></script>
 </body>
 </html>

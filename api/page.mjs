@@ -1,0 +1,196 @@
+// Vse javne strani (naslovnica, članek, rubrika, oznaka, avtor, arhiv, iskanje, stalne strani), XML in podatki za brskalnik.
+// Bralec dobi že izdelan HTML: hitro, vidno iskalnikom in brez branja baze ob vsakem obisku.
+// Naslove na to funkcijo usmeri vercel.json (?t=vrsta&slug=…).
+import * as R from '../js/render.mjs';
+import {cleanHTML} from '../js/clean.mjs';
+import {SITE} from '../js/site.js';
+import {getDoc,query,q,configured,purger,json} from './_db.mjs';
+import {load,full,WRITES} from './_index.mjs';
+import {page,broken,shellData,newsletterOf,ogImage,OG_DEFAULT,PUBLISHER} from './_html.mjs';
+import * as feeds from './_feeds.mjs';
+
+const {ORIGIN,esc}=R;
+const PER=24,PER_ARCHIVE=100;
+// CDN hrani stran eno minuto, nato jo osveži v ozadju; če strežnik ali baza ne odgovori, bralci še teden dni dobijo zadnjo različico
+const cache=(s,swr)=>`public, max-age=0, must-revalidate, s-maxage=${s}, stale-while-revalidate=${swr}, stale-if-error=604800`;
+
+function send(res,status,type,body,cc){
+  res.statusCode=status;
+  res.setHeader('content-type',type+'; charset=utf-8');
+  res.setHeader('cache-control',cc);
+  res.setHeader('vercel-cache-tag','digitalnik'); // api/refresh.mjs s to oznako počisti predpomnilnik
+  res.end(body);
+}
+const moved=to=>({status:308,to});
+/** Številka strani iz ?stran=; null, če ni veljavna. */
+function pageNo(p){const v=p.get('stran');if(v===null)return 1;return /^[1-9]\d{0,3}$/.test(v)?+v:null}
+const withPage=(path,n)=>n>1?`${path}?stran=${n}`:path;
+
+/* ------- članek ------- */
+function articleMeta(a,body,c,now){
+  const url=R.articleUrl(a),desc=R.clip(a.dek||R.plain(body),160)||'Digitalnik: slovenski tehnološki medij.',cover=R.hasCover(a);
+  const cat=c.cats.find(x=>x.slug===a.category),upd=R.toDate(a.revisedAt)>R.toDate(a.publishedAt)?a.revisedAt:a.publishedAt;
+  const crumbs=[['Digitalnik',ORIGIN+'/'],...(cat?[[cat.name,ORIGIN+R.catUrl(cat.slug)]]:[]),[a.title]];
+  const ld=[{
+    '@context':'https://schema.org','@type':isType(a),headline:R.clip(a.title||'',110),description:desc,image:[cover?ogImage(a.cover.url):OG_DEFAULT],
+    datePublished:R.iso(a.publishedAt)||undefined,dateModified:R.iso(upd)||undefined,
+    author:!a.author||/^uredništvo/i.test(a.author)?{'@type':'Organization',name:'Uredništvo Digitalnika',url:ORIGIN+'/'}:{'@type':'Person',name:a.author,url:ORIGIN+R.authorUrl(a.author)},
+    publisher:PUBLISHER,mainEntityOfPage:{'@type':'WebPage','@id':ORIGIN+url},articleSection:cat?cat.name:'Novice',keywords:(a.tags||[]).join(', ')||undefined,
+    inLanguage:'sl-SI',isAccessibleForFree:true
+  },{'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:crumbs.map(([name,item],i)=>({'@type':'ListItem',position:i+1,name,item}))}];
+  const extra=`<meta property="article:published_time" content="${R.iso(a.publishedAt)}">\n<meta property="article:modified_time" content="${R.iso(upd)}">\n<meta property="article:section" content="${esc(cat?cat.name:'Novice')}">\n`+
+    (a.tags||[]).slice(0,6).map(t=>`<meta property="article:tag" content="${esc(t)}">\n`).join('')+
+    (cover&&(a.cover.alt||a.cover.caption)?`<meta property="og:image:alt" content="${esc(a.cover.alt||a.cover.caption)}">\n`:'');
+  return {title:(a.seoTitle||a.title||'Članek')+' | Digitalnik',desc,path:url,image:cover?ogImage(a.cover.url):'',type:'article',index:!a.test&&R.isLive(a,now),ld,extra};
+}
+const isType=a=>a.label==='Mnenje'?'OpinionNewsArticle':a.label==='Analiza'?'AnalysisNewsArticle':R.isAd(a)?'AdvertiserContentArticle':a.label==='Recenzija'?'ReviewNewsArticle':a.label==='Vodič'?'Article':'NewsArticle';
+
+async function article(c,slug){
+  const all=[...c.list,...c.pages];
+  const item=all.find(a=>a.kind!=='page'&&a.slug===slug);
+  if(!item){ // stari naslovi članka in povezave z ID-jem
+    const old=all.find(a=>(a.oldSlugs||[]).includes(slug)||a.id===slug||a.slug===slug);
+    return old?moved(R.articleUrl(old)):null;
+  }
+  const a=await full(item);
+  if(!a||!R.isLive(a,c.now))return null;
+  return articlePage(c,a);
+}
+function articlePage(c,a,top=''){
+  const raw=cleanHTML(a.body),body=cleanHTML(raw,{show:true,ad:R.isAd(a)});
+  const email=(c.site.publisher||{}).email||SITE.email;
+  return {meta:articleMeta(a,raw,c,c.now),here:a.category?R.catUrl(a.category):'',top,
+    main:`<article id="article">${R.article({...a,comments:c.site.comments===false?false:a.comments},body,c,{related:R.related(a,c.list),email})}</article>`,
+    cc:cache(60,600)};
+}
+/** Predogled osnutka: /clanek/karkoli?predogled=ID.ključ (povezavo naredi urejevalnik). */
+let previews=[];
+async function preview(c,key){
+  const m=/^([\w-]{8,40})\.([0-9a-f]{24})$/.exec(key);
+  previews=previews.filter(t=>c.now-t<6e4);
+  if(!m||!configured()||previews.length>=40)return null; // omejitev, da nihče z ugibanjem ne porabi branj baze
+  previews.push(c.now);
+  const a=await getDoc('articles/'+m[1]);
+  if(!a||a.previewKey!==m[2]||a.status==='trash'||a.status==='version')return null;
+  const p=articlePage(c,{...a,publishedAt:a.publishedAt||new Date(c.now).toISOString()},'<div class="obvestilo"><div class="wrap">Predogled neobjavljenega članka. Povezave ne deli javno.</div></div>');
+  return {...p,meta:{...p.meta,index:false},cc:'private, no-store'};
+}
+
+/* ------- seznami ------- */
+function listing(c,{list,path,title,desc,n,kick,index=true,ld,head}){
+  const pages=Math.max(1,Math.ceil(list.length/PER));
+  if(!n||n>pages)return null;
+  const part=list.slice((n-1)*PER,n*PER);
+  const main=(head||R.pageHead(title,desc))+(n>1?`<p class="stran-st">Stran ${n} od ${pages} · <a href="${esc(withPage(path,n-1))}">Novejši članki</a></p>`:'')+
+    `<section id="list" aria-label="Članki">${part.length?R.wall(part,c,{h:'h2'}):R.empty(kick||'Tu še ni člankov.')}</section>${n<pages?R.moreLink(withPage(path,n+1)):''}`;
+  return {here:path,main,meta:{title:`${title}${n>1?', stran '+n:''} | Digitalnik`,desc,path:withPage(path,n),index,ld}};
+}
+function category(c,slug,n){
+  const cat=c.cats.find(x=>x.slug===slug);
+  if(!cat){
+    const to=(c.site.redirects||{})[slug];
+    return to===undefined?null:moved(to&&c.cats.some(x=>x.slug===to)?R.catUrl(to):'/arhiv');
+  }
+  const path=R.catUrl(slug),desc=cat.desc||`Najnovejši članki v rubriki ${cat.name} na Digitalniku, slovenskem tehnološkem mediju.`;
+  return listing(c,{list:c.list.filter(a=>a.category===slug),path,title:cat.name,desc,n,head:R.pageHead(cat.name,cat.desc),kick:`V rubriki ${cat.name} še ni člankov.`,
+    ld:{'@context':'https://schema.org','@type':'CollectionPage',name:cat.name+' | Digitalnik',url:ORIGIN+path,description:desc,inLanguage:'sl-SI',isPartOf:{'@type':'WebSite',name:'Digitalnik',url:ORIGIN+'/'}}});
+}
+function tag(c,slug,n){
+  const list=c.list.filter(a=>(a.tags||[]).some(t=>R.slugify(t)===slug));
+  if(!list.length)return null;
+  const name=list[0].tags.find(t=>R.slugify(t)===slug),title=name.charAt(0).toUpperCase()+name.slice(1);
+  return listing(c,{list,path:R.tagUrl(name),title,desc:`Vsi članki z oznako »${name}« na Digitalniku.`,n,index:list.length>2,head:R.pageHead(title,R.sklon(list.length,'članek','članka','članki','člankov')+' s to oznako.')});
+}
+function author(c,slug,n){
+  const list=c.list.filter(a=>R.slugify(a.author||'Uredništvo')===slug),who=(c.site.authors||{})[slug];
+  if(!list.length&&!who)return null;
+  const name=(who&&who.name)||list[0].author||'Uredništvo',path=R.authorUrl(name),bio=(who&&who.bio)||'';
+  return listing(c,{list,path:'/avtor/'+slug,title:name,desc:R.clip(bio||`Vsi članki na Digitalniku, avtor: ${name}.`,160),n,index:list.length>0,head:R.authorHead(name,who||{},list.length),
+    ld:/^uredništvo/i.test(name)?undefined:{'@context':'https://schema.org','@type':'ProfilePage',mainEntity:{'@type':'Person',name,url:ORIGIN+path,description:bio||undefined,image:who&&who.photo||undefined,worksFor:PUBLISHER}}});
+}
+function archive(c,n){
+  const pages=Math.max(1,Math.ceil(c.list.length/PER_ARCHIVE));
+  if(!n||n>pages)return null;
+  const part=c.list.slice((n-1)*PER_ARCHIVE,n*PER_ARCHIVE);
+  return {here:'/arhiv',main:R.pageHead('Vsi članki','Vse, kar smo objavili, od najnovejšega do najstarejšega.')+
+    (n>1?`<p class="stran-st">Stran ${n} od ${pages} · <a href="${withPage('/arhiv',n-1)}">Novejši članki</a></p>`:'')+
+    `<section id="list" aria-label="Članki">${part.length?R.archive(part,c):R.empty('Tu še ni člankov.')}</section>${n<pages?R.moreLink(withPage('/arhiv',n+1)):''}`,
+    meta:{title:`Vsi članki${n>1?', stran '+n:''} | Digitalnik`,desc:'Arhiv vseh člankov na Digitalniku, slovenskem tehnološkem mediju.',path:withPage('/arhiv',n)}};
+}
+function search(c,term){
+  const hits=term?R.search(c.list,term,c.cats):[];
+  return {here:'/iskanje',main:`<header class="page-head"><h1 class="h-display">Iskanje</h1><form class="search-box" id="sForm" action="/iskanje" role="search"><label class="sr" for="q">Išči članke</label><input class="in" id="q" name="q" type="search" value="${esc(term)}" placeholder="Naslov, tema ali oznaka" autocomplete="off" enterkeyhint="search" maxlength="100"><button class="btn solid" type="submit">Išči</button></form></header>
+<section id="results" aria-live="polite">${R.results(hits,term,c)}</section>`,
+    meta:{title:(term?term+' · ':'')+'Iskanje | Digitalnik',desc:'Išči med vsemi članki na Digitalniku.',path:'/iskanje',index:false}};
+}
+async function staticPage(c,slug){
+  const item=c.pages.find(p=>p.slug===slug);
+  if(!item){const old=[...c.pages,...c.list].find(p=>(p.oldSlugs||[]).includes(slug)||p.id===slug||p.slug===slug);return old?moved(R.articleUrl(old)):null}
+  const a=await full(item);
+  if(!a||!R.isLive(a,c.now))return null;
+  const raw=cleanHTML(a.body);
+  return {here:R.articleUrl(a),main:`<article class="stalna">${R.pageHead(a.title,a.dek)}${R.articleCover(a)}<div class="art-col"><div class="art-body"><div class="prose">${cleanHTML(raw,{show:true})}</div></div></div></article>`,
+    meta:{title:(a.seoTitle||a.title)+' | Digitalnik',desc:R.clip(a.dek||R.plain(raw),160)||a.title,path:R.articleUrl(a),image:R.hasCover(a)?ogImage(a.cover.url):''},cc:cache(60,600)};
+}
+function home(c){
+  const h=R.home({items:c.list,home:c.home,top:c.top},c);
+  const desc='Digitalnik je slovenski tehnološki medij: novice in mnenja o umetni inteligenci, telefonih, igrah in internetu. Tehnologija, ki jo razumeš.';
+  return {here:'/',top:h.breaking,main:`<div id="hero">${h.hero}</div>\n${h.rest}${R.newsletter(newsletterOf(c.site))}`,
+    meta:{title:'Digitalnik | Tehnologija, ki jo razumeš.',desc,path:'/',ld:[
+      {'@context':'https://schema.org','@type':'WebSite',name:'Digitalnik',alternateName:'Digitalnik.top',url:ORIGIN+'/',inLanguage:'sl-SI',publisher:{'@id':ORIGIN+'/#org'},potentialAction:{'@type':'SearchAction',target:{'@type':'EntryPoint',urlTemplate:ORIGIN+'/iskanje?q={search_term_string}'},'query-input':'required name=search_term_string'}},
+      {'@context':'https://schema.org',...PUBLISHER,description:'Slovenski tehnološki medij: AI, telefoni, igre in internet. Tehnologija, ki jo razumeš.',sameAs:R.socialLinks(c.site).map(l=>l[0])}
+    ]}};
+}
+const TEXTS={clanek:['Članka ni','Tega članka ni več ali povezava ni pravilna.'],kategorija:['Rubrike ni','Te rubrike ne poznamo.']};
+function missing(c,t){
+  const [title,text]=TEXTS[t]||['Strani ni','Te strani ni več ali povezava ni pravilna.'];
+  return {status:404,main:R.notFound(title,text,c.list.slice(0,5)),meta:{title:title+' | Digitalnik',desc:text,index:false}};
+}
+
+/* ------- podatki za skripte v brskalniku ------- */
+const comments=new Map();
+/** Javni komentarji pod člankom. Prijavljenih trikrat ali več do pregleda ne pokažemo. */
+async function commentList(id,fresh){
+  if(!/^[\w-]{1,120}$/.test(id))return null;
+  const c=comments.get(id);
+  if(c&&Date.now()-c.t<(fresh?1500:15000))return c.l;
+  const l=(await query(q('comments',[['articleId','==',id],['status','==','visible']],{order:'createdAt',limit:500}),{pub:!configured()})).filter(x=>!(x.reports>=3))
+    .map(x=>({id:x.id,name:x.authorName||'Bralec',photo:R.photoUrl(x.photoURL),text:x.text||'',at:R.iso(x.createdAt),...(x.staff?{staff:true}:{}),...(x.parentId?{parent:x.parentId}:{})}));
+  comments.delete(id);comments.set(id,{t:Date.now(),l});
+  if(comments.size>200)comments.delete(comments.keys().next().value);
+  return l;
+}
+function data(c,t,p){
+  if(t==='lupina')return {...shellData(c,c.pages),latest:c.list.slice(0,5).map(a=>({url:R.articleUrl(a),title:a.title}))};
+  const term=(p.get('q')||'').slice(0,100),hits=R.search(c.list,term,c.cats);
+  if(t==='seznam'){const l=term?hits:c.list;return {total:l.length,items:l.slice(0,Math.min(300,+p.get('n')||30))}} // izbira članka v nadzorni plošči
+  return {total:hits.length,hits:hits.slice(0,6).map(a=>({url:R.articleUrl(a),title:a.title,cat:(c.cats.find(x=>x.slug===a.category)||{}).name||'Novice',at:R.iso(a.publishedAt)}))};
+}
+
+export default async function handler(req,res){
+  if(req.method!=='GET'&&req.method!=='HEAD')return json(res,405,{error:'method'});
+  const p=new URL(req.url,'http://x').searchParams,t=p.get('t')||'domov',slug=(p.get('slug')||'').slice(0,200);
+  try{
+    if(t==='komentarji'){
+      const l=await commentList(slug,p.has('sveze'));
+      return l?json(res,200,l,p.has('sveze')?'no-store':cache(15,60)):json(res,400,{error:'id'});
+    }
+    const d=await load(),now=Date.now(),live=d.items.filter(a=>R.isLive(a,now));
+    const c={now,cats:d.cats,site:d.site,home:d.home,top:d.top,list:live.filter(a=>a.kind!=='page'),pages:live.filter(a=>a.kind==='page').sort((a,b)=>(a.order||99)-(b.order||99)||a.title.localeCompare(b.title,'sl'))};
+    // za zunanji nadzor delovanja (glej README): 200, če baza dela, sicer 503
+    if(t==='stanje')return json(res,d.ok?200:503,{ok:d.ok,racun:d.own,zapis:d.own&&WRITES,clanki:c.list.length,ciscenje:!!purger(),okolje:process.env.VERCEL_ENV||null,node:process.version});
+    const life=cache(d.ok?60:15,300);
+    if(/^(lupina|isci|seznam)$/.test(t))return json(res,200,data(c,t,p),life);
+    if(feeds[t])return send(res,200,t==='rss'||t==='podcast'?'application/rss+xml':'application/xml',feeds[t](c,c.list.filter(a=>!a.test),c.pages,now),cache(300,3600));
+    const n=pageNo(p);
+    const r=(p.has('predogled')?await preview(c,p.get('predogled')||''):t==='domov'?home(c):t==='clanek'?await article(c,slug):t==='kategorija'?category(c,slug,n):t==='oznaka'?tag(c,slug,n):
+      t==='avtor'?author(c,slug,n):t==='arhiv'?archive(c,n):t==='iskanje'?search(c,(p.get('q')||'').trim().slice(0,100)):t==='stran'?await staticPage(c,slug):null)||missing(c,t);
+    if(r.to){res.setHeader('location',r.to);return send(res,r.status,'text/plain','',life)}
+    send(res,r.status||200,'text/html',page({meta:r.meta,main:r.main,here:r.here,top:r.top,now,shell:shellData(c,c.pages)}),r.cc&&d.ok?r.cc:life);
+  }catch(e){
+    console.error(t+':',e);
+    res.setHeader('retry-after','30');
+    if(/^(lupina|isci|seznam|komentarji|stanje)$/.test(t))return json(res,503,{error:'server'});
+    send(res,503,'text/html',broken(),'no-store');
+  }
+}

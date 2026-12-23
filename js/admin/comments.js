@@ -1,118 +1,80 @@
-// Moderiranje komentarjev
-import {el,relTime,fmtDateTime} from '../util.js';
-import {db,collection,getDocs,query,orderBy,limit,updateDoc,deleteDoc,doc,getDoc,setDoc,serverTimestamp,Timestamp} from '../firebase.js';
-import {listArticles,setBan,isBannedUid} from './api.js';
+// Komentarji: pregled prijavljenih, skrivanje z razlogom, izbris in blokade
+import {el,fmtDateTime,sklon} from '../util.js';
+import {db,doc,collection,getDoc,getDocs,setDoc,updateDoc,deleteDoc,query,where,orderBy,limit,startAfter,serverTimestamp,Timestamp,many,norm,ms,setBan} from './api.js';
+import {head,btn,link,ask,toast,articles} from './ui.js';
 
-export async function renderComments(host,filter='vsi'){
-  host.innerHTML='';
-  const bar=el('div','a-bar');bar.appendChild(el('h1',null,'Komentarji'));host.appendChild(bar);
-  const tabs=el('div','a-tabs');
-  [['vsi','Vsi'],['prijavljeni','Prijavljeni'],['skriti','Skriti'],['ip','Blokirani IP']].forEach(([k,t])=>{
-    const a=el('a',null,t);a.href='#/komentarji'+(k==='vsi'?'':'?f='+k);if(k===filter)a.setAttribute('aria-current','true');tabs.appendChild(a);
-  });
-  host.appendChild(tabs);
-  const list=el('div','a-comments');host.appendChild(list);
-  list.appendChild(el('p','a-dim','Nalagam …'));
-  if(filter==='ip')return renderBans(list);
+const C=()=>collection(db,'comments'),PER=40;
+export async function renderComments(page,{params,role}){
+  const f=['prijavljeni','skriti','ip'].includes(params.get('f'))?params.get('f'):'vsi';
+  page.append(head('Komentarji'));
+  const tabs=el('nav','a-tabs');tabs.setAttribute('aria-label','Prikaz komentarjev');
+  [['vsi','Vsi'],['prijavljeni','Prijavljeni'],['skriti','Skriti'],...(role==='admin'?[['ip','Blokirana omrežja']]:[])].forEach(([k,t])=>{const a=link(t,'#/komentarji'+(k==='vsi'?'':'?f='+k));if(k===f)a.setAttribute('aria-current','page');tabs.append(a)});
+  page.append(tabs);
+  if(f==='ip'&&role==='admin')return bans(page);
+  if(f==='prijavljeni')page.append(el('p','a-dim','Komentar, ki ga prijavijo trije bralci, se skrije sam, dokler ga ne pregledaš.'));
+  const list=el('div'),more=el('p','a-more');page.append(list,more);
 
-  let docs=[],titles={},banned={};
-  try{
-    const [snap,arts]=await Promise.all([getDocs(query(collection(db,'comments'),orderBy('createdAt','desc'),limit(200))),listArticles().catch(()=>[])]);
-    docs=snap.docs.map(d=>({...d.data(),id:d.id}));
-    arts.forEach(a=>titles[a.id]=a.title);
-  }catch(e){console.warn(e);list.innerHTML='';list.appendChild(el('p','a-dim','Komentarjev ni bilo mogoče naložiti ('+(e.code||e.message)+').'));return}
-
-  async function isBanned(uid){
-    if(uid in banned)return banned[uid];
-    banned[uid]=await isBannedUid(uid);
-    return banned[uid];
+  const title=new Map(),slug=new Map(),banned=new Map();
+  articles('',300).then(l=>{l.forEach(a=>{title.set(a.id,a.title);slug.set(a.id,a.slug)});page.querySelectorAll('[data-a]').forEach(name)}).catch(e=>console.warn(e));
+  const name=a=>{a.textContent=title.get(a.dataset.a)||'članek';a.href=slug.has(a.dataset.a)?`/clanek/${slug.get(a.dataset.a)}#komentarji`:'#/uredi/'+a.dataset.a};
+  let next=null;
+  async function load(){
+    let l;
+    if(f==='vsi'){
+      const s=await getDocs(query(C(),orderBy('createdAt','desc'),...(next?[startAfter(next)]:[]),limit(PER)));
+      l=s.docs.map(norm);next=s.docs.length===PER?s.docs[PER-1]:null;
+    }else l=f==='prijavljeni'?await many(C(),where('reports','>',0),orderBy('reports','desc'),limit(200)):(await many(C(),where('status','==','hidden'),limit(300))).sort((a,b)=>ms(b.createdAt)-ms(a.createdAt));
+    if(role==='admin')await Promise.all([...new Set(l.map(c=>c.uid))].filter(u=>u&&!banned.has(u)).map(u=>getDoc(doc(db,'bans',u)).then(s=>banned.set(u,s.exists()))));
+    if(!list.children.length&&!l.length)list.append(el('div','a-empty',{vsi:'Še ni komentarjev.',prijavljeni:'Ni prijavljenih komentarjev.',skriti:'Ni skritih komentarjev.'}[f]));
+    list.append(...l.map(card));
+    more.replaceChildren(...(next?[btn('Naloži starejše','',load)]:[]));
   }
-  async function draw(){
-    let rows=docs;
-    if(filter==='prijavljeni')rows=docs.filter(c=>(c.reports||0)>0).sort((a,b)=>(b.reports||0)-(a.reports||0));
-    if(filter==='skriti')rows=docs.filter(c=>c.status==='hidden');
-    list.innerHTML='';
-    if(!rows.length){list.appendChild(el('div','a-empty',filter==='vsi'?'Še ni komentarjev.':'Ni komentarjev v tem pogledu.'));return}
-    for(const c of rows){
-      const card=el('article','a-comment'+(c.status==='hidden'?' hidden':''));
-      const top=el('div','a-ctop');
-      top.appendChild(el('b',null,c.authorName||'Bralec'));
-      const t=el('span','a-dim',fmtDateTime(c.createdAt));top.appendChild(t);
-      if(c.status==='hidden')top.appendChild(el('span','a-badge draft','Skrit'));
-      if((c.reports||0)>0)top.appendChild(el('span','a-badge flag','Prijav: '+c.reports));
-      card.appendChild(top);
-      const on=el('div','a-dim','pod: ');
-      const lk=el('a',null,titles[c.articleId]||c.articleId);lk.href='#/uredi/'+c.articleId;on.appendChild(lk);
-      card.appendChild(on);
-      card.appendChild(el('p','a-ctext',c.text||''));
-      const acts=el('div','a-row-actions');
-      const hide=el('button','btn small',c.status==='hidden'?'Obnovi':'Skrij');
-      hide.addEventListener('click',async()=>{
-        const next=c.status==='hidden'?'visible':'hidden';
-        let why='';
-        if(next==='hidden'){why=prompt('Razlog skritja (viden avtorju, npr. »žaljivka«). Pusti prazno, če ga ne želiš navesti:','');if(why===null)return}
-        await updateDoc(doc(db,'comments',c.id),{status:next,modReason:why.trim().slice(0,200),modAt:serverTimestamp()});
-        c.status=next;c.modReason=why.trim();draw();
-      });
-      acts.appendChild(hide);
-      if((c.reports||0)>0){
-        const clr=el('button','btn small','Počisti prijave');
-        clr.addEventListener('click',async()=>{await updateDoc(doc(db,'comments',c.id),{reports:0,reportedBy:[]});c.reports=0;draw()});
-        acts.appendChild(clr);
-      }
-      const del=el('button','btn small danger','Izbriši');
-      del.addEventListener('click',async()=>{if(!confirm('Trajno izbrišem komentar?'))return;await deleteDoc(doc(db,'comments',c.id));docs=docs.filter(x=>x.id!==c.id);draw()});
-      acts.appendChild(del);
-      const b=await isBanned(c.uid);
-      const ban=el('button','btn small danger',b?'Odblokiraj avtorja':'Blokiraj avtorja');
-      ban.addEventListener('click',async()=>{
-        if(!b&&!confirm('Blokiram avtorja »'+(c.authorName||'')+'«? Ne bo mogel več komentirati.'))return;
-        await setBan(c.uid,!b);banned[c.uid]=!b;draw();
-      });
-      acts.appendChild(ban);
-      const ipb=el('button','btn small danger','Blokiraj IP');
-      ipb.addEventListener('click',()=>banIp(c));
-      acts.appendChild(ipb);
-      card.appendChild(acts);list.appendChild(card);
-    }
+  function card(c){
+    const box=el('article','a-comment');
+    const draw=()=>{
+      const hidden=c.status==='hidden',held=!hidden&&c.reports>=3,off=banned.get(c.uid);
+      box.classList.toggle('hidden',hidden);
+      const top=el('div','a-ctop'),on=el('div','a-dim'),a=el('a'),acts=el('div','a-row-actions');
+      top.append(el('b',null,c.authorName||'Bralec'),el('span','a-dim',fmtDateTime(c.createdAt)),...(c.staff?[el('span','a-badge published','Uredništvo')]:[]),...(hidden?[el('span','a-badge','Skrit')]:[]),
+        ...(c.reports>0?[el('span','a-badge flag',sklon(c.reports,'prijava','prijavi','prijave','prijav'))]:[]),...(held?[el('span','a-badge','Začasno skrit')]:[]),...(off?[el('span','a-badge flag','Avtor je blokiran')]:[]));
+      a.dataset.a=c.articleId;a.target='_blank';a.rel='noopener';name(a);on.append(c.parentId?'odgovor pod: ':'pod: ',a);
+      const set=async(data,text)=>{await updateDoc(doc(db,'comments',c.id),data);Object.assign(c,data);draw();toast(text)};
+      if(hidden)acts.append(btn('Prikaži spet','small',()=>set({status:'visible',modReason:'',modAt:serverTimestamp(),reports:0,reportedBy:[]},'Komentar je spet viden.')));
+      else acts.append(btn('Skrij','small',async()=>{
+        const v=await ask({title:'Skrijem komentar?',ok:'Skrij',fields:{why:{label:'Razlog (vidi ga avtor komentarja)',max:200,placeholder:'npr. žaljivka'}}});
+        if(v)await set({status:'hidden',modReason:v.why,modAt:serverTimestamp()},'Komentar je skrit.');
+      }));
+      if(c.reports>0&&!hidden)acts.append(btn(held?'V redu je, prikaži':'V redu je, počisti prijave','small',()=>set({reports:0,reportedBy:[]},'Prijave so počiščene.')));
+      acts.append(btn('Izbriši','small danger',async()=>{if(!confirm('Komentar izbrišem za vedno?'))return;await deleteDoc(doc(db,'comments',c.id));box.remove();toast('Izbrisano.')}));
+      if(role==='admin'&&!c.staff)acts.append(btn(off?'Odblokiraj avtorja':'Blokiraj avtorja','small danger',async()=>{
+        if(!off&&!confirm(`»${c.authorName||'Bralec'}« s tem računom ne bo več mogel komentirati. Nadaljujem?`))return;
+        await setBan(c.uid,!off);banned.set(c.uid,!off);list.querySelectorAll('article').forEach(x=>x.draw());toast(off?'Avtor spet lahko komentira.':'Avtor je blokiran.');
+      }),btn('Blokiraj omrežje','small danger',()=>banIp(c)));
+      box.replaceChildren(top,on,el('p','a-ctext',c.text||''),...(hidden&&c.modReason?[el('p','a-hint','Razlog: '+c.modReason)]:[]),acts);
+    };
+    box.draw=draw;draw();return box;
   }
-  draw();
+  await load();
 }
 
-/** Blokada IP: admin vidi samo zgoščeno vrednost (HMAC), ne pravega IP-ja. Velja za objavo komentarjev prek /api/comment. */
+/** Blokada omrežja: vidimo samo zgoščeno vrednost (HMAC), nikoli pravega IP-naslova. */
 async function banIp(c){
-  let m;
-  try{m=await getDoc(doc(db,'commentMeta',c.id))}catch(e){alert('Zapisa ni mogoče prebrati ('+(e.code||e.message)+').');return}
-  if(!m.exists()||!m.data().ipHash){alert('Za ta komentar IP ni zabeležen: objavljen je bil mimo strežnika (/api/comment še ni vključen v README, korak »Blokada IP«) ali je zapis že potekel (30 dni).');return}
-  const days=parseInt(prompt('Za koliko dni blokiram IP-naslov tega avtorja (1–365)? Komentirati ne bo mogel z nobenim računom.','30'),10);
-  if(!(days>=1&&days<=365))return;
-  const reason=(prompt('Razlog (samo za tvojo evidenco):','')||'').trim().slice(0,200);
-  try{
-    await setDoc(doc(db,'ipbans',m.data().ipHash),{until:Timestamp.fromMillis(Date.now()+days*864e5),reason,commentId:c.id,createdAt:serverTimestamp()});
-    alert('IP je blokiran za '+days+' dni. Odblokiraš ga v zavihku »Blokirani IP«.');
-  }catch(e){alert('Blokada ni uspela ('+(e.code||e.message)+').')}
+  const m=await getDoc(doc(db,'commentMeta',c.id));
+  if(!m.exists()||!m.data().ipHash){toast('Omrežje pri tem komentarju ni več shranjeno (hranimo ga 30 dni).','err');return}
+  const v=await ask({title:'Blokiram omrežje?',danger:true,ok:'Blokiraj',text:'S tega omrežja ne bo mogel komentirati nihče, z nobenim računom. V šoli ali podjetju to zadene vse uporabnike.',
+    fields:{days:{label:'Koliko dni',type:'select',options:[[7,'7 dni'],[30,'30 dni'],[90,'90 dni'],[365,'eno leto']],value:30},why:{label:'Razlog (samo zate)',max:200}}});
+  if(!v)return;
+  await setDoc(doc(db,'ipbans',m.data().ipHash),{until:Timestamp.fromMillis(Date.now()+v.days*864e5),reason:v.why,commentId:c.id,createdAt:serverTimestamp()});
+  toast('Omrežje je blokirano. Odblokiraš ga v zavihku »Blokirana omrežja«.');
 }
-
-async function renderBans(list){
-  list.innerHTML='';
-  list.appendChild(el('p','a-dim','Blokada IP-ja prepreči objavo komentarjev tistemu, ki je komentar napisal, ne glede na račun. Ne prepreči branja strani. Zapisi sami potečejo.'));
-  let docs;
-  try{docs=(await getDocs(query(collection(db,'ipbans'),orderBy('until','desc'),limit(200)))).docs}
-  catch(e){console.warn(e);list.appendChild(el('p','a-dim','Seznama ni bilo mogoče naložiti ('+(e.code||e.message)+').'));return}
-  if(!docs.length){list.appendChild(el('div','a-empty','Ni blokiranih IP-jev.'));return}
-  docs.forEach(d=>{
-    const b=d.data(),until=b.until&&b.until.toDate?b.until.toDate():null;
-    const active=until&&until.getTime()>Date.now();
-    const card=el('article','a-comment'+(active?'':' hidden'));
-    const top=el('div','a-ctop');
-    top.appendChild(el('b',null,'IP …'+d.id.slice(0,8)));
-    top.appendChild(el('span','a-dim','do '+(until?until.toLocaleDateString('sl-SI'):'?')));
-    top.appendChild(el('span','a-badge '+(active?'flag':'draft'),active?'Aktivna':'Potekla'));
-    card.appendChild(top);
-    if(b.reason)card.appendChild(el('p','a-ctext',b.reason));
-    const acts=el('div','a-row-actions');
-    const un=el('button','btn small','Odblokiraj');
-    un.addEventListener('click',async()=>{await deleteDoc(d.ref);card.remove()});
-    acts.appendChild(un);card.appendChild(acts);list.appendChild(card);
+async function bans(page){
+  page.append(el('p','a-dim','Blokada omrežja prepreči komentiranje, ne pa branja strani. Poteče sama.'));
+  const l=await many(collection(db,'ipbans'),orderBy('until','desc'),limit(200));
+  if(!l.length){page.append(el('div','a-empty','Ni blokiranih omrežij.'));return}
+  l.forEach(b=>{
+    const on=ms(b.until)>Date.now(),box=el('article','a-comment'+(on?'':' hidden')),top=el('div','a-ctop'),acts=el('div','a-row-actions');
+    top.append(el('b',null,'Omrežje '+b.id.slice(0,8)),el('span','a-dim','do '+fmtDateTime(b.until)),el('span','a-badge '+(on?'flag':''),on?'Velja':'Poteklo'));
+    acts.append(btn('Odblokiraj','small',async()=>{await deleteDoc(doc(db,'ipbans',b.id));box.remove();toast('Omrežje je odblokirano.')}));
+    box.append(top,el('p','a-ctext',b.reason||'Brez razloga.'),acts);page.append(box);
   });
 }

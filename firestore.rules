@@ -1,110 +1,113 @@
 rules_version = '2';
+// Pravila baze za Digitalnik. Objaviš jih ročno: Firebase → Firestore Database → Rules → prilepi vse → Publish.
+// Ali so objavljena najnovejša, preveriš v nadzorni plošči: Orodja → Stanje strani.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Admin: samo ta e-pošta in samo, če jo je Firebase potrdil (Google računi so vedno potrjeni)
-    function isAdmin() {
-      return request.auth != null
-        && request.auth.token.email == 'filip.knez28@gmail.com'
-        && request.auth.token.email_verified == true;
-    }
+    function userPath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
     function signedIn() { return request.auth != null; }
     function isVerified() { return signedIn() && request.auth.token.email_verified == true; }
-    // Blokada je zapisana ločeno (bans/{uid}), da jo uporabnik z izbrisom svojega profila ne more odstraniti.
-    // Zaradi tega lahko tudi blokiran uporabnik sam izbriše račun (pravica do izbrisa).
-    function notBanned() {
-      return !exists(/databases/$(database)/documents/bans/$(request.auth.uid))
-        && (!exists(/databases/$(database)/documents/users/$(request.auth.uid))
-            || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.banned != true);
-    }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
 
-    // Članki: javno samo objavljeni; osnutke vidi in piše samo admin
+    // Lastnik strani: samo ta e-pošta in samo, če jo je Firebase potrdil (računi Google so vedno potrjeni)
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'filip.knez28@gmail.com';
+    }
+    // Urednik: vlogo mu v nadzorni plošči dodeli lastnik (users/{uid}.role)
+    function isEditor() {
+      return isAdmin() || (isVerified() && exists(userPath())
+        && get(userPath()).data.get('role', '') == 'urednik'
+        && get(userPath()).data.email == request.auth.token.email);
+    }
+    // Blokada je zapisana ločeno (bans/{uid}), da je uporabnik z izbrisom svojega profila ne more odstraniti.
+    function notBanned() { return !exists(/databases/$(database)/documents/bans/$(request.auth.uid)); }
+    function changes(fields) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields); }
+
+    // Članki: javno samo objavljeni; osnutke, načrtovane, koš in prejšnje različice vidijo uredniki.
+    // Za vedno briše samo lastnik; urednik lahko odstrani le stare različice.
     match /articles/{id} {
-      allow read: if resource.data.status == 'published' || isAdmin();
-      allow write: if isAdmin();
+      allow read: if resource.data.status == 'published' || isEditor();
+      allow create, update: if isEditor()
+        && request.resource.data.status in ['published', 'scheduled', 'draft', 'trash', 'version'];
+      allow delete: if isAdmin() || (resource.data.status == 'version' && isEditor());
     }
 
-    // Rubrike: javno branje, urejanje samo admin
+    // Rubrike: javno branje, ureja jih lastnik
     match /categories/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Postavitev prve strani
+    // Prva stran (home), nastavitve (site), oznaka zadnje spremembe (stanje), čas varnostne kopije (kopija)
     match /layout/{id} {
       allow read: if true;
       allow write: if isAdmin();
-    }
-
-    // Stare novice (pred prenovo): javno branje, pisanje samo admin; po uvozu jih lahko izbrišeš
-    match /novice/{id} {
-      allow read: if true;
-      allow write: if isAdmin();
+      allow create, update: if id in ['home', 'stanje'] && isEditor();
     }
 
     // Uporabniški profili
     match /users/{uid} {
-      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
-      allow create: if signedIn() && request.auth.uid == uid
+      allow read: if isMe(uid) || isAdmin();
+      allow create: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['email', 'displayName', 'photoURL', 'banned', 'createdAt', 'consentAt', 'policyVersion'])
+        && request.resource.data.email == request.auth.token.email
+        && profileOk(request.resource.data)
         && request.resource.data.banned == false
-        && request.resource.data.keys().hasOnly(['email','displayName','photoURL','banned','createdAt','consentAt','policyVersion'])
         && request.resource.data.consentAt == request.time
         && request.resource.data.createdAt == request.time
         && request.resource.data.policyVersion is string
         && request.resource.data.policyVersion.size() <= 20;
-      // uporabnik sme spremeniti samo ime in sliko; blokado (banned) sme nastaviti samo admin
-      allow update: if (signedIn() && request.auth.uid == uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','photoURL']))
-        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['banned']));
-      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      // bralec spremeni samo ime in sliko, lastnik samo blokado in vlogo
+      allow update: if (isMe(uid) && changes(['displayName', 'photoURL']) && profileOk(request.resource.data))
+        || (isAdmin() && changes(['banned', 'role']));
+      allow delete: if isMe(uid) || isAdmin();
+    }
+    function profileOk(d) {
+      return d.displayName is string && d.displayName.size() <= 200
+        && (d.photoURL == null || (d.photoURL is string && d.photoURL.size() <= 1000));
     }
 
-    // Komentarji
+    // Komentarji: zapiše jih samo strežnik (/api/comment), ki preveri račun, blokade in omejitev hitrosti
     match /comments/{id} {
-      allow read: if resource.data.status == 'visible' || isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
-
-      // OPOMBA: dokler v Vercelu ni nastavljen FIREBASE_SERVICE_ACCOUNT (glej README), komentarji gredo neposredno sem.
-      // Ko /api/comment deluje, spremeni vrstico spodaj v »allow create: if false;« (potem lahko komentira samo strežnik,
-      // ki preverja blokado računa in IP-ja), in jo objavi.
-      allow create: if isVerified() && notBanned()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['articleId','uid','authorName','photoURL','text','status','reports','reportedBy','createdAt'])
-        && request.resource.data.status == 'visible'
-        && request.resource.data.reports == 0
-        && request.resource.data.reportedBy.size() == 0
-        && request.resource.data.text is string
-        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
-        && request.resource.data.authorName is string && request.resource.data.authorName.size() <= 60
-        && request.resource.data.articleId is string
-        && request.resource.data.createdAt == request.time;
-
-      // prijava neprimernega komentarja: vsak prijavljen uporabnik, ena prijava na osebo
-      allow update: if (isVerified()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reports','reportedBy'])
+      allow read: if resource.data.status == 'visible' || (signedIn() && resource.data.uid == request.auth.uid) || isEditor();
+      allow create: if false;
+      // prijava neprimernega komentarja: potrjen račun, enkrat na osebo; urednik ga lahko skrije, prikaže ali počisti prijave
+      allow update: if (isVerified() && changes(['reports', 'reportedBy'])
           && !(request.auth.uid in resource.data.reportedBy)
           && request.resource.data.reportedBy.size() == resource.data.reportedBy.size() + 1
           && request.auth.uid in request.resource.data.reportedBy
-          && request.resource.data.reports == resource.data.reports + 1)
-        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reports','reportedBy','modReason','modAt']));
-
-      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+          && request.resource.data.reports == resource.data.reports + 1
+          && notBanned())
+        || (changes(['status', 'reports', 'reportedBy', 'modReason', 'modAt'])
+          && request.resource.data.status in ['visible', 'hidden'] && isEditor());
+      allow delete: if (signedIn() && resource.data.uid == request.auth.uid) || isEditor();
     }
 
-    // Metapodatki komentarja: HMAC-zgoščen IP (ne sam IP), piše samo strežnik; bere in briše admin ali avtor (izbris računa)
+    // Zapisi ob komentarjih: zgoščen IP (nikoli pravi naslov), hranijo se 30 dni. Piše jih samo strežnik;
+    // avtor jih lahko prebere (izvoz podatkov) in izbriše (izbris računa). Zapis »zadnji-…« omejuje hitrost
+    // komentiranja, zato ga ne more izbrisati takoj po objavi.
     match /commentMeta/{id} {
-      allow read, delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid
+        && (!id.matches('zadnji-.*') || resource.data.createdAt < request.time - duration.value(15, 's')));
       allow create, update: if false;
     }
 
-    // Blokirani računi: samo oznaka računa in čas. Piše samo admin; uporabnik lahko prebere svoj zapis (da vidi, zakaj ne more komentirati)
+    // Blokirani računi: uporabnik vidi svoj zapis, piše samo lastnik
     match /bans/{uid} {
-      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow read: if isMe(uid) || isAdmin();
       allow write: if isAdmin();
     }
 
-    // Blokirani IP-ji (zgoščeni): samo admin; strežnik jih bere s servisnim računom
+    // Blokirana omrežja (zgoščeni IP-ji)
     match /ipbans/{id} {
       allow read, write: if isAdmin();
     }
+
+    // Shranjeno kazalo člankov: piše ga samo strežnik; lastnik ga lahko prebere (po tem Orodja prepoznajo ta pravila)
+    match /sistem/{id} {
+      allow read: if isAdmin();
+    }
+    // Zbirka statistika (število ogledov) tu namenoma ni omenjena: bere in piše jo samo strežnik.
   }
 }

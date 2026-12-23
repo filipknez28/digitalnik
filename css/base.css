@@ -32,10 +32,6 @@ html.locked{overflow:hidden}
 ::-webkit-scrollbar-thumb{background:#2f5444;border-radius:99px;border:3px solid var(--bg-deep)}
 ::-webkit-scrollbar-thumb:hover{background:#3f6b57}
 ::-webkit-scrollbar-corner{background:var(--bg-deep)}
-.thin-scroll{scrollbar-width:thin;scrollbar-color:#2f5444 transparent}
-.thin-scroll::-webkit-scrollbar{width:8px}
-.thin-scroll::-webkit-scrollbar-track{background:transparent}
-.thin-scroll::-webkit-scrollbar-thumb{border:2px solid transparent;background-clip:padding-box}
 /* mehak prehod med stranmi (brskalniki, ki to podpirajo) */
 @view-transition{navigation:auto}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
@@ -50,11 +46,15 @@ button{font:inherit;color:inherit}
 .wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--gut)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 [hidden]{display:none!important}
+.skok{position:absolute;left:var(--gut);top:-60px;z-index:200;background:var(--mint);color:var(--bg-deep);font-weight:700;padding:10px 18px;border-radius:0 0 14px 14px}
+.skok:focus{top:0}
+main:focus{outline:none}
+html{scroll-padding-top:84px}
 
 /* tipografija */
 .h-display{font-family:var(--display);font-weight:800;font-stretch:78%;letter-spacing:-.025em;line-height:.95}
 .dim{color:var(--dim)}
-.cat{font-weight:700;font-size:14px;color:var(--mint);letter-spacing:.01em}
+.cat{font-weight:700;font-size:14px;color:var(--mint);letter-spacing:.01em;padding:3px 0}
 .cat:hover{text-decoration:underline;text-underline-offset:3px}
 .when{font-size:13.5px;color:var(--dim);font-variant-numeric:tabular-nums}
 
@@ -114,13 +114,13 @@ button{font:inherit;color:inherit}
 
 /* noga */
 .site-foot{margin-top:96px;background:var(--bg-deep);border-top:1px solid var(--line);padding:56px 0 40px}
-.foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:40px}
+.foot-grid{display:grid;grid-template-columns:minmax(240px,1.5fr) repeat(auto-fit,minmax(140px,1fr));gap:36px 40px}
 .foot-grid p{color:var(--dim);max-width:38ch;margin-top:14px}
-.foot-grid h4{font-size:14px;color:var(--dim);font-weight:600;margin-bottom:12px}
+.foot-grid .foot-h{font-size:14px;font-weight:600;margin:0 0 12px}
 .foot-grid li{list-style:none;padding:4px 0}
 .foot-grid a:hover{color:var(--mint)}
 .foot-end{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim);font-size:13.5px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-@media(max-width:700px){.foot-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.foot-grid{grid-template-columns:1fr 1fr;gap:32px 24px}.foot-grid>:first-child{grid-column:1/-1}}
 
 /* obrazci */
 label.f{display:block;font-weight:600;font-size:14px;color:var(--dim);margin:14px 0 6px}
@@ -133,14 +133,21 @@ textarea.in{resize:vertical;min-height:110px;line-height:1.5}
 .msg.err{color:var(--signal)}
 .msg.ok{color:var(--ok)}
 
+/* obvestilo čez celo stran */
+.obvestilo{background:var(--raised);border-bottom:1px solid var(--line);font-weight:600;font-size:15.5px}
+.obvestilo .wrap{padding-top:10px;padding-bottom:10px}
+.obvestilo a{text-decoration:underline;text-underline-offset:4px}
+.obvestilo a:hover{color:var(--mint)}
+
 /* prijavno okno: drsi celotno ozadje (ne notranjost plošče), zato ni sivega drsnika v okencu */
-.modal{position:fixed;inset:0;background:rgba(3,10,7,.78);display:none;z-index:100;padding:16px;overflow-y:auto;overscroll-behavior:contain;
-  scrollbar-width:thin;scrollbar-color:#2f5444 transparent;-webkit-overflow-scrolling:touch}
+.modal{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;color:inherit;background:rgba(3,10,7,.78);padding:16px;overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:#2f5444 transparent}
+.modal::backdrop,.qs::backdrop{background:none}
 .modal::-webkit-scrollbar{width:8px}
 .modal::-webkit-scrollbar-track{background:transparent}
 .modal::-webkit-scrollbar-thumb{border:2px solid transparent;background-clip:padding-box}
-.modal.open{display:flex;animation:fadeIn .18s ease-out}
-.modal.open .panel{animation:panelIn .24s var(--ease)}
+.modal[open]{display:flex;animation:fadeIn .18s ease-out}
+.modal[open] .panel{animation:panelIn .24s var(--ease)}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes panelIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
 .panel{position:relative;margin:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:clamp(22px,3.4vw,32px);width:min(440px,100%);box-shadow:0 30px 80px #000a}
@@ -152,7 +159,7 @@ textarea.in{resize:vertical;min-height:110px;line-height:1.5}
 .panel label.f{margin:12px 0 5px}
 .tabs{display:flex;gap:4px;background:var(--bg-deep);border-radius:99px;padding:4px;margin-bottom:16px}
 .tabs button{flex:1;border:0;background:none;padding:9px;border-radius:99px;font-weight:700;color:var(--dim);cursor:pointer;transition:background .18s var(--ease),color .18s var(--ease)}
-.tabs button[aria-selected=true]{background:var(--mint);color:var(--bg-deep)}
+.tabs button[aria-pressed=true]{background:var(--mint);color:var(--bg-deep)}
 .gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1b1b1b;border:0;border-radius:99px;padding:11px;font-weight:700;font-size:15px;cursor:pointer}
 .gbtn:hover{background:var(--mint)}
 .or{display:flex;align-items:center;gap:12px;color:var(--dim);font-size:13px;margin:14px 0 0}
@@ -163,10 +170,10 @@ textarea.in{resize:vertical;min-height:110px;line-height:1.5}
 @media(max-width:480px){.modal{padding:10px}.panel{border-radius:22px}}
 
 /* hitro iskanje v glavi */
-.qs{position:fixed;inset:69px 0 0 0;z-index:58;background:rgba(3,10,7,.6);overscroll-behavior:contain}
+.qs{position:fixed;inset:69px 0 0 0;width:100%;height:auto;max-width:none;max-height:none;border:0;padding:0;color:inherit;background:rgba(3,10,7,.6);overscroll-behavior:contain}
 .qs-panel{background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 30px 60px #0008;padding:18px 0 22px;max-height:100%;overflow:auto;overscroll-behavior:contain;
-  scrollbar-width:thin;scrollbar-color:#2f5444 transparent;transform:translateY(-8px);opacity:0;transition:transform .2s var(--ease),opacity .2s var(--ease)}
-.qs.open .qs-panel{transform:none;opacity:1}
+  scrollbar-width:thin;scrollbar-color:#2f5444 transparent}
+.qs[open] .qs-panel{animation:drawerIn .2s var(--ease)}
 .qs-panel>.wrap{max-width:860px}
 .qs-form{display:flex;align-items:center;gap:10px;background:var(--bg-deep);border:1.5px solid var(--line);border-radius:99px;padding:5px 6px 5px 18px;transition:border-color .15s}
 .qs-form:focus-within{border-color:var(--mint)}
@@ -187,14 +194,6 @@ textarea.in{resize:vertical;min-height:110px;line-height:1.5}
 .qs-all:hover,.qs-all:focus-visible{text-decoration:underline;text-underline-offset:4px;outline:none}
 .qs-note{padding:14px 16px 4px;color:var(--dim);font-family:var(--text);font-size:17px}
 @media(max-width:600px){.qs-form input{font-size:16px}.qs-panel{padding:12px 0 16px}.qs-title{font-size:17.5px}.qs-hit{padding:11px 10px}.qs-all{margin-left:10px}.qs-note{padding-left:10px;padding-right:10px}}
-
-/* nalaganje: nadomestni bloki, da stran ne poskakuje */
-.sk{display:block;background:linear-gradient(90deg,var(--surface) 0%,var(--raised) 50%,var(--surface) 100%);background-size:200% 100%;animation:sk 1.4s ease-in-out infinite;border-radius:var(--r-s)}
-@keyframes sk{from{background-position:100% 0}to{background-position:-100% 0}}
-.sk-line{height:14px;width:100px;margin-bottom:16px}
-.sk-h{height:.9em;margin:.12em 0}
-.sk-p{height:18px;margin:10px 0}
-.fade-in{animation:fadeIn .3s ease-out}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 

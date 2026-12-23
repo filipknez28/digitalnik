@@ -1,63 +1,66 @@
-// Rubrike: dodajanje, preimenovanje, vrstni red, prikaz v glavi
-import {el,CATS,slugify} from '../util.js';
-import {db,collection,doc,setDoc,updateDoc,deleteDoc,serverTimestamp} from '../firebase.js';
-import {loadCats} from '../data.js';
+// Rubrike: dodajanje, ime, opis, vrstni red, prikaz v glavi in izbris s selitvijo člankov
+import {el,CATS,slugify,sklon} from '../util.js';
+import {db,doc,collection,setDoc,updateDoc,deleteDoc,where,many,serverTimestamp,writeBatch,loadCats,changed,site,saveSite,inBatches} from './api.js';
+import {head,btn,field,busy,ask,toast,errText} from './ui.js';
 
-export async function renderCategories(host){
-  host.innerHTML='';
-  const bar=el('div','a-bar');bar.appendChild(el('h1',null,'Rubrike'));host.appendChild(bar);
-  host.appendChild(el('p','a-dim','Dodaj rubrike po želji. S kljukico določiš, katere se pokažejo v glavi strani. Vse rubrike so na voljo pri pisanju člankov.'));
-  let list=await loadCats(true);
+const START=['AI','Telefoni','Igre','Internet'];
+const ref=id=>doc(db,'categories',id);
 
-  const add=el('form','a-box');
-  add.innerHTML='<h3>Nova rubrika</h3><label class="f" for="cName">Ime</label><div class="a-addrow"><input class="in" id="cName" maxlength="30" autocomplete="off" placeholder="npr. Kripto"><button class="btn solid" type="submit">Dodaj</button></div><div class="msg" id="cMsg" role="status"></div>';
-  host.appendChild(add);
-  const box=el('div','a-box');host.appendChild(box);
-  const msg=t=>{const m=add.querySelector('#cMsg');m.textContent=t||'';m.className='msg '+(t?'err':'')};
+export async function renderCategories(page){
+  page.append(head('Rubrike'),el('p','a-dim','Rubrike so v meniju, v nogi in na naslovnici. V glavi naj jih bo največ šest, da ostane pregledna.'));
+  const add=el('form','a-box'),name=field({label:'Nova rubrika',max:30,placeholder:'npr. Kripto'}),go=el('button','btn solid','Dodaj'),msg=el('div','msg'),box=el('div','a-box');
+  msg.setAttribute('role','status');go.type='submit';name.node.append(go);name.node.classList.add('a-addrow');add.append(name.node,msg);page.append(add,box);
+  const say=t=>{msg.className='msg err';msg.textContent=t||''};
 
-  add.addEventListener('submit',async e=>{
-    e.preventDefault();msg('');
-    const name=add.querySelector('#cName').value.trim();
-    const slug=slugify(name);
-    if(!name||!slug){msg('Vpiši ime rubrike.');return}
-    if(list.some(c=>c.slug===slug)){msg('Taka rubrika že obstaja.');return}
-    try{
-      await setDoc(doc(db,'categories',slug),{name,slug,order:list.length?Math.max(...list.map(c=>c.order))+1:0,showInHeader:true,createdAt:serverTimestamp()});
-      add.querySelector('#cName').value='';list=await loadCats(true);draw();
-    }catch(err){console.warn(err);msg('Dodajanje ni uspelo ('+(err.code||err.message)+').')}
+  async function create(names){
+    let order=CATS.length?Math.max(...CATS.map(c=>c.order||0))+1:0;
+    const b=writeBatch(db),slugs=names.map(slugify);
+    names.forEach((n,i)=>b.set(ref(slugs[i]),{name:n,slug:slugs[i],desc:'',order:order++,showInHeader:true,createdAt:serverTimestamp()}));
+    await b.commit();
+    const s=await site(); // rubrika z imenom nekdanje ne sme več preusmerjati drugam
+    if(s.redirects&&slugs.some(x=>x in s.redirects))await saveSite({redirects:Object.fromEntries(Object.entries(s.redirects).filter(([k])=>!slugs.includes(k)))});
+    await loadCats();await changed();draw();
+  }
+  add.addEventListener('submit',e=>{
+    e.preventDefault();say();
+    const n=name.value,s=slugify(n);
+    if(!s)return say('Vpiši ime rubrike.');
+    if(CATS.some(c=>c.slug===s))return say('Taka rubrika že obstaja.');
+    busy(go,async()=>{await create([n]);name.value='';name.input.focus()});
   });
 
+  const save=async(c,data)=>{await updateDoc(ref(c.id),data);Object.assign(c,data);await changed()};
   function draw(){
-    box.innerHTML='';
-    box.appendChild(el('h3',null,'Tvoje rubrike'));
-    if(!list.length){box.appendChild(el('p','a-dim','Še ni rubrik. Dodaj prvo zgoraj.'));return}
-    const ul=el('ul','a-cats');
-    list.forEach((c,i)=>{
-      const li=el('li');
-      const inp=el('input','in');inp.value=c.name;inp.maxLength=30;inp.setAttribute('aria-label','Ime rubrike');
-      inp.addEventListener('change',async()=>{
-        const v=inp.value.trim();if(!v){inp.value=c.name;return}
-        await updateDoc(doc(db,'categories',c.id),{name:v});c.name=v;await loadCats(true);
-      });
-      const lab=el('label','a-check');
-      const cb=document.createElement('input');cb.type='checkbox';cb.checked=c.showInHeader;
-      cb.addEventListener('change',async()=>{await updateDoc(doc(db,'categories',c.id),{showInHeader:cb.checked});c.showInHeader=cb.checked;await loadCats(true)});
-      lab.append(cb,document.createTextNode(' V glavi'));
-      const mk=(t,l,fn,dis)=>{const b=el('button','a-ico',t);b.type='button';b.setAttribute('aria-label',l);b.disabled=!!dis;b.addEventListener('click',fn);return b};
-      const swap=async j=>{
-        const o=list[j];
-        await Promise.all([updateDoc(doc(db,'categories',c.id),{order:o.order}),updateDoc(doc(db,'categories',o.id),{order:c.order})]);
-        list=await loadCats(true);draw();
-      };
-      const del=el('button','btn small danger','Izbriši');
-      del.addEventListener('click',async()=>{
-        if(!confirm('Izbrišem rubriko »'+c.name+'«? Članki ostanejo, vendar nimajo več te rubrike.'))return;
-        await deleteDoc(doc(db,'categories',c.id));list=await loadCats(true);draw();
-      });
-      li.append(inp,lab,mk('↑','Više',()=>swap(i-1),i===0),mk('↓','Niže',()=>swap(i+1),i===list.length-1),del);
-      ul.appendChild(li);
-    });
-    box.appendChild(ul);
+    box.replaceChildren(el('h2','a-h','Tvoje rubrike'));
+    if(!CATS.length){box.append(el('p','a-dim','Rubrik še ni.'),btn('Dodaj AI, Telefoni, Igre in Internet','',()=>create(START)));return}
+    const ul=el('ul','a-cats');ul.append(...CATS.map(row));box.append(ul);
+  }
+  function row(c,i){
+    const li=el('li'),n=el('input','in'),d=el('input','in'),l=el('label','a-check'),k=el('input'),ops=el('div','a-row-actions');
+    n.value=c.name;n.maxLength=30;n.setAttribute('aria-label','Ime rubrike');
+    d.value=c.desc||'';d.maxLength=160;d.placeholder='Opis (na strani rubrike in v Googlu)';d.setAttribute('aria-label','Opis rubrike '+c.name);
+    const live=(i,key,need)=>i.addEventListener('change',()=>busy(i,async()=>{const v=i.value.trim();if(need&&!v){i.value=c[key];return}await save(c,{[key]:v});toast('Shranjeno.')}));
+    live(n,'name',true);live(d,'desc');
+    k.type='checkbox';k.checked=c.showInHeader;l.append(k,' V glavi');k.addEventListener('change',()=>busy(k,()=>save(c,{showInHeader:k.checked})));
+    const swap=async j=>{ // vrstni red zapišemo na novo, da je pravilen tudi po izbrisih
+      const l=[...CATS];[l[i],l[j]]=[l[j],l[i]];const b=writeBatch(db);l.forEach((x,o)=>b.update(ref(x.id),{order:o}));
+      await b.commit();await loadCats();await changed();draw();
+    };
+    const up=btn('↑','ico',()=>swap(i-1),'Premakni više'),down=btn('↓','ico',()=>swap(i+1),'Premakni niže');up.disabled=!i;down.disabled=i===CATS.length-1;
+    ops.append(up,down,btn('Izbriši','small danger',()=>remove(c)));
+    li.append(n,d,l,ops);return li;
+  }
+  async function remove(c){
+    const own=await many(collection(db,'articles'),where('category','==',c.slug)),l=own.filter(a=>a.status!=='version');
+    const v=await ask({title:`Izbrišem rubriko »${c.name}«?`,danger:true,ok:'Izbriši rubriko',text:l.length?`V njej ${sklon(l.length,'je članek','sta članka','so članki','je člankov').replace(/^(\d+) (je|sta|so) /,'$2 $1 ')}. Ostanejo objavljeni, povezave na staro rubriko pa bodo preusmerjene.`:'V njej ni člankov.',
+      fields:l.length?{to:{label:'Članke premakni v',type:'select',options:[['','Brez rubrike'],...CATS.filter(x=>x!==c).map(x=>[x.slug,x.name])]}}:{}});
+    if(!v)return;
+    const to=v.to||'';
+    await inBatches(own,(b,a)=>b.update(doc(db,'articles',a.id),a.status==='version'?{category:to}:{category:to,updatedAt:serverTimestamp()}));
+    const s=await site(),r={...(s.redirects||{}),[c.slug]:to};
+    for(const k in r)if(r[k]===c.slug)r[k]=to; // starejše preusmeritve kažejo naravnost na novo rubriko
+    await saveSite({redirects:r});
+    await deleteDoc(ref(c.id));await loadCats();await changed();draw();toast('Rubrika je izbrisana.');
   }
   draw();
 }

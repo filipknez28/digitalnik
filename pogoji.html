@@ -31,16 +31,16 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0b1f17">
 <meta name="color-scheme" content="dark">
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="modulepreload" href="/js/shell.js">
 <link rel="modulepreload" href="/js/util.js">
+<link rel="modulepreload" href="/js/render.mjs">
 <link rel="preload" href="/fonts/bricolage-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/portal.css">
 </head>
 <body>
+<a class="skok" href="#main">Preskoči na vsebino</a>
 <header class="site-head">
   <div class="wrap">
     <a class="logo" href="/" aria-label="Digitalnik, domov"><img class="logo-img" src="/logo.png" width="905" height="216" alt="Digitalnik"></a>
@@ -52,7 +52,7 @@
     </div>
   </div>
 </header>
-<main class="wrap" id="main"><article class="legal">
+<main class="wrap" id="main" tabindex="-1"><article class="legal">
 
 <h1 class="h-display">Pogoji uporabe</h1>
 <p class="meta">Velja od <span data-datum></span></p>
@@ -61,7 +61,7 @@
 <p>Brskanje po vsebini je prosto. Račun lahko ustvari vsaka oseba, stara vsaj 15 let. Z registracijo ali prijavo z Google sprejmeš te pogoje in <a href="/zasebnost">Politiko zasebnosti</a>. Skrbiš, da so podatki računa točni in da gesla ne deliš.</p>
 <h2>2. Komentarji</h2>
 <p>Komentirajo lahko samo prijavljeni uporabniki s potrjenim e-naslovom. Za svoje komentarje odgovarjaš sam. <b>Ni dovoljeno:</b> žaljivke, grožnje, sovražni govor, diskriminacija, objava osebnih podatkov drugih, nezakonita vsebina, oglaševanje in neželena pošta, vsebina, na katero nimaš pravic.</p>
-<p>Uredništvo lahko komentar skrije ali izbriše in uporabniku onemogoči komentiranje brez predhodnega opozorila, če krši ta pravila. Ob skritju komentarja avtor pod člankom vidi razlog (če je naveden). Pri hujših ali ponavljajočih se kršitvah lahko uredništvo za omejen čas blokira tudi omrežje (IP-naslov), s katerega je bil komentar objavljen; to ne prepreči branja strani. Komentar lahko prijaviš z gumbom »Prijavi«.</p>
+<p>Uredništvo lahko komentar skrije ali izbriše in uporabniku onemogoči komentiranje brez predhodnega opozorila, če krši ta pravila. Ob skritju komentarja avtor pod člankom vidi razlog (če je naveden). Pri hujših ali ponavljajočih se kršitvah lahko uredništvo za omejen čas blokira tudi omrežje (IP-naslov), s katerega je bil komentar objavljen; to ne prepreči branja strani. Komentar lahko prijaviš z gumbom »Prijavi«. Komentar, ki ga prijavijo vsaj trije bralci, se do pregleda uredništva samodejno skrije; o njem nato odloči človek.</p>
 <p>Z odločitvijo uredništva se ne strinjaš? Piši na <span data-site="email"></span> in jo ponovno preverimo.</p>
 <p>Z objavo komentarja nam podeliš neizključno pravico, da ga prikazujemo na strani. Avtorstvo ostane tvoje, komentar lahko kadar koli izbrišeš.</p>
 <h2>3. Prijava nezakonite vsebine</h2>
