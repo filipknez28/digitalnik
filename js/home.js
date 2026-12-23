@@ -1,115 +1,93 @@
-// Naslovnica: postavitev iz layout/home, sicer samo najnovejši članki
-import {el,CATS,catName,articleUrl,relTime} from './util.js';
+// Naslovnica: postavitev iz layout/home, sicer samo najnovejši članki.
+// Vsak članek se na strani pojavi enkrat (izjema so »Udarno« in izbor urednika).
+import {el,CATS,articleUrl,relTime} from './util.js';
 import {latest,getLayout,resolve,loadCats} from './data.js';
-import {cardLarge,cardMedium,cardRow,cardSide,coverImg} from './cards.js';
+import {wall,heroNode,flow} from './cards.js';
+import {measure} from './slika.js';
 
 const hero=document.getElementById('hero');
 const rest=document.getElementById('home-rest');
 const breaking=document.getElementById('breaking');
 
-function heroBlock(a){
-  const t=el('div','hero-text');
-  const c=el('a','cat',catName(a.category)||'Novice');c.href=a.category?'/kategorija/'+a.category:'/';
-  t.appendChild(c);
-  const h=el('h1','h-display hero-title');
-  const l=el('a',null,a.title||'');l.href=articleUrl(a);h.appendChild(l);
-  t.appendChild(h);
-  if(a.dek)t.appendChild(el('p','hero-dek',a.dek));
-  t.appendChild(el('span','when',relTime(a.publishedAt)));
-  const art=el('a','hero-art');art.href=articleUrl(a);art.setAttribute('aria-label',a.title||'');
-  const im=coverImg(a,{w:900});
-  if(im){im.loading='eager';art.appendChild(im)}else art.appendChild(el('span','fill',catName(a.category)||'D.'));
-  return [t,art];
-}
-function nowBlock(list){
-  const n=el('aside','now');n.setAttribute('aria-label','Zdaj');
-  n.appendChild(el('h2',null,'Zdaj'));
-  list.forEach(a=>n.appendChild(cardRow(a,{showCat:false})));
-  return n;
-}
-function section(title,href,linkText){
-  const s=el('section','sect');
-  const h=el('div','sect-head');h.appendChild(el('h2',null,title));
-  if(href){const a=el('a',null,linkText||'Vse');a.href=href;h.appendChild(a)}
+function section(title,href){
+  const s=el('section','sklop');
+  const h=el('h2','sklop-h');
+  if(href){const a=el('a',null,title);a.href=href;h.appendChild(a)}else h.textContent=title;
   s.appendChild(h);return s;
 }
+function setHero(...n){hero.removeAttribute('aria-busy');hero.replaceChildren(...n);hero.classList.add('fade-in')}
 
-function ready(){hero.removeAttribute('aria-busy');hero.classList.add('fade-in')}
 async function main(){
   let all=[],layout={};
-  try{[all,layout]=await Promise.all([latest(40),getLayout(),loadCats()]).then(r=>[r[0],r[1]])}
-  catch(e){console.warn(e);hero.innerHTML='';ready();hero.appendChild(el('p','empty','Člankov trenutno ni mogoče naložiti. Osveži stran čez nekaj trenutkov.'));return}
+  try{[all,layout]=await Promise.all([latest(40),getLayout(),loadCats()])}
+  catch(e){console.warn(e);setHero(el('p','empty','Člankov trenutno ni mogoče naložiti. Osveži stran čez nekaj trenutkov.'));return}
 
   if(!all.length){
-    hero.innerHTML='';ready();
-    hero.style.display='block';
-    const t=el('div','hero-text');
-    t.appendChild(el('h1','h-display hero-title','Kmalu prva novica'));
-    t.appendChild(el('p','hero-dek','Digitalnik se pripravlja. Novice bodo tukaj, takoj ko jih urednik objavi.'));
-    hero.appendChild(t);
+    const t=el('article','glavna pas brez kratek ink-meta');
+    t.appendChild(el('h1','naslov','Kmalu prva novica'));
+    const b=el('div','glavna-txt');b.appendChild(el('p','povzetek','Digitalnik se pripravlja. Novice bodo tukaj, takoj ko jih urednik objavi.'));
+    t.appendChild(b);setHero(t);
     return;
   }
 
   const used=new Set();
-  const take=a=>{used.add(a.id);return a};
-  const heroA=(await resolve(layout.hero?[layout.hero]:[],all))[0]||all[0];
-  take(heroA);
+  const take=list=>{list.forEach(a=>used.add(a.id));return list};
+  const free=()=>all.filter(a=>!used.has(a.id));
+  const [heroL,brk,featL,picks]=await Promise.all([
+    resolve(layout.hero?[layout.hero]:[],all),resolve(layout.breaking?[layout.breaking]:[],all),
+    resolve(layout.featured,all),resolve(layout.picks,all)
+  ]);
 
-  // udarno
-  if(layout.breaking){
-    const b=(await resolve([layout.breaking],all))[0];
-    if(b){
-      breaking.className='breaking';breaking.hidden=false;
-      breaking.innerHTML='<div class="wrap"><b>Udarno</b></div>';
-      const a=el('a',null,b.title||'');a.href=articleUrl(b);
-      breaking.firstChild.appendChild(a);
-    }
+  if(brk[0]){
+    breaking.className='breaking';breaking.hidden=false;
+    breaking.innerHTML='<div class="wrap"><b>Udarno</b></div>';
+    const a=el('a',null,brk[0].title||'');a.href=articleUrl(brk[0]);
+    breaking.firstChild.appendChild(a);
   }
 
-  // hero + Zdaj
-  hero.innerHTML='';ready();
-  const [txt,art]=heroBlock(heroA);
-  const nowList=all.filter(a=>a.id!==heroA.id).slice(0,5);
-  hero.append(txt,art,nowBlock(nowList));
+  const heroA=heroL[0]||all[0];
+  take([heroA]);
+  setHero(await heroNode(heroA));
 
-  // izpostavljeno
-  let feat=await resolve(layout.featured,all);
-  feat=feat.filter(a=>!used.has(a.id)).slice(0,4);
-  if(feat.length<4)feat=feat.concat(all.filter(a=>!used.has(a.id)&&!feat.includes(a)).slice(0,4-feat.length));
-  if(feat.length){
-    const s=el('section','sect');
-    const g=el('div','featured');
-    g.appendChild(cardLarge(take(feat[0])));
-    const side=el('div');
-    feat.slice(1).forEach(a=>side.appendChild(cardSide(take(a))));
-    g.appendChild(side);s.appendChild(g);rest.appendChild(s);
+  // zid: najprej urednikov izbor, nato najnovejše
+  const feat=featL.filter(a=>!used.has(a.id));
+  const first=take(feat.concat(free().filter(a=>!feat.some(f=>f.id===a.id))).slice(0,6));
+  if(first.length){
+    const s=el('section','sklop prvi');s.setAttribute('aria-label','Najnovejše');rest.appendChild(s);
+    await wall(s,first,{h:'h2'});
+  }
+
+  // kratke novice: samo če jih je dovolj, da tok teče
+  const more=free().slice(0,7);
+  if(more.length>=4){
+    const s=section('Še na hitro');rest.appendChild(s);
+    s.appendChild(await flow(more));
+    take(more);
   }
 
   // urednik priporoča
-  const picks=(await resolve(layout.picks,all)).slice(0,3);
   if(picks.length){
-    const s=el('section','sect');
-    const p=el('div','picks');
-    const l=el('div');l.appendChild(el('h2',null,'Urednik priporoča'));l.appendChild(el('p','sub','Trije članki, ki se jih splača prebrati do konca.'));
-    const list=el('div','picks-list');
-    picks.forEach(a=>{
-      const x=el('article','pick');
-      const c=el('a','cat',catName(a.category)||'Novice');c.href=a.category?'/kategorija/'+a.category:'/';
-      x.appendChild(c);
-      const h=el('h3','c-title');const k=el('a',null,a.title||'');k.href=articleUrl(a);h.appendChild(k);x.appendChild(h);
+    const s=el('section','izbor pas');
+    s.appendChild(el('h2','sklop-h','Urednik priporoča'));
+    const g=el('div','izbor-list');
+    const ms=await Promise.all(picks.map(measure));
+    picks.slice(0,3).forEach((a,i)=>{
+      const x=el('article','ink-'+ms[i].ink);
+      const h=el('h3','naslov');const k=el('a',null,a.title||'');k.href=articleUrl(a);h.appendChild(k);x.appendChild(h);
+      if(a.dek)x.appendChild(el('p','povzetek',a.dek));
       x.appendChild(el('span','when',relTime(a.publishedAt)));
-      list.appendChild(x);
+      g.appendChild(x);
     });
-    p.append(l,list);s.appendChild(p);rest.appendChild(s);
+    s.appendChild(g);rest.appendChild(s);
   }
 
-  // rubrike
-  CATS.forEach(c=>{
-    const items=all.filter(a=>a.category===c.slug).slice(0,3);
-    if(!items.length)return;
-    const s=section(c.name,'/kategorija/'+c.slug,'Vse v rubriki');
-    const g=el('div','grid3');items.forEach(a=>g.appendChild(cardMedium(a)));
-    s.appendChild(g);rest.appendChild(s);
-  });
+  // rubrike: kar še ni bilo na strani
+  for(const c of CATS){
+    const items=free().filter(a=>a.category===c.slug).slice(0,4);
+    if(items.length<2)continue;
+    take(items);
+    const s=section(c.name,'/kategorija/'+encodeURIComponent(c.slug));rest.appendChild(s);
+    await wall(s,items,{targets:[3.7]});
+  }
 }
 main();

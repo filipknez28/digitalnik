@@ -10,6 +10,14 @@ Slovenski tehnološki medij. Statična stran (HTML/CSS/JS brez build koraka) + F
 - `api/` strežniške funkcije na Vercelu: `meta.js` (meta oznake, kanonični URL in strukturirani podatki za `/clanek/*` in `/kategorija/*`, pravi 404), `sitemap.js` (`/sitemap.xml`), `rss.js` (`/rss.xml`), `_lib.js` (branje Firestore prek REST), `comment.js` (objava komentarjev s preverjanjem blokad računa in IP-ja), `_fb.js` (dostop do Firestore s servisnim računom)
 - `firestore.rules`, `firestore.indexes.json`, `vercel.json`, `robots.txt`, `site.webmanifest`, `og.png` (privzeta slika za predoglede), `404.html`
 
+## Prikaz novic
+Tri pravila, ki se jih drži celotna stran:
+1. **Slika je vedno cela.** Okvir dobi razmerje slike. V zidu (`wall()` v `js/cards.js`) se vrsta polni do ciljne vsote razmerij, plošče pa so široke v razmerju svojih slik, zato so slike v vrsti enako visoke in neobrezane. Drobnih slik ne povečamo čez 1,5-kratnik.
+2. **Novica ima barvo svoje slike.** `js/slika.js` poišče prevladujočo barvo in jo zaokroži na eno od sedmih (`INKS`; iste vrednosti so v `css/base.css` in `api/meta.js`). Ob nalaganju naslovne slike urejevalnik v članek zapiše `cover.w`, `cover.h` in `ink`; barvo lahko tam izbereš tudi ročno. Pri starih člankih se mere in barva izračunajo v brskalniku; če članek enkrat odpreš in shraniš, se zapišejo.
+3. **Pika iz logotipa** zaključi velike naslove (`withDot()`) in loči kratke novice. Naslovi z `?`, `!` ali `…` je ne dobijo.
+
+Pisavi: Bricolage Grotesque (naslovi, vmesnik) in Schibsted Grotesk (besedilo), obe OFL in gostovani lokalno.
+
 ## Enkratna nastavitev (Firebase konzola, projekt digitalnik-slovenia)
 1. **Authentication → Sign-in method**: vklopi *Email/Password* (Google je že vklopljen).
 2. **Authentication → Settings → Authorized domains**: dodaj `digitalnik.top` in `www.digitalnik.top` (brez tega prijava z Google na domeni ne deluje).
