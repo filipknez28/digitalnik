@@ -350,7 +350,7 @@ export function notice(site,now=Date.now()){
 export function newsletter(user){
   if(!/^[\w-]{1,40}$/.test(user||''))return'';
   return `<section class="sklop" id="novicnik"><div class="nl">
-<div><h2>Digitalnik v tvojem e-naslovu</h2><p>Ena novica, ki šteje. Tehnologija, ki jo razumeš.</p></div>
+<div><h2>Digitalnik v tvojem e-nabiralniku</h2><p>Ena novica, ki šteje. Tehnologija, ki jo razumeš.</p></div>
 <div><form action="https://buttondown.com/api/emails/embed-subscribe/${user}" method="post" target="popupwindow" data-popup="https://buttondown.com/${user}">
 <label class="sr" for="nlMail">E-poštni naslov</label><input id="nlMail" type="email" name="email" placeholder="tvoj@eposta.si" autocomplete="email" required>
 <button type="submit">Naroči me</button>
