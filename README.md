@@ -18,6 +18,9 @@ Tri pravila, ki se jih drži celotna stran:
 
 Pisavi: Bricolage Grotesque (naslovi, vmesnik) in Schibsted Grotesk (besedilo), obe OFL in gostovani lokalno.
 
+## Testni članki
+`/admin` → **Testni članki** objavi ali izbriše tri izmišljene članke (`js/admin/test.js`, slike v `/test`). Imajo `test:true`, zato so `noindex` in jih ni v `sitemap.xml` ter `rss.xml`. Fotografiji `kava.jpg` (Rachel Michetti) in `macka.jpg` (Stefan van der Walt) sta CC0, ostale slike so narejene za ta namen.
+
 ## Enkratna nastavitev (Firebase konzola, projekt digitalnik-slovenia)
 1. **Authentication → Sign-in method**: vklopi *Email/Password* (Google je že vklopljen).
 2. **Authentication → Settings → Authorized domains**: dodaj `digitalnik.top` in `www.digitalnik.top` (brez tega prijava z Google na domeni ne deluje).

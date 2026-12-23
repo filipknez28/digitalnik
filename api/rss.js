@@ -4,7 +4,7 @@ const x=s=>L.esc(s);
 
 module.exports=async(req,res)=>{
   let items=[];
-  try{items=await L.published(30)}catch(e){console.error('rss:',e)}
+  try{items=(await L.published(40)).filter(a=>!a.test).slice(0,30)}catch(e){console.error('rss:',e)}
   const date=s=>s?new Date(s).toUTCString():'';
   const body=`<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
