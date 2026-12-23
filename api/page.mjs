@@ -133,7 +133,7 @@ async function staticPage(c,slug){
     meta:{title:(a.seoTitle||a.title)+' | Digitalnik',desc:R.clip(a.dek||R.plain(raw),160)||a.title,path:R.articleUrl(a),image:R.hasCover(a)?ogImage(a.cover.url):''},cc:cache(60,600)};
 }
 function home(c){
-  const h=R.home({items:c.list,home:c.home},c);
+  const h=R.home({items:c.list,home:c.home,top:c.top},c);
   const desc='Digitalnik je slovenski tehnološki medij: novice in mnenja o umetni inteligenci, telefonih, igrah in internetu. Tehnologija, ki jo razumeš.';
   return {here:'/',top:h.breaking,main:`<div id="hero">${h.hero}</div>\n${h.rest}${R.newsletter(newsletterOf(c.site))}`,
     meta:{title:'Digitalnik | Tehnologija, ki jo razumeš.',desc,path:'/',ld:[
@@ -176,7 +176,7 @@ export default async function handler(req,res){
       return l?json(res,200,l,p.has('sveze')?'no-store':cache(15,60)):json(res,400,{error:'id'});
     }
     const d=await load(),now=Date.now(),live=d.items.filter(a=>R.isLive(a,now));
-    const c={now,cats:d.cats,site:d.site,home:d.home,list:live.filter(a=>a.kind!=='page'),pages:live.filter(a=>a.kind==='page').sort((a,b)=>(a.order||99)-(b.order||99)||a.title.localeCompare(b.title,'sl'))};
+    const c={now,cats:d.cats,site:d.site,home:d.home,top:d.top,list:live.filter(a=>a.kind!=='page'),pages:live.filter(a=>a.kind==='page').sort((a,b)=>(a.order||99)-(b.order||99)||a.title.localeCompare(b.title,'sl'))};
     const life=cache(d.ok?60:15,300);
     if(/^(lupina|isci|seznam)$/.test(t))return json(res,200,data(c,t,p),life);
     if(feeds[t])return send(res,200,t==='rss'||t==='podcast'?'application/rss+xml':'application/xml',feeds[t](c,c.list.filter(a=>!a.test),c.pages,now),cache(300,3600));

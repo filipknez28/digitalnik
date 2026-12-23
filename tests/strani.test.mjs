@@ -116,6 +116,24 @@ test('obiski baze skoraj ne berejo',async()=>{
   for(let i=0;i<50;i++)await odpri('domov');
   assert.ok(stanje.klici-k<=1,`50 obiskov: ${stanje.klici-k} klicev`);
 });
+test('ogledi: šteje samo, če je vklopljeno, in shrani samo število',async t=>{
+  const {default:ogled}=await import('../api/ogled.mjs'),{day,days}=await import('../api/_stats.mjs'),site=baza.get('layout/site'),dan=day(Date.now());
+  const poslji=(id,ua='Mozilla/5.0')=>klic(ogled,'/api/ogled',{method:'POST',headers:{'user-agent':ua},body:JSON.stringify({id})});
+  await poslji('c3');assert.equal(baza.has('statistika/'+dan),false); // izklopljeno
+  zapisi('layout/site',{...site,stats:true,top:true});await osvezi();
+  for(const x of [['c3'],['ni-ga'],['osnutek'],['o-nas'],['c4','Googlebot/2.1'],[null],['__proto__']])assert.equal((await poslji(...x)).status,200);
+  assert.deepEqual(baza.get('statistika/'+dan),{d:dan,n:{c3:1}});assert.deepEqual(baza.get('statistika/skupaj').n,{c3:1});
+  for(let i=0;i<11;i++)await poslji('c3');for(let i=0;i<10;i++){await poslji('c5');await poslji('c7')}
+  assert.equal(baza.get('statistika/'+dan).n.c3,1); // vmes se nabira v pomnilniku, da obisk ne porabi kvote
+  t.mock.timers.enable({apis:['Date'],now:Date.now()+31000});await poslji('c9');t.mock.timers.reset();
+  assert.deepEqual(baza.get('statistika/skupaj').n,{c3:12,c5:10,c7:10,c9:1});
+  assert.equal((await klic(ogled,'/api/ogled',{method:'POST',body:{idToken:'x'}})).status,401); // številke samo za urednike
+  await osvezi();const h=(await odpri('domov')).telo,brano=/<ol class="brano">(.*?)<\/ol>/s.exec(h)[1];
+  assert.deepEqual([...brano.matchAll(/href="\/clanek\/([^"]+)"/g)].map(m=>m[1]),['c3','c5','c7']);
+  assert.equal(days(30).length,30);assert.equal(days(30)[29],dan);assert.equal(new Set(days(400)).size,400);
+  assert.equal(day(new Date('2026-12-31T23:30:00Z')),'2027-01-01'); // slovenska polnoč
+  zapisi('layout/site',site);await osvezi();assert.doesNotMatch((await odpri('domov')).telo,/class="brano"/);
+});
 test('izpad baze: velja zadnje stanje, nato zasilno branje',async t=>{
   t.mock.method(console,'error',()=>{});t.mock.method(console,'warn',()=>{});
   stanje.nedosegljiva=true;

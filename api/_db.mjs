@@ -102,12 +102,13 @@ export async function count(sq){
   if(!r.ok)throw new Error('firestore count '+r.status);
   const j=await r.json();return Number(j[0].result.aggregateFields.n.integerValue);
 }
-/** Atomarno zapiše več dokumentov. writes: [{path,data,serverTime:[polja],create:true,merge:true,if:čas}] */
+const transforms=w=>[...(w.serverTime||[]).map(f=>({fieldPath:f,setToServerValue:'REQUEST_TIME'})),...(w.add?Object.entries(w.add[1]).map(([k,n])=>({fieldPath:`${w.add[0]}.\`${k}\``,increment:enc(n)})):[])];
+/** Atomarno zapiše več dokumentov. writes: [{path,data,serverTime:[polja],add:[polje,{ključ:število}],create:true,merge:true,if:čas}] */
 export async function commit(writes){
   const r=await call(':commit',{writes:writes.map(w=>({
     update:{name:`${DB}/${w.path}`,fields:encFields(w.data)},
     ...(w.merge?{updateMask:{fieldPaths:Object.keys(w.data)}}:{}),
-    ...(w.serverTime&&w.serverTime.length?{updateTransforms:w.serverTime.map(f=>({fieldPath:f,setToServerValue:'REQUEST_TIME'}))}:{}),
+    ...(w.serverTime||w.add?{updateTransforms:transforms(w)}:{}),
     ...(w.create?{currentDocument:{exists:false}}:w.if?{currentDocument:{updateTime:w.if}}:{})
   }))});
   if(!r.ok)throw new Error('firestore commit '+r.status);

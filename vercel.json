@@ -91,6 +91,9 @@
     },
     "api/refresh.mjs": {
       "maxDuration": 30
+    },
+    "api/ogled.mjs": {
+      "maxDuration": 15
     }
   },
   "headers": [

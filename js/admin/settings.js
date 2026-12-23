@@ -32,6 +32,12 @@ export async function renderSettings(page){
     Object.fromEntries(SOCIAL.map(([k,t])=>[k,{label:t,value:(s.social||{})[k],placeholder:'https://'}])),
     v=>({social:Object.fromEntries(SOCIAL.map(([k,t])=>[k,url(v[k],t)]).filter(x=>x[1]))}));
   section('Komentarji','Z izklopom zapreš komentiranje na celi strani. Že objavljeni komentarji ostanejo vidni.',{on:{label:'Bralci lahko komentirajo',type:'checkbox',value:s.comments!==false}},v=>({comments:v.on}));
+  section('Ogledi člankov','Ogled se šteje, ko je članek odprt osem sekund. Shrani se samo število, brez piškotkov in brez podatkov o bralcu. Ko štetje vklopiš, se v Politiki zasebnosti in na strani Piškotki samodejno pokaže odstavek o tem.',{
+    on:{label:'Štej oglede',type:'checkbox',value:s.stats===true},top:{label:'Na prvi strani pokaži »Najbolj brano« (ko imajo vsaj trije članki v tednu po deset ogledov)',type:'checkbox',value:s.top===true}
+  },v=>{
+    if(v.top&&!v.on)throw new Error('Za »Najbolj brano« vklopi tudi štetje ogledov.');
+    return {stats:v.on,top:v.top};
+  });
   section('Novičnik','Obrazec na naslovnici prijave pošilja storitvi Buttondown. Vpiši ime svojega računa tam; prazno polje obrazec skrije.',{user:{label:'Ime računa pri Buttondown',value:s.newsletter===undefined?'digitalnik':s.newsletter,max:40}},v=>{
     if(v.user&&!/^[\w-]+$/.test(v.user))throw new Error('Vpiši samo ime računa, brez povezave.');
     return {newsletter:v.user};

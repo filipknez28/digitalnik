@@ -10,6 +10,7 @@
 // Če baza ne odgovori, velja zadnje znano stanje. Brez servisnega računa beremo zadnjih 300 člankov javno.
 import zlib from 'node:zlib';
 import {getDoc,query,count,commit,configured,versionOf,q} from './_db.mjs';
+import {popular} from './_stats.mjs';
 import {isCld,isLive,toDate} from '../js/render.mjs';
 
 const SCHEMA=1,PART=700000,QUICK=5000,DEEP=6e5,DAY=864e5;
@@ -17,7 +18,7 @@ const FIELDS=['title','slug','dek','category','tags','author','status','cover','
 const OUT=[['status','in',['published','scheduled']]]; // načrtovane pokažemo, ko jim pride čas (isLive)
 
 // predogledi (preview) berejo isto bazo, zato vanjo piše samo produkcija
-const WRITES=process.env.VERCEL_ENV==='production'||!!process.env.FIRESTORE_EMULATOR_HOST;
+export const WRITES=process.env.VERCEL_ENV==='production'||!!process.env.FIRESTORE_EMULATOR_HOST;
 
 let mem=null,busy=null;
 const wait=ms=>new Promise(r=>setTimeout(r,ms).unref());
@@ -113,7 +114,9 @@ async function refresh(force){
   if(await sizes(d.items))dirty=true;
   sorted(d.items);
   if(dirty)await store(d).catch(e=>console.warn('kazalo:',e.message));
-  return mem={...d,...await L,at:now,deep:now,own:true,ok:true};
+  const l=await L;
+  l.top=l.site.stats&&l.site.top?await popular().catch(e=>{console.warn('najbolj brano:',e.message);return mem&&mem.top||[]}):[];
+  return mem={...d,...l,at:now,deep:now,own:true,ok:true};
 }
 /** Načrtovan članek, ki mu je prišel čas, dobi stanje »objavljeno«. Bralci ga vidijo že prej, to je samo red v bazi. */
 async function promote(d){

@@ -159,7 +159,7 @@ export function hit(a,ctx){
 
 /* ------- naslovnica -------
    Vsak članek se na strani pojavi enkrat (izjema sta »Udarno« in izbor urednika). */
-export function home({items,home:lay={}},ctx){
+export function home({items,home:lay={},top:read=[]},ctx){
   const byId=new Map(items.map(a=>[a.id,a])),now=ctx.now||Date.now();
   const valid=until=>!until||toDate(until).getTime()>now;
   const pick=ids=>(ids||[]).map(i=>byId.get(i)).filter(Boolean);
@@ -178,6 +178,9 @@ export function home({items,home:lay={}},ctx){
   if(more.length)rest+=`<section class="sklop"><h2 class="sklop-h">Še na hitro</h2>${flow(more)}</section>`;
   const picks=pick(lay.picks).slice(0,3);
   if(picks.length)rest+=`<section class="izbor pas"><h2 class="sklop-h">Urednik priporoča</h2><div class="izbor-list">${picks.map(a=>`<article><h3 class="naslov"><a href="${esc(articleUrl(a))}">${esc(a.title)}</a></h3>${dek(a)}${when(a,ctx)}</article>`).join('')}</div></section>`;
+  // najbolj brano (če je vklopljeno v nastavitvah in je ogledov dovolj)
+  const most=pick(read).filter(a=>!isAd(a)&&!a.test).slice(0,5);
+  if(most.length>2)rest+=`<section class="sklop"><h2 class="sklop-h">Najbolj brano</h2><ol class="brano">${most.map(a=>`<li><h3 class="naslov"><a href="${esc(articleUrl(a))}">${esc(a.title)}</a></h3>${when(a,ctx)}</li>`).join('')}</ol></section>`;
   // rubrike: kar še ni bilo na strani
   for(const c of ctx.cats||[]){
     const l=free().filter(a=>a.category===c.slug).slice(0,4);

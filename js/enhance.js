@@ -1,7 +1,7 @@
 // Dodatki na javnih straneh. HTML je že izdelan na strežniku, zato stran deluje tudi brez njih.
 import {el,relTime,store} from './util.js';
 import {ICON} from './render.mjs';
-import {openDialog} from './shell.js';
+import {openDialog,shell} from './shell.js';
 
 /* ------- slike: brez znanih mer in slike, ki se ne naložijo ------- */
 function fit(i){ // okvir dobi razmerje slike
@@ -120,6 +120,14 @@ if(com){
   };
   if(location.hash==='#komentarji'||!('IntersectionObserver' in window)||store.get('dg-who'))start();
   else new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){o.disconnect();start()}},{rootMargin:'800px'}).observe(com);
+}
+
+/* ------- ogled: ko je članek na zaslonu osem sekund, strežniku sporočimo samo, kateri je (če je štetje vklopljeno v nastavitvah) ------- */
+if(com&&shell.site.stats&&!(store.get('dg-who')||{}).u&&navigator.doNotTrack!=='1'&&!navigator.globalPrivacyControl&&navigator.sendBeacon){
+  let s=0;const t=setInterval(()=>{
+    if(document.hidden||++s<8)return;
+    clearInterval(t);navigator.sendBeacon('/api/ogled',JSON.stringify({id:com.dataset.clanek}));
+  },1000);
 }
 
 images(document);times();setInterval(times,60000);

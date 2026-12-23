@@ -2,6 +2,7 @@
 import {el,CATS,catName,fmtDateTime,articleUrl,sklon,store,fold} from '../util.js';
 import {db,collection,where,count,one,many,limit,query,listArticles,stateOf,STATE,publish,withdraw,trash,erase,duplicate,patch,serverTimestamp,serverInfo,ms,changed} from './api.js';
 import {btn,link,head,busy,toast,errText,articles} from './ui.js';
+import {views,viewsBox,viewsText} from './views.js';
 
 /* ------- pregled ------- */
 export async function renderOverview(page,{role}){
@@ -27,6 +28,7 @@ export async function renderOverview(page,{role}){
     const ul=el('ul','a-list');rows.slice(0,6).forEach(a=>{const li=el('li');li.append(link(a.title||'(brez naslova)','#/uredi/'+a.id,'a-title'),el('span','a-dim',fmtDateTime(stateOf(a)==='scheduled'?a.publishedAt:a.updatedAt)));ul.append(li)});
     b.append(ul);cont.append(b);
   };
+  const seen=el('div');cont.append(seen);viewsBox(role).then(b=>{if(b)seen.append(b)}).catch(e=>console.warn(e)); // ne zadržuje strani
   list('Načrtovane objave',plan.filter(a=>stateOf(a)==='scheduled'));list('Nedokončani osnutki',drafts);
 
   if(store.get('dg-draft-new'))note('V tem brskalniku je članek, ki še ni shranjen.','#/nov','Nadaljuj');
@@ -59,7 +61,8 @@ export async function renderArticles(page,{params,role}){
   bar.append(q,cat);if(tab==='strani')cat.hidden=true;
   const box=el('div'),more=el('p','a-more');page.append(bar,box,more);
 
-  let rows=[],next=null,found=null,turn=0,timer=0;
+  let rows=[],next=null,found=null,turn=0,timer=0,seen=null; // seen: število ogledov po člankih, če je štetje vklopljeno
+  if(tab==='objavljeno')views().then(v=>{if(v){seen=v.all;if(rows.length)draw()}}).catch(e=>console.warn(e));
   async function load(reset){
     const my=++turn;
     if(reset){rows=[];next=null;box.replaceChildren(el('p','a-dim','Nalagam …'))}
@@ -83,7 +86,7 @@ export async function renderArticles(page,{params,role}){
       box.replaceChildren(e);return;
     }
     const t=el('table'),b=el('tbody'),wrap=el('div','a-table');
-    t.innerHTML=`<thead><tr><th>Naslov</th><th>${tab==='strani'?'Stanje':'Rubrika'}</th><th>${tab==='kos'?'V košu od':tab==='osnutki'?'Spremenjeno':'Objava'}</th><th><span class="sr">Dejanja</span></th></tr></thead>`;
+    t.innerHTML=`<thead><tr><th>Naslov</th><th>${tab==='strani'?'Stanje':'Rubrika'}</th><th>${tab==='kos'?'V košu od':tab==='osnutki'?'Spremenjeno':'Objava'}</th>${seen?'<th>Ogledi</th>':''}<th><span class="sr">Dejanja</span></th></tr></thead>`;
     b.append(...l.map(line));t.append(b);wrap.append(t);box.replaceChildren(wrap);
   }
   function line(a){
@@ -91,6 +94,7 @@ export async function renderArticles(page,{params,role}){
     td(link(a.title||'(brez naslova)','#/uredi/'+a.id,'a-title'),...(a.label?[' ',el('span','a-badge',a.label)]:[]),...(a.test?[' ',el('span','a-badge','Skrit iskalnikom')]:[]));
     td(tab==='strani'?el('span','a-badge '+st,STATE[st]):catName(a.category)||'–');
     td(fmtDateTime(tab==='kos'?a.trashedAt:tab==='osnutki'?a.updatedAt:a.publishedAt)||'–').className='a-dim';
+    if(seen)td(viewsText(seen[a.id]||0)).className='a-dim';
     const act=el('div','a-row-actions');td(act);
     const gone=()=>{rows=rows.filter(x=>x.id!==a.id);if(found)found=found.filter(x=>x.id!==a.id);draw()};
     const add=(t,cls,fn)=>act.append(btn(t,'small '+cls,fn));

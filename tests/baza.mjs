@@ -42,8 +42,13 @@ function zapis(writes){
   for(const w of writes){
     if(w.delete){baza.delete(w.delete.slice(PRE.length));continue}
     const p=w.update.name.slice(PRE.length),d=dec({mapValue:{fields:w.update.fields}});
-    for(const t of w.updateTransforms||[])d[t.fieldPath]=new Date();
-    zapisi(p,w.updateMask?{...baza.get(p),...d}:d);
+    const o=w.updateMask?{...baza.get(p),...d}:d;
+    for(const t of w.updateTransforms||[]){
+      if(!t.increment){o[t.fieldPath]=new Date();continue}
+      const [,polje,kljuc]=/^(\w+)\.`([^`]+)`$/.exec(t.fieldPath),m={...o[polje]};
+      m[kljuc]=(m[kljuc]||0)+dec(t.increment);o[polje]=m;
+    }
+    zapisi(p,o);
   }
   return true;
 }

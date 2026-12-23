@@ -45,7 +45,7 @@ export const newsletterOf=site=>site.newsletter===undefined?'digitalnik':site.ne
 export const shellData=(d,pages)=>({
   cats:d.cats.map(({slug,name,showInHeader})=>({slug,name,showInHeader})),
   pages:pages.map(p=>({kind:'page',slug:p.slug,title:p.title})),
-  site:{social:d.site.social||{},notice:d.site.notice||null,comments:d.site.comments!==false,publisher:d.site.publisher||null,newsletter:!!newsletter(newsletterOf(d.site))}
+  site:{social:d.site.social||{},notice:d.site.notice||null,comments:d.site.comments!==false,stats:d.site.stats===true,publisher:d.site.publisher||null,newsletter:!!newsletter(newsletterOf(d.site))}
 });
 export function page({meta,main,here='',shell,top='',now}){
   return `<!DOCTYPE html>

@@ -152,7 +152,7 @@ function loginBtn(){
 let menuAbort=null;
 function renderAccount(A,user,role){
   const box=byId('account');if(!box)return;
-  store.set('dg-who',user?{i:[...initials(user.displayName||user.email)].join(' '),p:user.photoURL||''}:null);
+  store.set('dg-who',user?{i:[...initials(user.displayName||user.email)].join(' '),p:user.photoURL||'',...(role?{u:1}:{})}:null); // u: urednik, njegovih ogledov ne štejemo
   if(menuAbort)menuAbort.abort();
   const signal=(menuAbort=new AbortController()).signal;
   renderVerify(A,user,signal);
