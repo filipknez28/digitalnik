@@ -58,7 +58,7 @@ async function article(slug){
   (a.tags||[]).slice(0,6).forEach(t=>{extra+=`<meta property="article:tag" content="${L.esc(t)}">\n`});
   if(cover&&a.cover.caption)extra+=`<meta property="og:image:alt" content="${L.esc(a.cover.caption)}">\n`;
   extra+=L.ldJson(ld);
-  html=L.replaceSeo(html,L.seoBlock({title:(a.title||'Članek')+' | Digitalnik',desc,url,image:img,type:'article',extra}));
+  html=L.replaceSeo(html,L.seoBlock({title:(a.title||'Članek')+' | Digitalnik',desc,url,image:img,type:'article',extra,...(a.test?{robots:'noindex,follow'}:{})}));
   // glava članka že v HTML: naslov se pokaže takoj, iskalniki ga vidijo brez JS
   const catHref=a.category?'/kategorija/'+encodeURIComponent(a.category):'/';
   const ink=INKS.includes(a.ink)?a.ink:'meta';

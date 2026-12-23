@@ -8,13 +8,14 @@ import {renderComments} from './comments.js';
 import {renderLayout} from './layout.js';
 import {renderUsers} from './users.js';
 import {renderMigrate} from './migrate.js';
+import {renderTest} from './test.js';
 import {renderCategories} from './categories.js';
 import {loadCats} from '../data.js';
 
 const root=document.getElementById('adminRoot');
 const NAV=[
   ['#/','Pregled'],['#/clanki','Članki'],['#/komentarji','Komentarji'],['#/rubrike','Rubrike'],
-  ['#/postavitev','Prva stran'],['#/uporabniki','Uporabniki'],['#/uvoz','Uvoz starih novic']
+  ['#/postavitev','Prva stran'],['#/uporabniki','Uporabniki'],['#/uvoz','Uvoz starih novic'],['#/testni','Testni članki']
 ];
 let user=null,content=null,navEl=null;
 
@@ -56,6 +57,7 @@ async function route(){
       case'postavitev':await renderLayout(content);break;
       case'uporabniki':await renderUsers(content);break;
       case'uvoz':await renderMigrate(content);break;
+      case'testni':await renderTest(content);break;
       default:location.hash='#/';
     }
   }catch(e){console.warn(e);content.innerHTML='';content.appendChild(el('p','a-dim','Nekaj je šlo narobe: '+(e.message||e)))}

@@ -7,7 +7,7 @@ module.exports=async(req,res)=>{
   try{
     const [cats,arts]=await Promise.all([
       L.categories().catch(()=>[]),
-      L.published(5000,['slug','publishedAt','updatedAt'])
+      L.published(5000,['slug','publishedAt','updatedAt','test']).then(l=>l.filter(a=>!a.test))
     ]);
     if(arts[0])urls[0].lastmod=arts[0].publishedAt;
     cats.forEach(c=>urls.push({loc:L.ORIGIN+'/kategorija/'+encodeURIComponent(c.slug),freq:'daily',prio:'0.7'}));
