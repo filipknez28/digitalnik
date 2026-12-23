@@ -144,11 +144,11 @@ export async function verifyIdToken(idToken){
   if(!u||u.disabled)return null;
   return {uid:u.localId,email:u.email||'',emailVerified:!!u.emailVerified};
 }
-/** Vloga: 'admin' (lastnik strani), 'urednik' (users/{uid}.role) ali ''. */
+/** Vloga: 'admin' (lastnik strani), 'urednik' (users/{uid}.role, naslov v profilu mora biti pravi) ali ''. Enako v pravilih baze. */
 export function roleOf(user,profile){
   if(!user||!user.emailVerified)return '';
   if(sha256(user.email.toLowerCase())===CHIEF)return 'admin';
-  return profile&&profile.role==='urednik'?'urednik':'';
+  return profile&&profile.role==='urednik'&&profile.email===user.email?'urednik':'';
 }
 
 /* --- zgoščen IP: IP sam se nikoli ne shrani, samo HMAC (ključ ostane na strežniku) --- */

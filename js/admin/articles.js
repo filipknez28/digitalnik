@@ -43,14 +43,14 @@ export async function renderOverview(page,{role}){
 
 /* ------- seznam ------- */
 const TABS=[['objavljeno','Objavljeno'],['nacrtovano','Načrtovano'],['osnutki','Osnutki'],['strani','Stalne strani'],['kos','Koš']];
-export async function renderArticles(page,{params}){
+export async function renderArticles(page,{params,role}){
   const tab=TABS.some(t=>t[0]===params.get('z'))?params.get('z'):'objavljeno';
   page.append(head('Članki',tab==='strani'?link('Nova stran','#/nova-stran','btn solid'):link('Nov članek','#/nov','btn solid')));
   const tabs=el('nav','a-tabs');tabs.setAttribute('aria-label','Stanje člankov');
   TABS.forEach(([k,t])=>{const a=link(t,'#/clanki'+(k==='objavljeno'?'':'?z='+k));if(k===tab)a.setAttribute('aria-current','page');tabs.append(a)});
   page.append(tabs);
   if(tab==='strani')page.append(el('p','a-dim','Strani, ki niso novice, na primer O nas ali Oglaševanje. Povezave nanje so v nogi.'));
-  if(tab==='kos')page.append(el('p','a-dim','Članki v košu bralcem niso vidni. Tu ostanejo, dokler jih ne izbrišeš za vedno.'));
+  if(tab==='kos')page.append(el('p','a-dim','Članki v košu bralcem niso vidni. Tu ostanejo, dokler jih '+(role==='admin'?'ne izbrišeš za vedno.':'lastnik strani ne izbriše za vedno.')));
 
   const bar=el('div','a-filters'),q=el('input','in'),cat=el('select','in');
   q.type='search';q.placeholder='Išči';q.maxLength=100;q.setAttribute('aria-label','Išči članke');
@@ -95,7 +95,7 @@ export async function renderArticles(page,{params}){
     const add=(t,cls,fn)=>act.append(btn(t,'small '+cls,fn));
     if(tab==='kos'){
       add('Obnovi','',async()=>{await patch(a,{status:'draft'});gone();toast('Članek je spet med osnutki.')});
-      add('Izbriši za vedno','danger',async()=>{if(!confirm(`Za vedno izbrišem »${a.title||''}« z vsemi komentarji? Tega ni mogoče razveljaviti.`))return;await erase(a);gone();toast('Izbrisano.')});
+      if(role==='admin')add('Izbriši za vedno','danger',async()=>{if(!confirm(`Za vedno izbrišem »${a.title||''}« z vsemi komentarji? Tega ni mogoče razveljaviti.`))return;await erase(a);gone();toast('Izbrisano.')});
       return tr;
     }
     if(st==='published')act.append(link('Odpri',articleUrl(a),'btn small',true));

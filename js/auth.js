@@ -31,7 +31,7 @@ async function identify(u){
   if(u){
     if(u.emailVerified&&u.email&&await sha256(u.email.toLowerCase())===CHIEF)r='admin';
     try{p=await ensureProfile(u)}catch(e){console.warn('profil:',e)}
-    if(!r&&u.emailVerified&&p&&p.role==='urednik')r='urednik';
+    if(!r&&u.emailVerified&&p&&p.role==='urednik'&&p.email===u.email)r='urednik';
   }
   if(my!==turn)return; // medtem se je prijavil ali odjavil nekdo drug
   user=u||null;role=r;profile=p;ready();notify();
@@ -107,11 +107,16 @@ export async function changePassword(old,next){await reauth(old);await updatePas
 const mine=name=>getDocs(query(collection(db,name),where('uid','==',auth.currentUser.uid))).then(s=>s.docs);
 export const myComments=async()=>(await mine('comments')).map(d=>({...d.data(),id:d.id}));
 export const deleteComment=id=>deleteDoc(doc(db,'comments',id));
+/** Zapis o zadnjem komentarju (omejitev hitrosti) baza dovoli izbrisati šele nekaj sekund po objavi, zato počakamo. */
+async function erase(ref){
+  for(let i=0;;i++)try{return await deleteDoc(ref)}
+  catch(e){if(i>3||e.code!=='permission-denied'||!ref.id.startsWith('zadnji-'))throw e;await new Promise(r=>setTimeout(r,5000))}
+}
 /** Izbris računa: komentarji, zapisi o njih, profil, nato prijavni račun. */
 export async function deleteAccount(password){
   await reauth(password);
   const docs=[...await mine('comments'),...await mine('commentMeta')];
-  while(docs.length)await Promise.all(docs.splice(0,50).map(d=>deleteDoc(d.ref)));
+  while(docs.length)await Promise.all(docs.splice(0,50).map(d=>erase(d.ref)));
   await deleteDoc(doc(db,'users',auth.currentUser.uid));
   await deleteUser(auth.currentUser);
 }
