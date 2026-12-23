@@ -2,7 +2,6 @@
 import {el,catName,relTime} from '../util.js';
 import {db,doc,getDoc,setDoc,serverTimestamp} from '../firebase.js';
 import {publishedList} from './api.js';
-import {okInk,hashInk} from '../slika.js';
 
 export async function renderLayout(host){
   host.innerHTML='';
@@ -86,13 +85,13 @@ export async function renderLayout(host){
     const used=new Set();
     const heroA=byId.get(st.hero)||arts[0];
     if(st.breaking&&byId.get(st.breaking)){const b=el('div','m-break','Udarno: '+byId.get(st.breaking).title);mini.appendChild(b)}
-    if(heroA){used.add(heroA.id);const h=el('div','m-hero ink-'+(okInk(heroA.ink)||hashInk(heroA)));h.appendChild(el('small',null,catName(heroA.category)||'Novice'));h.appendChild(el('b',null,heroA.title));mini.appendChild(h)}
+    if(heroA){used.add(heroA.id);const h=el('div','m-hero');h.appendChild(el('small',null,catName(heroA.category)||'Novice'));h.appendChild(el('b',null,heroA.title));mini.appendChild(h)}
     // enako kot v js/home.js: šest plošč, nato kratke novice
     let feat=st.featured.map(i=>byId.get(i)).filter(a=>!used.has(a.id));
     feat=feat.concat(arts.filter(a=>!used.has(a.id)&&!feat.includes(a))).slice(0,6);
     feat.forEach(a=>used.add(a.id));
     const f=el('div','m-feat');
-    feat.forEach(a=>{const x=el('div','m-small ink-'+(okInk(a.ink)||hashInk(a)));x.textContent=a.title;f.appendChild(x)});
+    feat.forEach(a=>{const x=el('div','m-small');x.textContent=a.title;f.appendChild(x)});
     mini.appendChild(f);
     const more=arts.filter(a=>!used.has(a.id)).slice(0,7);
     if(more.length>=4){const now=el('div','m-now');now.appendChild(el('small',null,'Še na hitro'));more.slice(0,3).forEach(a=>now.appendChild(el('span',null,a.title)));mini.appendChild(now)}

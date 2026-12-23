@@ -15,9 +15,7 @@
   --text:'Schibsted Grotesk','Helvetica Neue',Arial,sans-serif;
   --ui:'Bricolage Grotesque','Helvetica Neue',Arial,sans-serif;
 
-  /* barve novic (iste kot INKS v js/slika.js); --on je besedilo na njih */
-  --meta:#82dfb2; --roza:#ff9db1; --koral:#ff9a76; --limona:#eedf62; --nebo:#8ad2f7; --sivka:#c7b1ff; --papir:#e3eadd;
-  --on:#07150f;
+  --on:#07150f;          /* besedilo na meta zeleni */
 
   --r-s:6px; --r-m:14px; --r-l:32px;
   --wrap:1280px;

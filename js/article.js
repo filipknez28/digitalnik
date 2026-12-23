@@ -30,7 +30,7 @@ async function main(){
 
   const m=await measure(a);
   root.innerHTML='';root.removeAttribute('aria-busy');if(!ssr)root.classList.add('fade-in');
-  root.appendChild(articleHead(a,m.ink,readMin(plain(a.body))));
+  root.appendChild(articleHead(a,readMin(plain(a.body))));
   const cover=articleCover(a,m);if(cover)root.appendChild(cover);
 
   const col=el('div','art-col');

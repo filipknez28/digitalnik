@@ -12,7 +12,7 @@ export const TEST=[
   id:'test-kavni-avtomat',
   title:'Pametni kavni avtomat je zaposlenim začel odrekati kavo',
   dek:'Kofko 3000 naj bi skrajšal vrsto pred kuhinjo. Po treh tednih je začel ocenjevati, kdo si espresso sploh zasluži.',
-  tags:['test','umetna inteligenca','pisarna'],ink:'koral',ageMin:20,
+  tags:['test','umetna inteligenca','pisarna'],ageMin:20,
   cover:{file:'kava.jpg',w:600,h:400,caption:'Zadnja kava, ki jo je avtomat skuhal brez vprašanj.',credit:'Rachel Michetti, CC0'},
   body:NOTE+`
 <p>V podjetju Oblak in sinovi so avgusta zamenjali kavni avtomat. Stari je znal tri stvari: skuhati kavo, vzeti kovanec in se pokvariti v ponedeljek zjutraj. Novi, Kofko 3000, zna veliko več. Prepozna obraz, si zapomni, kakšno kavo piješ, in s pomočjo umetne inteligence predvidi, kdaj boš prišel ponjo.</p>
@@ -50,7 +50,7 @@ ${fig('avtomat-zaslon.jpg','Zaslon, ki ga je Maja poslala v skupinski klepet.','
   id:'test-aplikacija-zakaj',
   title:'Aplikacija te ob vsakem odklepanju telefona vpraša, zakaj',
   dek:'Teden dni smo uporabljali Zakaj, aplikacijo z enim samim vprašanjem. Najpogostejši odgovor je bil neprijetno kratek.',
-  tags:['test','telefoni','navade'],ink:'sivka',ageMin:95,
+  tags:['test','telefoni','navade'],ageMin:95,
   cover:{file:'app-vecer.jpg',w:780,h:1560,caption:'Aplikacija Zakaj malo pred enajsto zvečer.',credit:'Digitalnik, izmišljen prikaz'},
   body:NOTE+`
 <p>Večina aplikacij za manj časa pred zaslonom deluje kot strog učitelj. Štejejo minute, rišejo rdeče stolpce in ti ob devetih zvečer zaklenejo družbena omrežja. Zakaj dela nekaj drugega. Ko odkleneš telefon, te vpraša: »Zakaj si me odprl?«</p>
@@ -85,7 +85,7 @@ ${fig('app-odgovori.jpg','Skoraj polovica odgovorov v izmišljeni anketi je bila
   id:'test-macka-pametni-dom',
   title:'Mačka je prevzela pametni dom in elektrike gre manj',
   dek:'Lastnik je senzorje namestil zase. Čez mesec dni je ugotovil, da luči, ogrevanje in sesalnik v resnici ubogajo mačko.',
-  tags:['test','pametni dom','mačke'],ink:'meta',ageMin:210,
+  tags:['test','pametni dom','mačke'],ageMin:210,
   cover:{file:'macka.jpg',w:451,h:300,caption:'Nova skrbnica pametnega doma.',credit:'Stefan van der Walt, CC0'},
   body:NOTE+`
 <p>Ko je Rok lani opremil stanovanje s senzorji gibanja, je imel jasen načrt. Luči se prižgejo, ko vstopi v sobo, in ugasnejo, ko odide. Ogrevanje sledi temu, kje je. Sesalnik se odpravi na pot, ko doma ni nikogar.</p>
@@ -119,7 +119,7 @@ const ref=t=>doc(db,'articles',t.id);
 function record(t){
   const {file,...c}=t.cover;
   return {title:t.title,slug:t.id,dek:t.dek,body:t.body.replace(/>\n</g,'><').trim(),category:'',tags:t.tags,author:'Testno uredništvo',status:'published',test:true,
-    ink:t.ink,inkManual:true,cover:{url:ORIGIN+'/test/'+file,...c},audio:null,
+    cover:{url:ORIGIN+'/test/'+file,...c},audio:null,
     publishedAt:Timestamp.fromDate(new Date(Date.now()-t.ageMin*6e4)),createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
 }
 
