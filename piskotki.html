@@ -31,16 +31,16 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0b1f17">
 <meta name="color-scheme" content="dark">
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="modulepreload" href="/js/shell.js">
 <link rel="modulepreload" href="/js/util.js">
+<link rel="modulepreload" href="/js/render.mjs">
 <link rel="preload" href="/fonts/bricolage-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/portal.css">
 </head>
 <body>
+<a class="skok" href="#main">Preskoči na vsebino</a>
 <header class="site-head">
   <div class="wrap">
     <a class="logo" href="/" aria-label="Digitalnik, domov"><img class="logo-img" src="/logo.png" width="905" height="216" alt="Digitalnik"></a>
@@ -52,7 +52,7 @@
     </div>
   </div>
 </header>
-<main class="wrap" id="main"><article class="legal">
+<main class="wrap" id="main" tabindex="-1"><article class="legal">
 
 <h1 class="h-display">Piškotki in lokalna shramba</h1>
 <p class="meta">Velja od <span data-datum></span></p>
@@ -63,7 +63,7 @@
 <thead><tr><th>Ime</th><th>Kje</th><th>Čemu</th><th>Kako dolgo</th></tr></thead>
 <tbody>
 <tr><td>firebaseLocalStorage (Firebase)</td><td>IndexedDB</td><td>Ohrani tvojo prijavo, ko si prijavljen.</td><td>Do odjave</td></tr>
-<tr><td>dg-cats</td><td>localStorage</td><td>Predpomni javni seznam rubrik za hitrejši prikaz menija.</td><td>Dokler ga ne izbrišeš v brskalniku</td></tr>
+<tr><td>dg-cats</td><td>localStorage</td><td>Predpomni javni seznam rubrik, stalnih strani in nastavitev strani za hitrejši prikaz menija in noge.</td><td>Dokler ga ne izbrišeš v brskalniku</td></tr>
 <tr><td>dg-who</td><td>localStorage</td><td>Ko si prijavljen: tvoje začetnice in povezava do profilne slike, da se ikona računa pokaže takoj. Ob odjavi se izbriše.</td><td>Do odjave</td></tr>
 <tr><td>dg-draft-… (samo urednik)</td><td>localStorage</td><td>Samodejno shrani neshranjen osnutek članka.</td><td>Do shranitve ali zavrnitve</td></tr>
 </tbody></table></div>
@@ -72,7 +72,7 @@
 <li><b>Prijava z Google</b>: v oknu za prijavo Google lahko nastavi svoje piškotke po lastni politiki.</li>
 <li><b>Vdelani videi (YouTube, način youtube-nocookie)</b>: samo na straneh z videom; piškotki se nastavijo ob predvajanju.</li>
 <li><b>Slike in podcasti (Cloudinary)</b>: strežnik Cloudinary pri nalaganju vidi tvoj IP-naslov.</li>
-<li><b>Firebase (Google)</b>: knjižnica se naloži z gstatic.com, članki in komentarji pa se berejo iz Googlove baze, zato Google pri vsakem obisku prejme tvoj IP-naslov. Piškotkov pri tem ne nastavi. <b>Pisave</b> gostimo sami in jih ne nalagamo z Googla.</li>
+<li><b>Firebase (Google)</b>: programska knjižnica z gstatic.com in povezava z Googlovo bazo se vzpostavita šele, ko odpreš prijavo ali si prijavljen; takrat Google prejme tvoj IP-naslov. Piškotkov pri tem ne nastavi. Pri branju brez računa te povezave ni. <b>Pisave</b> gostimo sami in jih ne nalagamo z Googla.</li>
 </ul>
 <h2>Kako jih izbrišeš</h2>
 <p>Zapise lahko kadar koli pobrišeš v nastavitvah brskalnika (Piškotki in podatki strani) ali z odjavo. Več o obdelavi podatkov: <a href="/zasebnost">Politika zasebnosti</a>.</p>
