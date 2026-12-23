@@ -1,8 +1,9 @@
 // Stran članka
-import {el,catName,fmtDate,toDate,pathSlug,setMeta,articleUrl,noindex} from './util.js';
+import {el,pathSlug,setMeta,articleUrl,noindex} from './util.js';
 import {bySlug,latest,loadCats} from './data.js';
 import {proseNode} from './sanitize.js';
-import {coverImg,cardMedium,empty} from './cards.js';
+import {wall,articleHead,articleCover,empty} from './cards.js';
+import {measure} from './slika.js';
 import {mountComments} from './comments.js';
 
 const root=document.getElementById('article');
@@ -18,8 +19,8 @@ async function main(){
   try{a=await bySlug(slug)}catch(e){console.warn(e);root.innerHTML='';root.appendChild(empty('Članka trenutno ni mogoče naložiti. Osveži stran čez nekaj trenutkov.'));return}
   // glavo članka strežnik že vpiše v HTML; takrat ne animiramo, da naslov ne utripne
   const ssr=!!root.querySelector('.art-head:not([aria-hidden])');
-  root.innerHTML='';root.removeAttribute('aria-busy');if(!ssr)root.classList.add('fade-in');
   if(!a){
+    root.innerHTML='';root.removeAttribute('aria-busy');
     document.title='Članek ni najden | Digitalnik';noindex();
     const b=el('a','btn','Nazaj na naslovnico');b.href='/';
     root.appendChild(empty('Tega članka ni več ali povezava ni pravilna.',b));return;
@@ -27,32 +28,10 @@ async function main(){
   const desc=a.dek||plain(a.body).slice(0,160);
   setMeta(a.title,desc,a.cover&&a.cover.url,articleUrl(a));
 
-  const head=el('header','art-head');
-  const c=el('a','cat',catName(a.category)||'Novice');c.href=a.category?'/kategorija/'+a.category:'/';
-  head.appendChild(c);
-  head.appendChild(el('h1','h-display',a.title||''));
-  if(a.dek)head.appendChild(el('p','dek',a.dek));
-  const by=el('div','byline');
-  by.appendChild(el('b',null,a.author||'Uredništvo'));
-  if(a.publishedAt){const t=el('time',null,fmtDate(a.publishedAt));const d=toDate(a.publishedAt);if(d)t.dateTime=d.toISOString();by.appendChild(t)}
-  by.appendChild(el('span',null,readMin(plain(a.body))+' min branja'));
-  head.appendChild(by);
-  root.appendChild(head);
-
-  if(a.cover&&a.cover.url){
-    const f=el('figure','art-cover');
-    const ci=coverImg(a,{w:1600});ci.loading='eager';ci.fetchPriority='high';f.appendChild(ci);
-    const parts=[];
-    if(a.cover.caption)parts.push(document.createTextNode(a.cover.caption));
-    if(a.cover.credit){
-      const s=el('span');s.appendChild(document.createTextNode('Vir: '));
-      if(/^https?:\/\//i.test(a.cover.credit)){const l=el('a',null,a.cover.credit.replace(/^https?:\/\//,'').replace(/\/$/,''));l.href=a.cover.credit;l.target='_blank';l.rel='noopener noreferrer';s.appendChild(l)}
-      else s.appendChild(document.createTextNode(a.cover.credit));
-      parts.push(s);
-    }
-    if(parts.length){const cap=el('figcaption');parts.forEach((p,i)=>{if(i)cap.appendChild(document.createTextNode(' '));cap.appendChild(p)});f.appendChild(cap)}
-    root.appendChild(f);
-  }
+  const m=await measure(a);
+  root.innerHTML='';root.removeAttribute('aria-busy');if(!ssr)root.classList.add('fade-in');
+  root.appendChild(articleHead(a,m.ink,readMin(plain(a.body))));
+  const cover=articleCover(a,m);if(cover)root.appendChild(cover);
 
   const col=el('div','art-col');
   const body=el('div','art-body');body.appendChild(proseNode(a.body));col.appendChild(body);
@@ -80,9 +59,9 @@ async function main(){
   try{
     const rel=(await latest(8,a.category)).filter(x=>x.id!==a.id).slice(0,3);
     if(rel.length){
-      const s=el('section','sect art-more');
-      const h=el('div','sect-head');h.appendChild(el('h2',null,'Več iz rubrike'));s.appendChild(h);
-      const g=el('div','grid3');rel.forEach(x=>g.appendChild(cardMedium(x)));s.appendChild(g);root.appendChild(s);
+      const s=el('section','sklop');
+      s.appendChild(el('h2','sklop-h','Več iz rubrike'));root.appendChild(s);
+      await wall(s,rel,{targets:[3.7]});
     }
   }catch(e){}
 }

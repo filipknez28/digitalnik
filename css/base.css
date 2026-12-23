@@ -12,8 +12,12 @@
   --ok:#82dfb2;
 
   --display:'Bricolage Grotesque','Helvetica Neue',Arial,sans-serif;
-  --text:'Newsreader',Georgia,'Times New Roman',serif;
+  --text:'Schibsted Grotesk','Helvetica Neue',Arial,sans-serif;
   --ui:'Bricolage Grotesque','Helvetica Neue',Arial,sans-serif;
+
+  /* barve novic (iste kot INKS v js/slika.js); --on je besedilo na njih */
+  --meta:#82dfb2; --roza:#ff9db1; --koral:#ff9a76; --limona:#eedf62; --nebo:#8ad2f7; --sivka:#c7b1ff; --papir:#e3eadd;
+  --on:#07150f;
 
   --r-s:6px; --r-m:14px; --r-l:32px;
   --wrap:1280px;
@@ -51,7 +55,6 @@ button{font:inherit;color:inherit}
 
 /* tipografija */
 .h-display{font-family:var(--display);font-weight:800;font-stretch:78%;letter-spacing:-.025em;line-height:.95}
-.serif{font-family:var(--text)}
 .dim{color:var(--dim)}
 .cat{font-weight:700;font-size:14px;color:var(--mint);letter-spacing:.01em}
 .cat:hover{text-decoration:underline;text-underline-offset:3px}
@@ -184,7 +187,7 @@ textarea.in{resize:vertical;min-height:110px;line-height:1.5}
 .qs-hit:hover .qs-title{color:var(--mint)}
 .qs-all{display:inline-block;margin:10px 16px 0;font-weight:700;color:var(--mint)}
 .qs-all:hover,.qs-all:focus-visible{text-decoration:underline;text-underline-offset:4px;outline:none}
-.qs-note{padding:14px 16px 4px;color:var(--dim);font-family:var(--text);font-size:18px}
+.qs-note{padding:14px 16px 4px;color:var(--dim);font-family:var(--text);font-size:17px}
 @media(max-width:600px){.qs-form input{font-size:16px}.qs-panel{padding:12px 0 16px}.qs-title{font-size:17.5px}.qs-hit{padding:11px 10px}.qs-all{margin-left:10px}.qs-note{padding-left:10px;padding-right:10px}}
 
 /* nalaganje: nadomestni bloki, da stran ne poskakuje */

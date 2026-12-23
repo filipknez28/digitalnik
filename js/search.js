@@ -1,6 +1,6 @@
 // Stran /iskanje: zadetki se pokažejo že med tipkanjem, brez ponovnega nalaganja strani.
 import {el,param} from './util.js';
-import {cardSide,empty} from './cards.js';
+import {hit,empty} from './cards.js';
 import {getPool,find} from './searchcore.js';
 
 const form=document.getElementById('sForm'),q=document.getElementById('q'),out=document.getElementById('results');
@@ -24,11 +24,13 @@ async function run(raw){
   }catch(e){console.warn(e);if(my===seq){out.innerHTML='';out.appendChild(empty('Iskanje trenutno ni na voljo. Poskusi čez nekaj trenutkov.'))}return}
   if(my!==seq)return;
   const hits=find(pool,v);
+  if(!hits.length){out.innerHTML='';out.appendChild(empty('Za »'+v+'« ni zadetkov. Poskusi krajšo ali drugačno besedo.'));return}
+  const nodes=await Promise.all(hits.slice(0,40).map(hit));
+  if(my!==seq)return;
   out.innerHTML='';
-  if(!hits.length){out.appendChild(empty('Za »'+v+'« ni zadetkov. Poskusi krajšo ali drugačno besedo.'));return}
-  const wrap=el('div');wrap.style.maxWidth='760px';
+  const wrap=el('div','zadetki');
   wrap.appendChild(el('p','search-count',hits.length===1?'1 zadetek':hits.length+(hits.length===2?' zadetka':hits.length<5?' zadetki':' zadetkov')));
-  hits.forEach(a=>wrap.appendChild(cardSide(a)));
+  wrap.append(...nodes);
   out.appendChild(wrap);
 }
 form.addEventListener('submit',e=>{
