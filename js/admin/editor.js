@@ -3,7 +3,7 @@ import {el,esc,escA,CATS,slugify,toDate} from '../util.js';
 import {sanitizeHTML,proseNode} from '../sanitize.js';
 import {getArticle,saveArticle,uniqueSlug,removeArticle,Timestamp,serverTimestamp} from './api.js';
 import {cldUpload} from './upload.js';
-import {INKS,okInk,hashInk,measureUrl} from '../slika.js';
+import {measureUrl} from '../slika.js';
 import {articleHead,articleCover} from '../cards.js';
 
 function ytId(u){const m=(u||'').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test((u||'').trim())?u.trim():null)}
@@ -88,14 +88,6 @@ export async function renderEditor(host,id,user){
       <button type="button" class="btn small danger" id="eCoverDel" hidden style="margin-top:12px">Odstrani sliko</button>
     </div>
     <div class="a-box">
-      <h3>Barva novice</h3>
-      <div class="a-hint" id="eInkHint"></div>
-      <div class="inks" id="eInks" role="radiogroup" aria-label="Barva novice">
-        <button type="button" role="radio" data-ink="" class="auto">Samodejno</button>
-        ${Object.keys(INKS).map(k=>`<button type="button" role="radio" data-ink="${k}" class="ink-${k}" aria-label="${INKS[k].name}" title="${INKS[k].name}"></button>`).join('')}
-      </div>
-    </div>
-    <div class="a-box">
       <h3>Podcast</h3>
       <div id="eAudPrev"></div>
       <input type="file" id="eAud" accept="audio/*">
@@ -109,21 +101,13 @@ export async function renderEditor(host,id,user){
 
   /* stanje */
   let cover=null,audio=null; // cover: URL-niz
-  let size=null,autoInk=null,ink=''; // mere slike, barva iz slike, ročno izbrana barva ('' = samodejno)
-  const inkNow=()=>okInk(ink)||autoInk||hashInk({slug:$('eSlug').value||$('eTitle').value});
-  function paintInk(){
-    const now=inkNow();
-    $('eInks').querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.ink===ink));
-    $('eInkHint').textContent=ink?'Izbral si '+INKS[ink].name.toLowerCase()+'.':(autoInk?'Iz slike: ':'Brez slike: ')+INKS[now].name.toLowerCase()+'.';
-  }
-  /** Izmeri naslovno sliko: razmerje in prevladujočo barvo. */
+  let size=null; // mere naslovne slike, da se okvir na strani prilagodi že pred nalaganjem
   async function readCover(){
-    const url=cover;size=null;autoInk=null;paintInk();
+    const url=cover;size=null;
     if(!url)return;
     const m=await measureUrl(url,{max:2400,ms:15000});
     if(url!==cover||!m)return; // slika se je medtem zamenjala
     if(m.w&&m.h)size={w:m.w,h:m.h};
-    autoInk=m.ink;paintInk();
   }
   let reading=Promise.resolve();
   const measureCover=()=>{reading=readCover().catch(e=>console.warn('slika:',e))};
@@ -141,13 +125,13 @@ export async function renderEditor(host,id,user){
     $('eTags').value=s.tags||'';
     $('eCapt').value=s.caption||'';
     $('eCred').value=s.credit||'';
-    cover=s.cover||null;audio=s.audio||null;ink=okInk(s.ink)||'';
+    cover=s.cover||null;audio=s.audio||null;
     paintMedia();measureCover();
   }
   function snapshot(){
     return {title:$('eTitle').value,dek:$('eDek').value,body:$('eBody').innerHTML,status:$('eStatus').value,date:$('eDate').value,
       author:$('eAuthor').value,category:$('eCat').value,slug:$('eSlug').value,tags:$('eTags').value,
-      caption:$('eCapt').value,credit:$('eCred').value,cover,audio,ink};
+      caption:$('eCapt').value,credit:$('eCred').value,cover,audio};
   }
   function paintMedia(){
     const cp=$('eCoverPrev');cp.innerHTML='';
@@ -160,8 +144,7 @@ export async function renderEditor(host,id,user){
   fill({
     title:a&&a.title,dek:a&&a.dek,body:a&&a.body,status:a&&a.status,date:a&&a.publishedAt?localInput(toDate(a.publishedAt)):'',
     author:a&&a.author,category:a&&a.category,slug:a&&a.slug,tags:a&&(a.tags||[]).join(', '),
-    caption:a&&a.cover&&a.cover.caption,credit:a&&a.cover&&a.cover.credit,cover:a&&a.cover&&a.cover.url?a.cover.url:null,audio:a&&a.audio,
-    ink:a&&a.inkManual?a.ink:''
+    caption:a&&a.cover&&a.cover.caption,credit:a&&a.cover&&a.cover.credit,cover:a&&a.cover&&a.cover.url?a.cover.url:null,audio:a&&a.audio
   });
 
   /* lokalni osnutek (samodejno shranjevanje v brskalnik) */
@@ -246,7 +229,6 @@ export async function renderEditor(host,id,user){
     try{cover=await cldUpload(f,'slika');paintMedia();measureCover();msg('')}catch(e){msg('Nalaganje ni uspelo: '+e.message,'err')}
   });
   $('eCoverDel').addEventListener('click',()=>{cover=null;paintMedia();measureCover()});
-  $('eInks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ink=b.dataset.ink;paintInk()});
   $('eAud').addEventListener('change',async function(){
     const f=this.files[0];this.value='';if(!f)return;
     msg('Nalagam zvok …');
@@ -262,7 +244,7 @@ export async function renderEditor(host,id,user){
     const words=(body.textContent.match(/\S+/g)||[]).length;
     const art={title:$('eTitle').value||'Naslov članka',dek:$('eDek').value,category:$('eCat').value,author:$('eAuthor').value,
       publishedAt:$('eDate').value?new Date($('eDate').value):new Date(),cover:{caption:$('eCapt').value,credit:$('eCred').value}};
-    box.appendChild(articleHead(art,inkNow(),Math.max(1,Math.round(words/200))));
+    box.appendChild(articleHead(art,Math.max(1,Math.round(words/200))));
     const cv=cover&&articleCover(art,{url:cover,w:size?size.w:0,h:size?size.h:0,r:size?size.w/size.h:1.5});
     if(cv)box.appendChild(cv);
     const col=el('div','art-col');const b=el('div','art-body');b.appendChild(proseNode(body.innerHTML));col.appendChild(b);box.appendChild(col);
@@ -286,7 +268,6 @@ export async function renderEditor(host,id,user){
         tags:$('eTags').value.split(',').map(t=>t.trim()).filter(Boolean).slice(0,10),
         author:$('eAuthor').value.trim()||'Uredništvo',status,
         cover:cover?{url:cover,caption:$('eCapt').value.trim(),credit:$('eCred').value.trim(),...(size||{})}:null,
-        ink:okInk(ink)||autoInk||(cover?null:hashInk({slug})),inkManual:!!ink,
         audio:audio||null
       };
       const d=$('eDate').value;

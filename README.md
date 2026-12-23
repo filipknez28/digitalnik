@@ -13,7 +13,7 @@ Slovenski tehnološki medij. Statična stran (HTML/CSS/JS brez build koraka) + F
 ## Prikaz novic
 Tri pravila, ki se jih drži celotna stran:
 1. **Slika je vedno cela.** Okvir dobi razmerje slike. V zidu (`wall()` v `js/cards.js`) se vrsta polni do ciljne vsote razmerij, plošče pa so široke v razmerju svojih slik, zato so slike v vrsti enako visoke in neobrezane. Drobnih slik ne povečamo čez 1,5-kratnik.
-2. **Novica ima barvo svoje slike.** `js/slika.js` poišče prevladujočo barvo in jo zaokroži na eno od sedmih (`INKS`; iste vrednosti so v `css/base.css` in `api/meta.js`). Ob nalaganju naslovne slike urejevalnik v članek zapiše `cover.w`, `cover.h` in `ink`; barvo lahko tam izbereš tudi ročno. Pri starih člankih se mere in barva izračunajo v brskalniku; če članek enkrat odpreš in shraniš, se zapišejo.
+2. **Ena barva.** Vse plošče novic in glave člankov so v meta zeleni iz logotipa (`--mint` v `css/base.css`). Ob nalaganju naslovne slike urejevalnik v članek zapiše njene mere (`cover.w`, `cover.h`); pri starih člankih se izmerijo v brskalniku.
 3. **Pika iz logotipa** zaključi velike naslove (`withDot()`) in loči kratke novice. Naslovi z `?`, `!` ali `…` je ne dobijo.
 
 Pisavi: Bricolage Grotesque (naslovi, vmesnik) in Schibsted Grotesk (besedilo), obe OFL in gostovani lokalno.

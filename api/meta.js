@@ -7,7 +7,6 @@ const TZ='Europe/Ljubljana';
 const fmtDate=iso=>{try{return new Date(iso).toLocaleDateString('sl-SI',{day:'numeric',month:'long',year:'numeric',timeZone:TZ})}catch(e){return ''}};
 const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
 const readMin=t=>Math.max(1,Math.round(((t||'').match(/\S+/g)||[]).length/200));
-const INKS=['meta','roza','koral','limona','nebo','sivka','papir']; // iste kot v js/slika.js
 /** Naslov s piko iz logotipa; enako kot withDot() v js/cards.js. */
 function titleHTML(title){
   const t=String(title||'').trim();
@@ -61,16 +60,15 @@ async function article(slug){
   html=L.replaceSeo(html,L.seoBlock({title:(a.title||'Članek')+' | Digitalnik',desc,url,image:img,type:'article',extra,...(a.test?{robots:'noindex,follow'}:{})}));
   // glava članka že v HTML: naslov se pokaže takoj, iskalniki ga vidijo brez JS
   const catHref=a.category?'/kategorija/'+encodeURIComponent(a.category):'/';
-  const ink=INKS.includes(a.ink)?a.ink:'meta';
   const n=(a.title||'').length,size=n<=42?'kratek':n<=78?'srednji':'dolg';
-  const head=`<header class="art-head pas ink-${ink} ${size}"><a class="cat" href="${L.esc(catHref)}">${L.esc(catName)}</a><h1 class="naslov">${titleHTML(a.title)}</h1>${a.dek?`<p class="dek">${L.esc(a.dek)}</p>`:''}<div class="byline"><b>${L.esc(a.author||'Uredništvo')}</b>${a.publishedAt?`<time datetime="${L.esc(a.publishedAt)}">${L.esc(fmtDate(a.publishedAt))}</time>`:''}<span>${readMin(L.plain(a.body))} min branja</span></div></header>`;
+  const head=`<header class="art-head pas ${size}"><a class="cat" href="${L.esc(catHref)}">${L.esc(catName)}</a><h1 class="naslov">${titleHTML(a.title)}</h1>${a.dek?`<p class="dek">${L.esc(a.dek)}</p>`:''}<div class="byline"><b>${L.esc(a.author||'Uredništvo')}</b>${a.publishedAt?`<time datetime="${L.esc(a.publishedAt)}">${L.esc(fmtDate(a.publishedAt))}</time>`:''}<span>${readMin(L.plain(a.body))} min branja</span></div></header>`;
   // slika z znanimi merami je že v HTML, zato se začne nalagati takoj in stran ne poskoči
   const {w,h}=a.cover||{};
   let pic='';
   if(cover&&w>0&&h>0){
     const r=(w/h).toFixed(4),cld=/res\.cloudinary\.com\/.+\/upload\//.test(cover);
     const src=cld?cover.replace('/upload/','/upload/c_limit,f_auto,q_auto,w_1600/'):cover;
-    pic=`<figure class="art-cover" style="--r:${r};--w:${Math.round(w<800?w*1.5:w*2)}px"><span class="slika" style="--r:${r}"><img src="${L.esc(src)}" alt="${L.esc(a.cover.caption||'')}"${cld?' crossorigin="anonymous"':''} fetchpriority="high"></span></figure>`;
+    pic=`<figure class="art-cover" style="--r:${r};--w:${Math.round(w<800?w*1.5:w*2)}px"><span class="slika" style="--r:${r}"><img src="${L.esc(src)}" alt="${L.esc(a.cover.caption||'')}" fetchpriority="high"></span></figure>`;
   }
   html=html.replace(/<!--art-head-->[\s\S]*?<!--\/art-head-->/,()=>head+pic);
   return [200,html,300];

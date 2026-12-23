@@ -1,6 +1,6 @@
 // Gradniki za prikaz novic: plošča, zid iz vrst, glavna novica, glava članka
 import {el,catName,relTime,articleUrl,fmtDate,toDate} from './util.js';
-import {measure,thumb,isCld} from './slika.js';
+import {measure,thumb} from './slika.js';
 
 function catLink(a){
   const c=el('a','cat',catName(a.category)||'Novice');
@@ -28,27 +28,23 @@ function when(a){
   if(d)t.dateTime=d.toISOString();
   return t;
 }
-/** Cela slika v okvirju z njenim razmerjem. Le skrajno ozke ali široke slike dobijo ob straneh barvo plošče. */
+/** Cela slika v okvirju z njenim razmerjem. Le skrajno ozke ali široke slike dobijo ob straneh zeleno ploščo. */
 function picture(a,m,{w=800,lo=.72,hi=3.4,eager=false}={}){
   const r=Math.min(hi,Math.max(lo,m.r));
   const f=el('span','slika');f.style.setProperty('--r',r.toFixed(4));
   const i=document.createElement('img');
-  if(isCld(m.url))i.crossOrigin='anonymous'; // ista zahteva kot pri merjenju, zato se slika ne naloži dvakrat
   i.alt=(a.cover&&a.cover.caption)||'';i.decoding='async';i.loading=eager?'eager':'lazy';
   if(eager)i.fetchPriority='high';
   if(m.w&&m.w<480)i.style.maxWidth=Math.round(m.w*1.5)+'px'; // drobnih slik ne napihujemo čez mero
   i.src=thumb(m.url,w);
-  i.addEventListener('error',()=>{
-    if(!i.crossOrigin){f.remove();return}
-    i.removeAttribute('crossorigin');i.src=thumb(m.url,w)+'#2'; // vir brez CORS: poskusimo navadno
-  });
+  i.addEventListener('error',()=>f.remove(),{once:true});
   f.appendChild(i);
   return {node:f,r};
 }
 
 /* ------- plošča: ena novica ------- */
 function plosca(a,m,{h='h3'}={}){
-  const c=el('article','plosca ink-'+m.ink);
+  const c=el('article','plosca');
   let r=1.15;
   if(m.url){
     const p=picture(a,m);r=p.r;
@@ -113,7 +109,7 @@ export async function wall(host,list,{h='h3',targets=[2.7,3.7,3.1]}={}){
 const sizeOf=t=>{const n=String(t||'').length;return n<=42?'kratek':n<=78?'srednji':'dolg'};
 export async function heroNode(a){
   const m=await measure(a);
-  const s=el('article','glavna pas ink-'+m.ink+' '+sizeOf(a.title));
+  const s=el('article','glavna pas '+sizeOf(a.title));
   const h=el('h1','naslov');h.appendChild(titleLink(a,true));
   const t=el('div','glavna-txt');
   if(a.dek)t.appendChild(el('p','povzetek',a.dek));
@@ -131,11 +127,10 @@ export async function heroNode(a){
 }
 
 /* ------- kratke novice: naslovi v enem toku, ločeni s piko ------- */
-export async function flow(list){
-  const ms=await Promise.all(list.map(measure));
+export function flow(list){
   const u=el('ul','tok');
-  list.forEach((a,i)=>{
-    const li=el('li','ink-'+ms[i].ink);
+  list.forEach(a=>{
+    const li=el('li');
     const l=el('a',null,a.title||'');l.href=articleUrl(a);
     const d=el('i','pika');d.setAttribute('aria-hidden','true');
     li.append(l,d);u.append(li,document.createTextNode(' '));
@@ -146,7 +141,7 @@ export async function flow(list){
 /* ------- zadetek iskanja ------- */
 export async function hit(a){
   const m=await measure(a);
-  const c=el('article','zadetek ink-'+m.ink);
+  const c=el('article','zadetek');
   const l=el('a','zadetek-img');l.href=articleUrl(a);l.tabIndex=-1;l.setAttribute('aria-hidden','true');
   if(m.url)l.appendChild(picture(a,m,{w:400,lo:.5,hi:3}).node);
   const b=el('div');
@@ -157,8 +152,8 @@ export async function hit(a){
 }
 
 /* ------- glava članka (ista zgradba kot v api/meta.js) ------- */
-export function articleHead(a,ink,mins){
-  const s=el('header','art-head pas ink-'+ink+' '+sizeOf(a.title));
+export function articleHead(a,mins){
+  const s=el('header','art-head pas '+sizeOf(a.title));
   s.appendChild(catLink(a));
   s.appendChild(withDot(el('h1','naslov'),a.title));
   if(a.dek)s.appendChild(el('p','dek',a.dek));

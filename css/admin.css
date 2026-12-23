@@ -86,12 +86,12 @@ td.a-row-actions{padding-top:10px}
 .mini{display:flex;flex-direction:column;gap:10px;font-size:12.5px}
 .mini small{display:block;color:var(--mint);font-weight:700;margin-bottom:2px}
 .m-break{background:var(--signal);color:var(--bg-deep);padding:6px 10px;border-radius:6px;font-weight:700}
-.m-hero{background:var(--ink-bg);color:var(--on);padding:12px}
+.m-hero{background:var(--mint);color:var(--on);padding:12px}
 .m-hero small{color:inherit}
 .m-hero b{font-family:var(--display);font-stretch:80%;font-size:20px;line-height:1;display:block}
 .m-now{display:flex;flex-direction:column;gap:4px;color:var(--dim)}
 .m-feat{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.m-small{background:var(--ink-bg);color:var(--on);border-radius:0 0 12px 0;padding:8px 10px;font-weight:700;line-height:1.2}
+.m-small{background:var(--mint);color:var(--on);border-radius:0 0 12px 0;padding:8px 10px;font-weight:700;line-height:1.2}
 .m-picks{background:var(--bg);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:5px}
 @media(max-width:1100px){.lay{grid-template-columns:1fr}.lay-prev{position:static}}
 
@@ -102,11 +102,6 @@ td.a-row-actions{padding-top:10px}
   .a-filters{grid-template-columns:1fr}
 }
 
-/* izbira barve novice */
-.inks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.inks button{width:34px;height:34px;border:0;border-radius:0 0 10px 0;background:var(--ink-bg);cursor:pointer}
-.inks .auto{width:auto;padding:0 12px;background:var(--bg-deep);color:var(--ink);font-weight:600;font-size:13.5px}
-.inks button[aria-checked=true]{outline:2px solid var(--ink);outline-offset:2px}
 /* predogled članka v urejevalniku: barvni pas ostane v svojem okvirju */
 .ed-prev{overflow:clip;overflow-clip-margin:0}
 .ed-prev .art-head::before{box-shadow:none;clip-path:none}

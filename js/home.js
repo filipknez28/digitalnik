@@ -3,7 +3,6 @@
 import {el,CATS,articleUrl,relTime} from './util.js';
 import {latest,getLayout,resolve,loadCats} from './data.js';
 import {wall,heroNode,flow} from './cards.js';
-import {measure} from './slika.js';
 
 const hero=document.getElementById('hero');
 const rest=document.getElementById('home-rest');
@@ -23,7 +22,7 @@ async function main(){
   catch(e){console.warn(e);setHero(el('p','empty','Člankov trenutno ni mogoče naložiti. Osveži stran čez nekaj trenutkov.'));return}
 
   if(!all.length){
-    const t=el('article','glavna pas brez kratek ink-meta');
+    const t=el('article','glavna pas brez kratek');
     t.appendChild(el('h1','naslov','Kmalu prva novica'));
     const b=el('div','glavna-txt');b.appendChild(el('p','povzetek','Digitalnik se pripravlja. Novice bodo tukaj, takoj ko jih urednik objavi.'));
     t.appendChild(b);setHero(t);
@@ -61,7 +60,7 @@ async function main(){
   const more=free().slice(0,7);
   if(more.length>=4){
     const s=section('Še na hitro');rest.appendChild(s);
-    s.appendChild(await flow(more));
+    s.appendChild(flow(more));
     take(more);
   }
 
@@ -70,9 +69,8 @@ async function main(){
     const s=el('section','izbor pas');
     s.appendChild(el('h2','sklop-h','Urednik priporoča'));
     const g=el('div','izbor-list');
-    const ms=await Promise.all(picks.map(measure));
-    picks.slice(0,3).forEach((a,i)=>{
-      const x=el('article','ink-'+ms[i].ink);
+    picks.slice(0,3).forEach(a=>{
+      const x=el('article');
       const h=el('h3','naslov');const k=el('a',null,a.title||'');k.href=articleUrl(a);h.appendChild(k);x.appendChild(h);
       if(a.dek)x.appendChild(el('p','povzetek',a.dek));
       x.appendChild(el('span','when',relTime(a.publishedAt)));
