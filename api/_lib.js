@@ -6,7 +6,7 @@ const ORIGIN='https://www.digitalnik.top';
 const PROJECT='digitalnik-slovenia';
 const KEY='AIzaSyD86GZCX1rihwubVVrDCBXJyWyxezsJpkw'; // javni spletni ključ (isti kot v js/firebase.js)
 const DOCS=`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
-const OG_DEFAULT=ORIGIN+'/og.png';
+const OG_DEFAULT=ORIGIN+'/og.png?v=2';
 
 function val(v){
   if(!v)return null;
