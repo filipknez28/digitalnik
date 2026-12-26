@@ -85,7 +85,8 @@ export function mountComments(host){
     if(!user.emailVerified){alert(ERR.unverified);return}
     if(!confirm('Prijavim komentar uredništvu kot neprimeren?'))return;
     btn.disabled=true;
-    try{await F.updateDoc(F.doc(F.db,'comments',c.id),{reports:F.increment(1),reportedBy:F.arrayUnion(user.uid)});btn.textContent='Prijavljeno'}
+    try{await F.updateDoc(F.doc(F.db,'comments',c.id),{reports:F.increment(1),reportedBy:F.arrayUnion(user.uid)});btn.textContent='Prijavljeno';
+      fetch('/api/obvestila',{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({id:c.id})}).catch(()=>{})} // uredništvo dobi obvestilo; prijava velja tudi brez njega
     catch(e){
       console.warn(e);
       if(e.code==='permission-denied')btn.textContent='Že prijavljeno';

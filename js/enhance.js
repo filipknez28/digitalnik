@@ -107,6 +107,22 @@ document.querySelectorAll('img[data-polna]').forEach(i=>{
   i.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();zoom(i)}});
 });
 
+/* ------- črta pod glavo: koliko članka je prebranega (do konca besedila, brez komentarjev in sorodnih člankov) ------- */
+const text=document.querySelector('#article .art-body'),bar=document.querySelector('.site-head');
+if(text&&bar){
+  const line=el('i','napredek');line.setAttribute('aria-hidden','true');bar.append(line);
+  let due=false;
+  const draw=()=>{
+    due=false;
+    const way=text.getBoundingClientRect().bottom+scrollY-innerHeight; // toliko je treba prevrteti do konca besedila
+    line.hidden=way<innerHeight; // pri kratki novici bi se napolnila skoraj takoj
+    line.style.transform=`scaleX(${Math.min(1,Math.max(0,scrollY/way)).toFixed(4)})`;
+  };
+  const ask=()=>{if(!due){due=true;requestAnimationFrame(draw)}};
+  addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);
+  new ResizeObserver(ask).observe(text); // slike se naložijo pozneje
+}
+
 /* ------- komentarji: naložijo se, ko se bralec približa ------- */
 const com=document.getElementById('komentarji');
 if(com){

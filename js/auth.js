@@ -29,6 +29,8 @@ let turn=0;
 async function identify(u){
   const my=++turn;let p=null,r='';
   if(u){
+    // naslov, potrjen v drugem oknu ali na telefonu: žeton tega še ne ve, baza pa verjame samo žetonu
+    if(u.emailVerified)await u.getIdTokenResult().then(t=>t.claims.email_verified||u.getIdToken(true)).catch(e=>console.warn('žeton:',e));
     if(u.emailVerified&&u.email&&await sha256(u.email.toLowerCase())===CHIEF)r='admin';
     try{p=await ensureProfile(u)}catch(e){console.warn('profil:',e)}
     if(!r&&u.emailVerified&&p&&p.role==='urednik'&&p.email===u.email)r='urednik';

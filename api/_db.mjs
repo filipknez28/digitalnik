@@ -42,7 +42,7 @@ async function accessToken(){
   return tok.v;
 }
 /** fetch s časovno omejitvijo, ki velja za cel odgovor (tudi če se strežnik ustavi sredi pošiljanja). */
-async function timed(url,opt={},ms=8000){
+export async function timed(url,opt={},ms=8000){
   const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
   try{const r=await fetch(url,{...opt,signal:c.signal}),s=await r.text();return {ok:r.ok,status:r.status,json:async()=>JSON.parse(s)}}
   finally{clearTimeout(t)}
@@ -90,11 +90,11 @@ export async function getDoc(path,{pub=false}={}){
   const d=await r.json();
   return Object.defineProperty(fromDoc(d),VERSION,{value:d.updateTime});
 }
-/** Poizvedba (structuredQuery); vrne dokumente (id + polja). */
-export async function query(sq,{pub=false}={}){
+/** Poizvedba (structuredQuery); vrne dokumente (id + polja), z raw:true pa zapise, kot jih pošlje baza (ohranijo vrsto podatkov). */
+export async function query(sq,{pub=false,raw=false}={}){
   const r=await call(':runQuery',{structuredQuery:sq},pub);
   if(!r.ok)throw new Error('firestore query '+r.status);
-  return (await r.json()).filter(x=>x.document).map(x=>fromDoc(x.document));
+  return (await r.json()).filter(x=>x.document).map(x=>raw?x.document:fromDoc(x.document));
 }
 /** Število dokumentov v poizvedbi (en obračunan bralni zahtevek na tisoč zapisov). */
 export async function count(sq){

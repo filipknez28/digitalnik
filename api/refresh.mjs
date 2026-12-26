@@ -1,9 +1,9 @@
 // Po spremembi v nadzorni plošči: osveži kazalo in počisti predpomnilnik strani, da bralci novico vidijo takoj.
 // Če klic ne uspe, ni škode: strani se osvežijo same v minuti ali dveh. POST {idToken, status?:true}
 import {announce} from './_indexnow.mjs';
-import {WRITES} from './_index.mjs';
 import {configured,verifyIdToken,roleOf,getDoc,purger,json,readBody} from './_db.mjs';
-import {load} from './_index.mjs';
+import {load,WRITES} from './_index.mjs';
+import {backup} from './_kopije.mjs';
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
@@ -24,6 +24,7 @@ export default async function handler(req,res){
       await api.dangerouslyDeleteByTag('digitalnik');
       if(WRITES)await announce(d.items).catch(e=>console.warn('indexnow:',e.message));
     }
+    await backup().catch(e=>console.warn('kopija:',e.message)); // največ ena na dan
     json(res,200,info);
   }catch(e){
     console.error('refresh:',e);
