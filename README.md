@@ -79,6 +79,7 @@ Strežnik ima seznam vseh člankov pripravljen v pomnilniku in shranjen v `siste
 ### Iskalniki in umetna inteligenca
 - Vsaka stran dobi naslov, opis, kanonično povezavo in strukturirane podatke na strežniku (`api/page.mjs`). Prazne rubrike, oznake z manj kot tremi članki in članki z »Skrij pred Googlom« so `noindex` in jih ni v sitemapu.
 - Ob objavi ali spremembi `api/_indexnow.mjs` naslov članka sporoči Bingu in drugim iskalnikom (IndexNow). Datoteka `<ključ>.txt` v korenu mora ostati; ključ v njej ni skrivnost. Google objave najde sam prek sitemapa.
+- `kvadrat.png` je slika, ki jo za sličico ob zadetku predlagamo Googlu (`primaryImageOfPage`); `og.png` ostane za deljenje na omrežjih. Vir je `logoti/slike/kvadrat.svg`.
 - `/llms.txt` je pregled strani za pomočnike z umetno inteligenco. Google ga ne upošteva.
 - Zunanje povezave v člankih so navadne, v oglasnih vsebinah pa `sponsored nofollow`. Za plačane povezave zato vedno izberi vrsto »Oglasna vsebina«.
 

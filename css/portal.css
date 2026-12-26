@@ -249,7 +249,7 @@ a.vpr-namig{text-decoration:underline;text-underline-offset:3px}
 .byline{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:20px;font-size:15px}
 .avtor{font-weight:750;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
 .avtor:hover{text-decoration-thickness:3px}
-.byline{align-items:center}
+.byline{align-items:center;row-gap:10px}
 .byline .shrani{border-color:var(--on);color:var(--on)}
 .byline .shrani:hover,.byline .shrani[aria-pressed=true]{background:var(--on);color:var(--mint)}
 .deli .shrani[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:var(--bg-deep)}

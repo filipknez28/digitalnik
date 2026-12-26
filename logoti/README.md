@@ -10,7 +10,7 @@ Vse je v zapisu SVG, zato ostane ostro v vsaki velikosti. Črke so pretvorjene v
 | `ikona/` | obok s piko iz favicona, brez ozadja | majhne velikosti, gumbi |
 | `favicon/` | `favicon.svg` je enak tistemu na strani; `favicon-kvadrat.svg` nima zaobljenih robov | zavihek brskalnika; trgovine z aplikacijami, ki robove zaoblijo same |
 | `profilka/` | kvadrat in krog, SVG in PNG 1080 × 1080 | družbena omrežja (naloži **kvadrat PNG**, omrežje ga samo obreže v krog) |
-| `slike/` | `og.svg` (1200 × 630) in `podcast.svg` (1500 × 1500) | slika ob deljenju povezave, naslovnica podkasta |
+| `slike/` | `og.svg` (1200 × 630), `kvadrat.svg` (1200 × 1200) in `podcast.svg` (1500 × 1500) | slika ob deljenju povezave, sličica ob zadetku v Googlu (`kvadrat.png` v korenu), naslovnica podkasta |
 
 ## Katero barvo vzeti
 

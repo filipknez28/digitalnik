@@ -3,6 +3,8 @@ import {ORIGIN,esc,header,footer,notice,isCld} from '../js/render.mjs';
 import {open} from './_posta.mjs';
 
 export const OG_DEFAULT=ORIGIN+'/og.png?v=2';
+/** Kvadratna slika za sličico ob zadetku v Googlu; iz široke bi izrezal sredino in odrezal besedilo. */
+export const SQUARE={'@type':'ImageObject',url:ORIGIN+'/kvadrat.png',width:1200,height:1200};
 export const PUBLISHER={'@type':'NewsMediaOrganization','@id':ORIGIN+'/#org',name:'Digitalnik',url:ORIGIN+'/',logo:{'@type':'ImageObject',url:ORIGIN+'/icon-512.png',width:512,height:512}};
 /** Cloudinary: obreži sliko na 1200×630 za predoglede na omrežjih. */
 export const ogImage=(url,h=630)=>!url?OG_DEFAULT:isCld(url)?url.replace('/upload/',`/upload/c_fill,g_auto,w_1200,h_${h},f_jpg,q_auto/`):new URL(url,ORIGIN).href;

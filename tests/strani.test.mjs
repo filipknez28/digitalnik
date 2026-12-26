@@ -119,6 +119,7 @@ test('strukturirani podatki in noindex za prazne strani',async()=>{
   assert.deepEqual(a.author.sameAs,['https://example.com/ana']);assert.equal(a.image.length,3);assert.equal(a.wordCount,1);assert.equal(a.audio.duration,'PT61S');
   assert.equal(ld(await odpri('avtor','ana-zagar'))[0].mainEntity['@id'],a.author['@id']);
   assert.equal(ld(await odpri('stran','o-nas'))[0]['@type'],'AboutPage');
+  const d=await odpri('domov');assert.equal(ld(d).find(x=>x['@type']==='WebPage').primaryImageOfPage.url,'https://www.digitalnik.top/kvadrat.png');assert.match(d.telo,/og:image" content="[^"]+\/og\.png/); // kvadrat za Google, široka za omrežja
   const m=(await odpri('sitemap')).telo;
   assert.match(m,/\/avtor\/ana-zagar</);assert.match(m,/\/oznaka\/roboti</);assert.doesNotMatch(m,/pametni-dom|prazna|stran-skrita/);
   zapisi('layout/site',site);baza.delete('categories/prazna');baza.delete('articles/stran-skrita');await osvezi();
