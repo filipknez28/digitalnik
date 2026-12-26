@@ -57,7 +57,7 @@ ${a.dek?`<p style="${text(15,C.dim)};margin:8px 0 0">${esc(clip(a.dek,130))}</p>
 const note=({subject,title,why,label,href,not,top=''})=>({subject,text:`${why}\n\n${href}\n\n${not}`,
   html:wrap({title:subject,pre:why,foot:small(not),body:`${top}<tr><td class="rob" bgcolor="${C.mint}" style="padding:34px 36px 40px;border-radius:0 0 64px 0"><h1 class="velik" style="${head(42,C.deep)}">${dot(title)}</h1><p style="${text(17,C.deep)};margin:14px 0 24px">${why}</p>${button(href,label,C.deep,C.mint)}</td></tr><tr><td style="height:36px;line-height:36px">&nbsp;</td></tr>`})});
 /** Pismo skoči v nabiralnik (vir: animacije/). Kjer se GIF ne predvaja, se vidi prva sličica. */
-const JUMP=`<tr><td style="font-size:0;line-height:0"><img src="${ORIGIN}/posta-pismo.gif" width="600" alt="" style="display:block;width:100%;height:auto;border:0"></td></tr>\n`;
+const JUMP=`<tr><td style="font-size:0;line-height:0"><img src="${ORIGIN}/posta-pismo.gif?v=2" width="600" alt="" style="display:block;width:100%;height:auto;border:0"></td></tr>\n`;
 export const confirmation=href=>note({top:JUMP,subject:'Potrdi naročilo na Digitalnik',title:'Samo še en klik',why:'Potrdi, da želiš na ta naslov prejemati Digitalnikov novičnik.',label:'Potrdi naročilo',href,
   not:'Če naročilo ni tvoje, tega sporočila ne upoštevaj. Brez potrditve pisem ne pošiljamo.'});
 export const goodbye=href=>note({subject:'Potrdi odjavo od Digitalnika',title:'Odjava od novičnika',why:'S klikom potrdiš odjavo. Tvoj naslov bomo izbrisali in pisem ne bo več.',label:'Odjavi me',href,
