@@ -2,6 +2,7 @@
 // Če klic ne uspe, ni škode: strani se osvežijo same v minuti ali dveh. POST {idToken, status?:true}
 import {configured,verifyIdToken,roleOf,getDoc,purger,json,readBody} from './_db.mjs';
 import {load} from './_index.mjs';
+import {backup} from './_kopije.mjs';
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
@@ -21,6 +22,7 @@ export default async function handler(req,res){
       await wait(Math.max(0,5500-(Date.now()-start)));
       await api.dangerouslyDeleteByTag('digitalnik');
     }
+    await backup().catch(e=>console.warn('kopija:',e.message)); // največ ena na dan
     json(res,200,info);
   }catch(e){
     console.error('refresh:',e);

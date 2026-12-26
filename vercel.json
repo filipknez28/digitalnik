@@ -90,9 +90,15 @@
       "maxDuration": 15
     },
     "api/refresh.mjs": {
-      "maxDuration": 30
+      "maxDuration": 60
     },
     "api/ogled.mjs": {
+      "maxDuration": 15
+    },
+    "api/kopija.mjs": {
+      "maxDuration": 60
+    },
+    "api/obvestila.mjs": {
       "maxDuration": 15
     }
   },

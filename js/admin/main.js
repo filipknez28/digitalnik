@@ -34,6 +34,7 @@ async function frame(){
   side.append(nav,live);w.append(side,main);root.replaceChildren(w);
   const api=await import('./api.js');
   let t=0;api.onLive(s=>{live.textContent=s;clearTimeout(t);if(!/…$/.test(s))t=setTimeout(()=>{live.textContent=''},8000)});
+  api.server('/api/kopija',{delo:'naredi'}).catch(e=>console.warn('kopija:',e)); // varnostna kopija, če današnje še ni
   await api.loadCats().catch(e=>console.warn('rubrike:',e));
 }
 async function route(){

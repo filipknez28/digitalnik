@@ -1,0 +1,14 @@
+{
+  "name": "Digitalnik, nadzorna plošča",
+  "short_name": "Digitalnik",
+  "lang": "sl",
+  "start_url": "/admin",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b1f17",
+  "theme_color": "#0b1f17",
+  "icons": [
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png"}
+  ]
+}

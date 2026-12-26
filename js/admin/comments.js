@@ -2,11 +2,12 @@
 import {el,fmtDateTime,sklon} from '../util.js';
 import {db,doc,collection,getDoc,getDocs,setDoc,updateDoc,deleteDoc,query,where,orderBy,limit,startAfter,serverTimestamp,Timestamp,many,norm,ms,setBan} from './api.js';
 import {head,btn,link,ask,toast,articles} from './ui.js';
+import {alertButton} from './alerts.js';
 
 const C=()=>collection(db,'comments'),PER=40;
 export async function renderComments(page,{params,role}){
   const f=['prijavljeni','skriti','ip'].includes(params.get('f'))?params.get('f'):'vsi';
-  page.append(head('Komentarji'));
+  page.append(head('Komentarji',alertButton()));
   const tabs=el('nav','a-tabs');tabs.setAttribute('aria-label','Prikaz komentarjev');
   [['vsi','Vsi'],['prijavljeni','Prijavljeni'],['skriti','Skriti'],...(role==='admin'?[['ip','Blokirana omrežja']]:[])].forEach(([k,t])=>{const a=link(t,'#/komentarji'+(k==='vsi'?'':'?f='+k));if(k===f)a.setAttribute('aria-current','page');tabs.append(a)});
   page.append(tabs);

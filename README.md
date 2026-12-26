@@ -11,11 +11,11 @@ Besedila, slike in nastavitve urejaš v **nadzorni plošči** (`/admin`). Kode z
 | **Pregled** | Številke, ogledi zadnjih 30 dni, načrtovane objave, nedokončani osnutki in opozorila, če kaj potrebuje pozornost. |
 | **Članki** | Pišeš, urejaš, načrtuješ, podvajaš, umikaš in vračaš iz koša. **Stalne strani** (O nas, Oglaševanje …) imajo svoj zavihek in se same pokažejo v nogi. |
 | **Prva stran** | Udarno, glavna novica, izpostavljeno in priporočila. Vse lahko časovno omejiš; prazno se zapolni samo. |
-| **Komentarji** | Pregled prijavljenih, skrivanje z razlogom, izbris, blokada računa ali omrežja. |
+| **Komentarji** | Pregled prijavljenih, skrivanje z razlogom, izbris, blokada računa ali omrežja. Gumb »Obveščaj me« na tej napravi vklopi obvestila o prijavljenih komentarjih. |
 | **Rubrike** | Dodajanje, ime, opis, vrstni red. Ob izbrisu se članki preselijo, stara povezava pa preusmeri. |
 | **Uporabniki** | Iskanje, blokada in dodajanje urednikov. |
 | **Nastavitve** | Obvestilo na vrhu, družbena omrežja, komentarji da/ne, štetje ogledov in »Najbolj brano«, novičnik, izdajatelj, avtorji. |
-| **Orodja** | Stanje strani, varnostna kopija in obnova, testni članki. |
+| **Orodja** | Stanje strani, samodejne in ročne varnostne kopije, obnova, testni članki. |
 
 V urejevalniku: slike se vedno prikažejo cele, z napisom, virom in opisom; galerije; videi z YouTuba (prilepi povezavo); preglednice (prilepiš jih iz Excela); okvir z dodatnimi podatki; lepljenje iz Worda in Google Dokumentov ohrani oblikovanje. Besedilo se sproti shranjuje v brskalniku, zadnjih deset različic pa v bazi. Osnutek lahko pošlješ drugim s povezavo za predogled. Če spremeniš povezavo članka, stara še naprej deluje.
 
@@ -44,12 +44,12 @@ V urejevalniku: slike se vedno prikažejo cele, z napisom, virom in opisom; gale
 4. Izbrisan ali pokvarjen članek: *Koš*, *Prejšnje različice* v urejevalniku ali *Obnovi iz kopije* v Orodjih.
 5. Če želiš ob izpadu dobiti sporočilo: v brezplačni storitvi za nadzor strani (na primer UptimeRobot) dodaj naslov `https://www.digitalnik.top/api/page?t=stanje`. Odgovor 200 pomeni, da stran in baza delata, 503 pa, da baza ne odgovarja.
 
-Približno enkrat na mesec prenesi varnostno kopijo (Orodja). Enkrat na leto preveri, ali je domena podaljšana.
+Varnostna kopija člankov, rubrik in nastavitev nastane sama, največ enkrat na dan, ko odpreš nadzorno ploščo ali kaj objaviš. Ostane zadnjih 14 in po ena za zadnjih 12 mesecev. Hranijo se v isti bazi, zato eno približno enkrat na mesec prenesi še na računalnik (Orodja). Enkrat na leto preveri, ali je domena podaljšana.
 
 ## Zgradba
 
 - `api/page.mjs`: vse javne strani, XML in podatki za skripte (naslove nanj usmeri `vercel.json`); `api/_html.mjs` ovoj strani, `api/_feeds.mjs` XML, `api/_index.mjs` kazalo člankov, `api/_db.mjs` dostop do baze.
-- `api/comment.mjs`: objava komentarjev (preveri prijavo, blokade in hitrost). `api/refresh.mjs`: osveži stran po spremembi v nadzorni plošči. `api/ogled.mjs` in `api/_stats.mjs`: štetje ogledov.
+- `api/comment.mjs`: objava komentarjev (preveri prijavo, blokade in hitrost). `api/refresh.mjs`: osveži stran po spremembi v nadzorni plošči. `api/ogled.mjs` in `api/_stats.mjs`: štetje ogledov. `api/kopija.mjs` in `api/_kopije.mjs`: varnostne kopije. `api/obvestila.mjs` in `obvestila.js`: obvestila urednikom (Web Push brez vsebine, brez zunanjega računa).
 - `js/render.mjs`: prikaz novic. Uporabljajo ga strežnik, brskalnik in predogled v nadzorni plošči, zato je novica povsod enaka. `js/clean.mjs`: čiščenje besedil (varnost in zgradba).
 - `js/shell.js` glava, meni, prijava in iskanje; `js/enhance.js` dodatki na straneh; `js/comments.js`, `js/profile.js`, `js/auth.js`; `js/admin/` nadzorna plošča.
 - `css/base.css` osnova, `css/portal.css` javne strani, `css/admin.css` nadzorna plošča.
@@ -59,7 +59,7 @@ Približno enkrat na mesec prenesi varnostno kopijo (Orodja). Enkrat na leto pre
 Strežnik ima seznam vseh člankov pripravljen v pomnilniku in shranjen v `sistem/kazalo`, zato obiski baze skoraj ne berejo (brezplačno je 50.000 branj na dan). CDN hrani strani minuto. Nadzorna plošča ob spremembi zapiše `layout/stanje` in pokliče `/api/refresh`, ki predpomnilnik počisti. Enkrat na dan se kazalo sestavi na novo. Predogledi vej na Vercelu berejo isto bazo, vanjo pa ne pišejo.
 
 ### Podatki v bazi
-`articles` (članki, stalne strani `kind:'page'`, prejšnje različice `status:'version'`), `categories`, `layout` (`home` prva stran, `site` nastavitve, `stanje`, `kopija`), `comments`, `commentMeta` (zgoščen IP, 30 dni), `users`, `bans`, `ipbans`, `sistem` in `statistika` (samo strežnik). Stanja članka: `published`, `scheduled`, `draft`, `trash`, `version`.
+`articles` (članki, stalne strani `kind:'page'`, prejšnje različice `status:'version'`), `categories`, `layout` (`home` prva stran, `site` nastavitve, `stanje`, `kopija`), `comments`, `commentMeta` (zgoščen IP, 30 dni), `users`, `bans`, `ipbans`, `sistem`, `statistika`, `kopije` in `naprave` (samo strežnik). Stanja članka: `published`, `scheduled`, `draft`, `trash`, `version`.
 
 ### Prikaz novic: tri pravila
 1. **Slika je vedno cela.** Okvir dobi razmerje slike; v zidu (`wall()`) so plošče široke v razmerju svojih slik, zato so slike v vrsti enako visoke in neobrezane.
