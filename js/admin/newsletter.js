@@ -1,7 +1,7 @@
 // Novičnik: naročniki, osnutki in pošiljanje pisem (strežnik: api/pisma.mjs)
 import {el,fmtDateTime,sklon} from '../util.js';
 import {server} from './api.js';
-import {head,btn,field,ask,toast,articles,pick,download,errText} from './ui.js';
+import {head,btn,link,field,ask,toast,articles,pick,download,errText} from './ui.js';
 
 const api=(delo,data)=>server('/api/pisma',{delo,...data});
 const people=n=>sklon(n,'naročnik','naročnika','naročniki','naročnikov'),to=n=>sklon(n,'naročniku','naročnikoma','naročnikom','naročnikom');
@@ -12,6 +12,8 @@ const STOP={
   prazno:'Pismo je prazno. Dodaj vsaj en objavljen članek ali uvod.',
   brez:'Potrjenih naročnikov še ni.'
 };
+/** Minute kot besedilo: 90 → 1,5 ure, 1440 → 1 dan. */
+export const before=m=>m%1440?`${(m/60).toLocaleString('sl-SI',{maximumFractionDigits:1})} h`:sklon(m/1440,'dan','dneva','dnevi','dni');
 const SHOWN=100;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
@@ -56,9 +58,10 @@ export async function renderNewsletter(page,{guard}){
     const ul=el('ul','a-list');
     list.replaceChildren(el('h2','a-h','Pisma'),d.letters.length?ul:el('p','a-dim','Pisem še ni. Prvo sestaviš z gumbom »Novo pismo«.'));
     ul.append(...d.letters.map(l=>{
-      const li=el('li'),r=el('span','a-row-actions'),s=l.state,note=el('span','a-dim',s==='osnutek'?fmtDateTime(l.at):s==='poslano'?`${fmtDateTime(l.sentAt)}, ${to(l.sent)}`:`poslano ${l.sent} od ${l.total}`);
-      li.append(el('span','a-badge '+(s==='poslano'?'published':s==='posiljam'?'flag':''),{osnutek:'Osnutek',posiljam:'Ni končano',poslano:'Poslano'}[s]),el('span','a-title',l.subject||'(brez zadeve)'),note,r);
+      const li=el('li'),r=el('span','a-row-actions'),s=l.state,note=el('span','a-dim',s==='osnutek'?fmtDateTime(l.at):s==='caka'?(l.prej?`samodejno, ${before(l.prej)} pred objavo`:'samodejno ob objavi'):s==='poslano'?`${fmtDateTime(l.sentAt)}, ${to(l.sent)}`:`poslano ${l.sent} od ${l.total}`);
+      li.append(el('span','a-badge '+(s==='poslano'?'published':s==='posiljam'?'flag':''),{osnutek:'Osnutek',caka:'Obvestilo',posiljam:'Ni končano',poslano:'Poslano'}[s]),el('span','a-title',l.subject||'(brez zadeve)'),note,r);
       if(s==='osnutek')r.append(btn('Uredi','small',()=>open(l)),btn('Izbriši','small danger',async()=>{if(!confirm('Izbrišem osnutek?'))return;await api('brisi',{id:l.id});if(cur&&cur.id===l.id)close();await refresh()}));
+      else if(s==='caka')r.append(link('Odpri članek','#/uredi/'+l.articles[0],'btn small'),btn('Prekliči','small danger',async()=>{if(!confirm('Naročniki o tem članku ne bodo obveščeni. Prekličem?'))return;await api('brisi',{id:l.id});await refresh()}));
       else if(s==='posiljam')r.append(btn('Nadaljuj pošiljanje','small solid',()=>send(l.id,t=>{note.textContent=t})));
       else r.append(btn('Uporabi znova','small',()=>open({...l,id:''})));
       return li;
@@ -77,8 +80,8 @@ export async function renderNewsletter(page,{guard}){
   async function open(l){
     if(cur&&cur.dirty&&!confirm('Odprto pismo še ni shranjeno. Vseeno ga zaprem?'))return;
     const all=await articles('',300),find=id=>all.find(a=>a.id===id)||{id,title:'(članek ni več objavljen)'};
-    // novo pismo se začne s članki, objavljenimi po zadnjem poslanem
-    const last=Math.max(0,...d.letters.filter(x=>x.sentAt).map(x=>new Date(x.sentAt).getTime())),fresh=all.filter(a=>a.kind!=='page'&&!a.test&&new Date(a.publishedAt).getTime()>last).slice(0,5);
+    // novo pismo se začne s članki, objavljenimi po zadnjem poslanem (samodejna obvestila ne štejejo)
+    const last=Math.max(0,...d.letters.filter(x=>x.sentAt&&!x.auto).map(x=>new Date(x.sentAt).getTime())),fresh=all.filter(a=>a.kind!=='page'&&!a.test&&new Date(a.publishedAt).getTime()>last).slice(0,5);
     const me=cur={id:l&&l.id||'',items:l?l.articles.map(find):fresh,dirty:false};
     const f=el('section','a-box'),grid=el('div','lay'),left=el('div'),right=el('div','lay-prev'),view=el('div','nl-pregled'),frame=el('iframe'),ol=el('ol','a-orders'),state=el('p','a-hint');
     const subject=field({label:'Zadeva',value:l?l.subject:'',max:150,hint:'Prazno: naslov glavnega članka.'}),intro=field({label:'Uvod (ni obvezen)',type:'textarea',rows:5,value:l?l.intro:'',max:5000,hint:'Nekaj stavkov bralcem. Prazna vrstica naredi nov odstavek, naslov https:// postane povezava.'});

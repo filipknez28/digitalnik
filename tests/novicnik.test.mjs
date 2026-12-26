@@ -73,7 +73,7 @@ test('pismo dobi vsak natanko enkrat, tudi če se pošiljanje ustavi',async()=>{
   const kam=stanje.posta.map(m=>m.to[0]);assert.equal(kam.length,55);assert.equal(new Set(kam).size,55);
   const m=stanje.posta[0];
   assert.equal(m.subject,'Naslov <1>');assert.match(m.html,/Naslov &lt;1&gt;/);assert.match(m.html,/Živjo &lt;b&gt;/);assert.match(m.html,/href="https:\/\/primer\.si\/a"/);
-  assert.equal(m.reply_to,'digitalnik.slovenia@gmail.com');assert.equal(m.headers['List-Unsubscribe-Post'],'List-Unsubscribe=One-Click');
+  assert.equal(m.reply_to,'digitalnik.slo@gmail.com');assert.equal(m.headers['List-Unsubscribe-Post'],'List-Unsubscribe=One-Click');
   assert.ok(m.html.includes(idOf(m.to[0])));assert.ok(m.text.includes(idOf(m.to[0])));assert.doesNotMatch(m.html+m.text,/id=0&/);
   assert.equal((await objavi(new URL(m.headers['List-Unsubscribe'].slice(1,-1)).href.slice(27),'','6.6.6.6',{})).status,200);
   assert.ok(!baza.has('narocniki/'+idOf(m.to[0])));
@@ -83,4 +83,33 @@ test('pisma ureja samo lastnik',async()=>{
   for(const delo of ['pregled','naslovi','poslji','preizkus'])assert.equal((await plosca(delo)).error,'role');
   kdo=LASTNIK;assert.equal((await plosca('pregled')).n,54);
   const s=await plosca('naslovi');assert.equal(s.list.length,54);assert.equal(s.wait.length,5);assert.match(s.wait[0][0],/@primer\.si$/);
+});
+test('obvestilo o članku gre samo enkrat, ob izbranem času, povezava pred objavo pa velja le s podpisom',async()=>{
+  const {load}=await import('../api/_index.mjs'),{tick,noticeId}=await import('../api/_poslji.mjs'),{default:page}=await import('../api/page.mjs');
+  const osvezi=async()=>tick(await load({force:true}),{force:true}),ura=36e5,vrsta=id=>baza.get('pisma/'+noticeId(id));
+  for(const p of [...baza.keys()])if(/^(narocniki|pisma)\//.test(p))baza.delete(p);
+  for(let i=0;i<30;i++){const email=`o${i}@primer.si`;zapisi('narocniki/'+idOf(email),{email,status:'potrjen',at:zdaj,poslanoAt:zdaj,potrjenAt:zdaj})}
+  const nov=(id,status,cez)=>zapisi('articles/'+id,{title:'Prej '+id,slug:id,dek:'x',body:'<p>Skrivnost</p>',status,publishedAt:cez===null?null:new Date(Date.now()+cez*ura),updatedAt:new Date()});
+  stanje.posta=[];
+  // osnutek ne pošlje ničesar; čez 5 ur še ne, če je zamik 2 uri
+  nov('p1','draft',null);assert.equal((await plosca('nastavi',{clanek:'p1',prej:0})).letter.state,'caka');await osvezi();assert.equal(stanje.posta.length,0);
+  nov('p2','scheduled',5);await plosca('nastavi',{clanek:'p2',prej:120});await osvezi();assert.equal(stanje.posta.length,0);
+  assert.equal((await plosca('poslji',{id:noticeId('p2')})).error,'letter');
+  // članek čez uro in pol: naročniki ga dobijo zdaj, s povezavo zanje
+  nov('p2','scheduled',1.5);await Promise.all([osvezi(),osvezi()]);await osvezi();
+  assert.equal(stanje.posta.length,30);assert.equal(new Set(stanje.posta.map(m=>m.to[0])).size,30);assert.equal(vrsta('p2').state,'poslano');
+  assert.match(stanje.posta[0].html,/berete prvi/);
+  const url=/\/clanek\/p2\?prej=p2\.[0-9a-f]{40}/.exec(stanje.posta[0].text)[0],odpri=u=>klic(page,u.replace(/^\/clanek\/([^?]+)\??/,'/api/page?t=clanek&slug=$1&'));
+  let r=await odpri(url);assert.equal(r.status,200);assert.match(r.telo,/Skrivnost/);assert.match(r.telo,/noindex/);assert.match(r.glave['cache-control'],/no-store/);
+  assert.equal((await odpri('/clanek/p2')).status,404);assert.equal((await odpri(url.slice(0,-1)+(url.endsWith('0')?'1':'0'))).status,404);
+  nov('p2','draft',1.5);await load({force:true});assert.equal((await odpri(url)).status,404); // umaknjen
+  nov('p2','published',-1);await osvezi();r=await odpri(url);assert.equal(r.status,302);assert.equal(r.glave.location,'/clanek/p2');
+  assert.equal(stanje.posta.length,30);assert.equal((await plosca('nastavi',{clanek:'p2',prej:0})).error,'sent');
+  // ob objavi; ko zmanjka dnevne količine, se nadaljuje pozneje
+  nov('p1','published',0);stanje.zavrni='daily_quota_exceeded';await osvezi();assert.equal(vrsta('p1').state,'posiljam');assert.equal(stanje.posta.length,30);
+  stanje.zavrni='';await osvezi();assert.equal(stanje.posta.length,30);
+  zapisi('pisma/'+noticeId('p1'),{...vrsta('p1'),next:zdaj});await osvezi();
+  assert.equal(stanje.posta.length,60);assert.doesNotMatch(stanje.posta[30].html,/prej=|berete prvi/);assert.match(stanje.posta[30].text,/clanek\/p1\n?/);
+  // preklic
+  nov('p3','scheduled',1);await plosca('nastavi',{clanek:'p3',prej:0});assert.equal((await plosca('nastavi',{clanek:'p3',prej:null})).letter,null);assert.ok(!vrsta('p3'));
 });

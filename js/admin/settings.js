@@ -38,7 +38,10 @@ export async function renderSettings(page){
     if(v.top&&!v.on)throw new Error('Za »Najbolj brano« vklopi tudi štetje ogledov.');
     return {stats:v.on,top:v.top};
   });
-  section('Novičnik','Obrazec za prijavo je na dnu prve strani in na naslovu /novicnik. Pisma pišeš pod Novičnik.',{on:{label:'Bralci se lahko prijavijo',type:'checkbox',value:s.newsletter!==false&&s.newsletter!==''}},v=>({newsletter:v.on}));
+  section('Novičnik','Obrazec za prijavo je na dnu prve strani in na naslovu /novicnik. Pisma pišeš pod Novičnik.',{on:{label:'Bralci se lahko prijavijo',type:'checkbox',value:s.newsletter!==false&&s.newsletter!==''},reply:{label:'Odgovori bralcev prihajajo na',type:'email',value:s.replyTo||SITE.odgovori,max:120}},v=>{
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.reply))throw new Error('E-poštni naslov ni pravilen.');
+    return {newsletter:v.on,replyTo:v.reply};
+  });
   const p=s.publisher||{};
   section('Izdajatelj','Podatki za Pogoje uporabe, Politiko zasebnosti in podcast.',{
     name:{label:'Ime in priimek ali podjetje',value:p.name||SITE.izdajatelj,max:120},address:{label:'Naslov',value:p.address||SITE.naslov,max:200},email:{label:'E-pošta za bralce',type:'email',value:p.email||SITE.email,max:120}

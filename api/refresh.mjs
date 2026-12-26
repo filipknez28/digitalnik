@@ -4,6 +4,7 @@ import {announce} from './_indexnow.mjs';
 import {configured,verifyIdToken,roleOf,getDoc,purger,json,readBody} from './_db.mjs';
 import {load,WRITES} from './_index.mjs';
 import {backup} from './_kopije.mjs';
+import {tick} from './_poslji.mjs';
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
@@ -25,6 +26,7 @@ export default async function handler(req,res){
       if(WRITES)await announce(d.items).catch(e=>console.warn('indexnow:',e.message));
     }
     await backup().catch(e=>console.warn('kopija:',e.message)); // največ ena na dan
+    await tick(d,{force:true,budget:30000}).catch(e=>console.warn('obvestila:',e.message)); // obvestila naročnikom o novih člankih
     json(res,200,info);
   }catch(e){
     console.error('refresh:',e);
