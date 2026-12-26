@@ -1,5 +1,6 @@
 // Sestavi celo stran: glava dokumenta z meta oznakami, glava strani, vsebina in noga.
-import {ORIGIN,esc,header,footer,notice,isCld,newsletter} from '../js/render.mjs';
+import {ORIGIN,esc,header,footer,notice,isCld} from '../js/render.mjs';
+import {open} from './_posta.mjs';
 
 export const OG_DEFAULT=ORIGIN+'/og.png?v=2';
 export const PUBLISHER={'@type':'NewsMediaOrganization','@id':ORIGIN+'/#org',name:'Digitalnik',url:ORIGIN+'/',logo:{'@type':'ImageObject',url:ORIGIN+'/icon-512.png',width:512,height:512}};
@@ -41,13 +42,11 @@ const HEAD=`<link rel="alternate" type="application/rss+xml" title="Digitalnik" 
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/portal.css">`;
 
-/** Ime računa pri Buttondown; dokler v nastavitvah ni zapisa, velja »digitalnik«, prazno pomeni brez novičnika. */
-export const newsletterOf=site=>site.newsletter===undefined?'digitalnik':site.newsletter;
 /** Podatki, ki jih potrebuje skripta v brskalniku (meni, prijava, komentarji) in statične strani. */
 export const shellData=(d,pages)=>({
   cats:d.cats.map(({slug,name,showInHeader})=>({slug,name,showInHeader})),
   pages:pages.map(p=>({kind:'page',slug:p.slug,title:p.title})),
-  site:{social:d.site.social||{},notice:d.site.notice||null,comments:d.site.comments!==false,stats:d.site.stats===true,publisher:d.site.publisher||null,newsletter:!!newsletter(newsletterOf(d.site))}
+  site:{social:d.site.social||{},notice:d.site.notice||null,comments:d.site.comments!==false,stats:d.site.stats===true,publisher:d.site.publisher||null,newsletter:open(d.site)}
 });
 export function page({meta,main,here='',shell,top='',now}){
   return `<!DOCTYPE html>

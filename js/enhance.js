@@ -149,3 +149,17 @@ if(com&&shell.site.stats&&!(store.get('dg-who')||{}).u&&navigator.doNotTrack!=='
 
 images(document);times();setInterval(times,60000);
 addEventListener('pageshow',e=>{if(e.persisted)times()});
+
+/* ------- prijava na novičnik ------- */
+document.querySelectorAll('form[data-nl]').forEach(f=>f.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const b=f.querySelector('button'),out=f.querySelector('.nl-odgovor'),v=Object.fromEntries(new FormData(f));
+  if(b.getAttribute('aria-busy'))return;
+  b.setAttribute('aria-busy','true');out.textContent='Pošiljam …';
+  try{
+    const r=await fetch(f.getAttribute('action'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(v)}),j=await r.json();
+    out.replaceChildren(el('b',null,j.title+'.'),' '+j.text);
+    if(r.ok){f.closest('.nl').classList.add(j.state);f.reset()}
+  }catch(err){console.warn(err);out.textContent='Povezava ne deluje. Preveri internet in poskusi znova.'}
+  b.removeAttribute('aria-busy');
+}));

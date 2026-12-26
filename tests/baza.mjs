@@ -5,7 +5,7 @@ const PRE='projects/digitalnik-slovenia/databases/(default)/documents/';
 /** Vsebina baze: pot dokumenta → polja. */
 export const baza=new Map();
 /** nedosegljiva: baza ne odgovarja; samoJavno: branje s servisnim računom ne uspe; klici: koliko klicev je bilo. */
-export const stanje={nedosegljiva:false,samoJavno:false,klici:0,posta:[],indexnow:[]};
+export const stanje={nedosegljiva:false,samoJavno:false,klici:0,posta:[],kljuci:new Set(),zavrni:'',indexnow:[]};
 
 let ura=0;const cas=new Map(); // čas zadnje spremembe dokumenta
 const enc=v=>v==null?{nullValue:null}:v instanceof Date?{timestampValue:v.toISOString()}:typeof v==='string'?{stringValue:v}:typeof v==='boolean'?{booleanValue:v}:
@@ -57,6 +57,11 @@ globalThis.fetch=async(url,opt={})=>{
   url=String(url);
   if(url.startsWith('https://res.cloudinary.com/'))return odgovor({input:{width:1600,height:900}});
   if(url==='https://api.indexnow.org/indexnow'){stanje.indexnow.push(JSON.parse(opt.body));return odgovor({})}
+  if(url==='https://api.resend.com/emails/batch'){
+    if(stanje.zavrni)return odgovor({name:stanje.zavrni},429);
+    const k=(opt.headers||{})['idempotency-key'];if(k&&stanje.kljuci.has(k))return odgovor({data:[]});
+    if(k)stanje.kljuci.add(k);stanje.posta.push(...JSON.parse(opt.body));return odgovor({data:[]});
+  }
   if(!url.startsWith('http://baza.test/'))throw new Error('Preizkus ne sme v internet: '+url);
   stanje.klici++;
   if(stanje.nedosegljiva)throw new TypeError('fetch failed');
