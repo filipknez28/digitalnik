@@ -249,3 +249,7 @@ input[type=datetime-local]{color-scheme:dark}
   .a-cats li{grid-template-columns:minmax(0,1fr) auto}
   .a-cats li .in{grid-column:1/-1}
 }
+
+/* novičnik: predogled pisma v širini, kot ga pokaže večina poštnih programov */
+.nl-pregled{height:calc(100vh - 170px);min-height:460px;margin-top:8px;border:1px solid var(--line);border-radius:var(--r-m);overflow:hidden}
+.nl-pregled iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}

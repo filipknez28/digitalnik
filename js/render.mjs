@@ -334,7 +334,7 @@ export function footer({cats=[],site={},pages=[]}={}){
   <div class="foot-grid">
     <div><a class="logo" href="/" aria-label="Digitalnik, domov">${LOGO}</a><p>Slovenski tehnološki medij: AI, telefoni, igre in internet. Tehnologija, ki jo razumeš.</p></div>
     ${cats.length?`<div><p class="foot-h">Rubrike</p><ul>${cats.map(c=>li(catUrl(c.slug),c.name)).join('')}</ul></div>`:''}
-    <div><p class="foot-h">Digitalnik</p><ul>${li('/arhiv','Vsi članki')}${li('/iskanje','Iskanje')}${site.newsletter?li('/#novicnik','Novičnik'):''}${pages.map(p=>li(articleUrl(p),p.title)).join('')}${li('/profil','Moj račun')}</ul></div>
+    <div><p class="foot-h">Digitalnik</p><ul>${li('/arhiv','Vsi članki')}${li('/iskanje','Iskanje')}${site.newsletter?li('/novicnik','Novičnik'):''}${pages.map(p=>li(articleUrl(p),p.title)).join('')}${li('/profil','Moj račun')}</ul></div>
     <div><p class="foot-h">Spremljaj</p><ul>${soc.map(([u,n])=>li(u,n,1)).join('')}${li('/rss.xml','RSS')}</ul></div>
   </div>
   <div class="foot-end"><span>© ${new Date().getFullYear()} Digitalnik</span><span class="foot-legal"><a href="/zasebnost">Zasebnost</a><a href="/piskotki">Piškotki</a><a href="/pogoji">Pogoji uporabe</a></span><span>Izdelava strani: FK Digital</span></div>
@@ -350,15 +350,23 @@ export function notice(site,now=Date.now()){
   const half=first=>`<div>${one(first)}${one(false).repeat(many-1)}</div>`;
   return `<div class="obvestilo tece"><div class="trak" style="--cas:${Math.round(many*len/60)}s">${half(true)}${half(false)}</div></div>`;
 }
-/** Novičnik (Buttondown). user = ime računa pri ponudniku. */
-export function newsletter(user){
-  if(!/^[\w-]{1,40}$/.test(user||''))return'';
-  return `<section class="sklop" id="novicnik"><div class="nl">
-<div><h2>Digitalnik v tvojem e-nabiralniku</h2><p>Ena novica, ki šteje. Tehnologija, ki jo razumeš.</p></div>
-<div><form action="https://buttondown.com/api/emails/embed-subscribe/${user}" method="post" target="popupwindow" data-popup="https://buttondown.com/${user}">
-<label class="sr" for="nlMail">E-poštni naslov</label><input id="nlMail" type="email" name="email" placeholder="tvoj@eposta.si" autocomplete="email" required>
-<button type="submit">Naroči me</button>
-<label class="consent nl-consent"><input type="checkbox" required><span>Strinjam se, da mi Digitalnik pošilja novičnik. Soglasje lahko kadar koli prekličem z odjavo.</span></label>
-</form><small>Brez vsiljene pošte. Odjava kadar koli. Več v <a href="/zasebnost">Politiki zasebnosti</a>; naslov obdeluje storitev Buttondown.</small></div>
+/** Nabiralnik iz znaka v logotipu; po uspešni prijavi pismo zdrsne vanj (portal.css). */
+const BOX=`<svg class="nl-box" viewBox="0 0 200 250" aria-hidden="true"><defs><clipPath id="nlReza"><path d="M0-60h200v182H0z"/></clipPath></defs><path d="M8 250V100a92 92 0 0 1 184 0v150z"/><circle class="nl-oko" cx="54" cy="202" r="22"/><path class="nl-reza" d="M40 118h120v8H40z"/><g clip-path="url(#nlReza)"><g class="nl-pismo"><path d="M50 34h100v88H50z"/><path class="nl-rob" d="m50 36 50 42 50-42"/><circle cx="100" cy="80" r="9"/></g></g></svg>`;
+/** Plošča novičnika: naslov, besedilo, vsebina in nabiralnik. state pove, kaj naredi pismo (portal.css). */
+export const mailCard=({title,text,body,state='',h='h1'})=>`<section class="sklop" id="novicnik"><div class="nl${state?' '+state:''}">
+<div class="nl-uvod"><${h}>${withDot(title)}</${h}><p>${esc(text)}</p></div>${BOX}
+${body}
 </div></section>`;
+/** Obrazec z e-naslovom. Brez skript odpre stran z odgovorom (api/novicnik.mjs). */
+const mailForm=(kind,button,rest)=>`<form class="nl-form" action="/novicnik" method="post" data-nl>
+<div class="nl-vrsta"><label class="sr" for="nlMail">E-poštni naslov</label><input id="nlMail" type="email" name="email" placeholder="tvoj@eposta.si" autocomplete="email" maxlength="200" required><button type="submit">${button}</button></div>
+<input type="hidden" name="vrsta" value="${kind}"><input class="nl-past" type="text" name="splet" tabindex="-1" autocomplete="off" aria-hidden="true">
+${rest}</form>`;
+export function newsletter(on,opt={}){
+  if(!on)return'';
+  return mailCard({h:'h2',title:'Digitalnik v tvojem e-nabiralniku',text:'Ena novica, ki šteje, in nekaj kratkih. Tehnologija, ki jo razumeš.',...opt,body:mailForm('prijava','Naroči me',
+`<label class="consent nl-consent"><input type="checkbox" name="soglasje" value="da" required><span>Strinjam se, da mi Digitalnik pošilja novičnik. Odjavim se lahko kadar koli.</span></label>
+<p class="nl-odgovor" role="status"></p><small><a href="/novicnik?delo=odjava">Odjava od novičnika</a> <a href="/zasebnost">Politika zasebnosti</a></small>`)});
 }
+export const unsubscribe=()=>mailCard({title:'Odjava od novičnika',text:'Vpiši naslov, na katerega dobivaš pisma. Poslali ti bomo povezavo, s katero odjavo potrdiš, da te ne more odjaviti kdo drug.',
+  body:mailForm('odjava','Naprej','<p class="nl-odgovor" role="status"></p><small>Hitreje gre s povezavo za odjavo na dnu vsakega pisma.</small>')});

@@ -5,7 +5,7 @@ import {btn,link,errText} from './ui.js';
 
 const root=document.getElementById('adminRoot');
 // [pot, ime, samo za lastnika strani]
-const NAV=[['','Pregled'],['clanki','Članki'],['postavitev','Prva stran'],['komentarji','Komentarji'],['rubrike','Rubrike',1],['uporabniki','Uporabniki',1],['nastavitve','Nastavitve',1],['orodja','Orodja',1]];
+const NAV=[['','Pregled'],['clanki','Članki'],['postavitev','Prva stran'],['komentarji','Komentarji'],['novicnik','Novičnik',1],['rubrike','Rubrike',1],['uporabniki','Uporabniki',1],['nastavitve','Nastavitve',1],['orodja','Orodja',1]];
 const editor=()=>import('./editor.js').then(m=>m.renderEditor);
 const VIEWS={
   '':()=>import('./articles.js').then(m=>m.renderOverview),
@@ -13,6 +13,7 @@ const VIEWS={
   nov:editor,'nova-stran':editor,uredi:editor,
   postavitev:()=>import('./layout.js').then(m=>m.renderLayout),
   komentarji:()=>import('./comments.js').then(m=>m.renderComments),
+  novicnik:()=>import('./newsletter.js').then(m=>m.renderNewsletter),
   rubrike:()=>import('./categories.js').then(m=>m.renderCategories),
   uporabniki:()=>import('./users.js').then(m=>m.renderUsers),
   nastavitve:()=>import('./settings.js').then(m=>m.renderSettings),
@@ -40,7 +41,7 @@ async function frame(){
 async function route(){
   if(!main)return;
   const hash=location.hash||'#/';
-  if(dirty&&hash!==shown&&dirty()&&!confirm('Spremembe še niso shranjene. Vseeno zapustim članek? Kopija ostane v tem brskalniku.')){history.replaceState(null,'',shown);return}
+  if(dirty&&hash!==shown&&dirty()&&!confirm('Spremembe še niso shranjene. '+(IN[shown.slice(2).split('/')[0]]?'Vseeno zapustim članek? Kopija ostane v tem brskalniku.':'Vseeno zapustim stran?')+'')){history.replaceState(null,'',shown);return}
   dirty=null;shown=hash;
   const [path,qs]=hash.slice(2).split('?'),[name,arg]=path.split('/'),at=IN[name]||name;
   if(OLD[name]){location.replace('#/'+OLD[name]);return} // zaznamki iz prejšnje različice

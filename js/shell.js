@@ -276,6 +276,3 @@ if(who){
   byId('account').firstChild.addEventListener('click',()=>loadAuth().then(A=>A.authReady).then(()=>byId('account').firstChild.click(),()=>openAuth('in')),{once:true});
 }
 if(new URLSearchParams(location.search).has('prijava'))openAuth('in');
-
-// Obrazci z data-popup (novičnik): po oddaji odpri stran storitve v oknu (brez inline onsubmit, zaradi CSP)
-document.querySelectorAll('form[data-popup]').forEach(f=>f.addEventListener('submit',()=>window.open(f.dataset.popup,'popupwindow')));

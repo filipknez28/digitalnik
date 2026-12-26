@@ -12,6 +12,7 @@ Besedila, slike in nastavitve urejaš v **nadzorni plošči** (`/admin`). Kode z
 | **Članki** | Pišeš, urejaš, načrtuješ, podvajaš, umikaš in vračaš iz koša. **Stalne strani** (O nas, Oglaševanje …) imajo svoj zavihek in se same pokažejo v nogi. |
 | **Prva stran** | Udarno, glavna novica, izpostavljeno in priporočila. Vse lahko časovno omejiš; prazno se zapolni samo. |
 | **Komentarji** | Pregled prijavljenih, skrivanje z razlogom, izbris, blokada računa ali omrežja. Gumb »Obveščaj me« na tej napravi vklopi obvestila o prijavljenih komentarjih. |
+| **Novičnik** | Sestaviš pismo iz člankov, ga vidiš v predogledu, pošlješ preizkus sebi in nato naročnikom. Seznam naročnikov, izvoz in odstranitev naslova. |
 | **Rubrike** | Dodajanje, ime, opis, vrstni red. Ob izbrisu se članki preselijo, stara povezava pa preusmeri. |
 | **Uporabniki** | Iskanje, blokada in dodajanje urednikov. |
 | **Nastavitve** | Obvestilo na vrhu, družbena omrežja, komentarji da/ne, štetje ogledov in »Najbolj brano«, novičnik, izdajatelj, avtorji. |
@@ -32,7 +33,17 @@ V urejevalniku: slike se vedno prikažejo cele, z napisom, virom in opisom; gale
 **Vercel** (*Settings → Environment Variables*, okolje Production)
 - `FIREBASE_SERVICE_ACCOUNT`: celotna vsebina JSON (Firebase → Project settings → Service accounts → Generate new private key) ali njen zapis base64. Brez nje stran deluje, komentarji in sprotna osvežitev pa ne.
 - `IP_HASH_SECRET` (ni obvezno): dolg naključen niz za zgoščevanje IP-naslovov.
+- `RESEND_API_KEY`: ključ za pošiljanje novičnika (glej spodaj). Brez njega je obrazec za prijavo skrit, vse drugo deluje.
+- `NOVICNIK_OD` (ni obvezno): drug pošiljatelj, na primer `Digitalnik <pisma@digitalnik.top>`; privzeto je `novice@digitalnik.top`.
 - Ključa JSON nikoli ne shranjuj v git (`.gitignore` ga ščiti).
+
+**Novičnik** (Resend; brezplačno do 100 sporočil na dan in 3.000 na mesec, decembra 2026)
+1. Na [resend.com](https://resend.com) naredi račun in pod *Domains* dodaj `digitalnik.top` (regija Ireland).
+2. Zapise DNS, ki jih izpiše, dodaj tam, kjer urejaš DNS domene, in klikni *Verify*.
+3. Pod *API Keys* naredi ključ s pravico *Sending access*, ga na Vercelu shrani kot `RESEND_API_KEY` (Production) in stran znova objavi.
+4. V nadzorni plošči odpri *Novičnik → Novo pismo → Pošlji preizkus meni*.
+
+Odgovori bralcev pridejo na e-pošto iz *Nastavitve → Izdajatelj*. Ko je dnevna količina porabljena, se pošiljanje ustavi in ga naslednji dan nadaljuješ z enim klikom.
 
 **Iskalniki**: v Google Search Console in Bing Webmaster Tools oddaj `sitemap.xml` in `sitemap-news.xml`.
 
@@ -50,6 +61,7 @@ Varnostna kopija člankov, rubrik in nastavitev nastane sama, največ enkrat na 
 
 - `api/page.mjs`: vse javne strani, XML in podatki za skripte (naslove nanj usmeri `vercel.json`); `api/_html.mjs` ovoj strani, `api/_feeds.mjs` XML, `api/_index.mjs` kazalo člankov, `api/_db.mjs` dostop do baze.
 - `api/comment.mjs`: objava komentarjev (preveri prijavo, blokade in hitrost). `api/refresh.mjs`: osveži stran po spremembi v nadzorni plošči. `api/ogled.mjs` in `api/_stats.mjs`: štetje ogledov. `api/kopija.mjs` in `api/_kopije.mjs`: varnostne kopije. `api/obvestila.mjs` in `obvestila.js`: obvestila urednikom (Web Push brez vsebine, brez zunanjega računa).
+- `api/novicnik.mjs`: prijava, potrditev in odjava (`/novicnik`). `api/pisma.mjs`: osnutki in pošiljanje za nadzorno ploščo. `api/_pismo.mjs`: videz e-sporočil. `api/_posta.mjs`: klic ponudnika in podpisane povezave; ob menjavi ponudnika popraviš samo `post()`.
 - `js/render.mjs`: prikaz novic. Uporabljajo ga strežnik, brskalnik in predogled v nadzorni plošči, zato je novica povsod enaka. `js/clean.mjs`: čiščenje besedil (varnost in zgradba).
 - `js/shell.js` glava, meni, prijava in iskanje; `js/enhance.js` dodatki na straneh; `js/comments.js`, `js/profile.js`, `js/auth.js`; `js/admin/` nadzorna plošča.
 - `css/base.css` osnova, `css/portal.css` javne strani, `css/admin.css` nadzorna plošča.
@@ -65,12 +77,14 @@ Strežnik ima seznam vseh člankov pripravljen v pomnilniku in shranjen v `siste
 - Zunanje povezave v člankih so navadne, v oglasnih vsebinah pa `sponsored nofollow`. Za plačane povezave zato vedno izberi vrsto »Oglasna vsebina«.
 
 ### Podatki v bazi
-`articles` (članki, stalne strani `kind:'page'`, prejšnje različice `status:'version'`), `categories`, `layout` (`home` prva stran, `site` nastavitve, `stanje`, `kopija`), `comments`, `commentMeta` (zgoščen IP, 30 dni), `users`, `bans`, `ipbans`, `sistem`, `statistika`, `kopije` in `naprave` (samo strežnik). Stanja članka: `published`, `scheduled`, `draft`, `trash`, `version`.
+`articles` (članki, stalne strani `kind:'page'`, prejšnje različice `status:'version'`), `categories`, `layout` (`home` prva stran, `site` nastavitve, `stanje`, `kopija`), `comments`, `commentMeta` (zgoščen IP, 30 dni), `users`, `bans`, `ipbans`, `sistem`, `statistika`, `kopije`, `naprave`, `narocniki` in `pisma` (samo strežnik). Stanja članka: `published`, `scheduled`, `draft`, `trash`, `version`.
 
 ### Prikaz novic: tri pravila
 1. **Slika je vedno cela.** Okvir dobi razmerje slike; v zidu (`wall()`) so plošče široke v razmerju svojih slik, zato so slike v vrsti enako visoke in neobrezane.
 2. **Ena barva.** Meta zelena iz logotipa (`--mint`). Rožnata (`--signal`) je samo za »Udarno«, opozorila in piko.
 3. **Pika iz logotipa** zaključi velike naslove in loči kratke novice. Naslovi z `?`, `!` ali `…` je ne dobijo.
+
+Animacija v e-sporočilu ob prijavi (`posta-pismo.gif`) je narejena z Remotionom; vir in ukaz za nov izris sta v `animacije/`.
 
 Pisavi Bricolage Grotesque in Schibsted Grotesk (obe OFL) gostujeta v `/fonts`. Ob zamenjavi `og.png` povečaj `?v=` v HTML in `api/_html.mjs`.
 

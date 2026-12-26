@@ -6,7 +6,8 @@ import {cleanHTML} from '../js/clean.mjs';
 import {SITE} from '../js/site.js';
 import {getDoc,query,q,configured,purger,json} from './_db.mjs';
 import {load,full,WRITES} from './_index.mjs';
-import {page,broken,shellData,newsletterOf,ogImage,OG_DEFAULT,PUBLISHER,TAG_MIN} from './_html.mjs';
+import {page,broken,shellData,ogImage,OG_DEFAULT,PUBLISHER,TAG_MIN} from './_html.mjs';
+import {open} from './_posta.mjs';
 import * as feeds from './_feeds.mjs';
 
 const {ORIGIN,esc}=R;
@@ -151,7 +152,7 @@ async function staticPage(c,slug){
 function home(c){
   const soc=R.socialLinks(c.site).map(l=>l[0]),h=R.home({items:c.list,home:c.home,top:c.top},c);
   const desc='Digitalnik je slovenski tehnološki medij: novice in mnenja o umetni inteligenci, telefonih, igrah in internetu. Tehnologija, ki jo razumeš.';
-  return {here:'/',top:h.breaking,main:`<div id="hero">${h.hero}</div>\n${h.rest}${R.newsletter(newsletterOf(c.site))}`,
+  return {here:'/',top:h.breaking,main:`<div id="hero">${h.hero}</div>\n${h.rest}${R.newsletter(open(c.site))}`,
     meta:{title:'Digitalnik | Tehnologija, ki jo razumeš.',desc,path:'/',ld:[
       {...LD,...WEBSITE,alternateName:'Digitalnik.top',inLanguage:'sl-SI',publisher:{'@id':ORIGIN+'/#org'},potentialAction:{'@type':'SearchAction',target:{'@type':'EntryPoint',urlTemplate:ORIGIN+'/iskanje?q={search_term_string}'},'query-input':'required name=search_term_string'}},
       {...LD,...PUBLISHER,description:'Slovenski tehnološki medij: AI, telefoni, igre in internet. Tehnologija, ki jo razumeš.',sameAs:soc.length?soc:undefined,
