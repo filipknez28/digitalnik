@@ -8,6 +8,8 @@ export const PUBLISHER={'@type':'NewsMediaOrganization','@id':ORIGIN+'/#org',nam
 export const ogImage=(url,h=630)=>!url?OG_DEFAULT:isCld(url)?url.replace('/upload/',`/upload/c_fill,g_auto,w_1200,h_${h},f_jpg,q_auto/`):new URL(url,ORIGIN).href;
 /** Stran oznake gre v iskalnike in sitemap šele s toliko članki; z manj je skoraj prazna. */
 export const TAG_MIN=3;
+/** Enako velja za slovarček. */
+export const TERMS_MIN=5;
 const safeJson=o=>JSON.stringify(o).replace(/</g,'\\u003c').replace(/\u2028|\u2029/g,'');
 
 /** Blok meta oznak; isti format kot v statičnih HTML datotekah. */
@@ -46,7 +48,7 @@ const HEAD=`<link rel="alternate" type="application/rss+xml" title="Digitalnik" 
 export const shellData=(d,pages)=>({
   cats:d.cats.map(({slug,name,showInHeader})=>({slug,name,showInHeader})),
   pages:pages.map(p=>({kind:'page',slug:p.slug,title:p.title})),
-  site:{social:d.site.social||{},notice:d.site.notice||null,comments:d.site.comments!==false,stats:d.site.stats===true,publisher:d.site.publisher||null,newsletter:open(d.site)}
+  site:{social:d.site.social||{},notice:d.site.notice||null,comments:d.site.comments!==false,stats:d.site.stats===true,publisher:d.site.publisher||null,newsletter:open(d.site),questions:d.site.questions!==false,glossary:!!(d.terms&&d.terms.length)}
 });
 export function page({meta,main,here='',shell,top='',now}){
   return `<!DOCTYPE html>

@@ -3,6 +3,7 @@ import {el,CATS,catName,fmtDateTime,articleUrl,sklon,store} from '../util.js';
 import {search as match} from '../render.mjs';
 import {db,collection,where,count,one,many,limit,query,listArticles,stateOf,STATE,publish,withdraw,trash,erase,duplicate,patch,serverTimestamp,serverInfo,ms,changed} from './api.js';
 import {btn,link,head,busy,toast,errText,articles} from './ui.js';
+import {newQuestions} from './questions.js';
 import {views,viewsBox,viewsText} from './views.js';
 
 /* ------- pregled ------- */
@@ -22,6 +23,8 @@ export async function renderOverview(page,{role}){
   stat('Objavljeno',pub,'#/clanki');stat('Načrtovano',plan.length,'#/clanki?z=nacrtovano');stat('Osnutki',drafts.length,'#/clanki?z=osnutki');
   stat('Komentarji',com,'#/komentarji');stat('Prijavljeni komentarji',rep,'#/komentarji?f=prijavljeni');stat('Skriti komentarji',hid,'#/komentarji?f=skriti');
   if(usr!==null)stat('Registrirani bralci',usr,'#/uporabniki');
+
+  newQuestions().then(n=>{if(n)stat('Nova vprašanja',n,'#/vprasanja')}).catch(e=>console.warn('vprašanja:',e)); // ne zadržuje strani
 
   const list=(title,rows)=>{
     if(!rows.length)return;

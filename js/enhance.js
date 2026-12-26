@@ -2,6 +2,7 @@
 import {el,relTime,store} from './util.js';
 import {ICON} from './render.mjs';
 import {openDialog,shell} from './shell.js';
+import './saved.js';
 
 /* ------- slike: brez znanih mer in slike, ki se ne naložijo ------- */
 function fit(i){ // okvir dobi razmerje slike
@@ -106,6 +107,46 @@ document.querySelectorAll('img[data-polna]').forEach(i=>{
   i.addEventListener('click',()=>zoom(i));
   i.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();zoom(i)}});
 });
+
+/* ------- slovarček: razlaga ob izrazu ------- */
+const words=document.querySelectorAll('a.izraz');
+if(words.length&&'popover' in HTMLElement.prototype){
+  const tip=el('div','razlaga');let on=null;
+  tip.popover='auto';tip.id='razlaga';tip.tabIndex=-1;tip.setAttribute('role','dialog');tip.setAttribute('aria-labelledby','razlaga-h');document.body.append(tip);
+  const place=()=>{ // pod izrazom, če je tam dovolj prostora, sicer nad njim
+    const r=on.getClientRects()[0],w=tip.offsetWidth,h=tip.offsetHeight,room=document.documentElement.clientWidth;
+    tip.style.left=Math.max(12,Math.min(room-w-12,r.left+r.width/2-w/2))+'px';
+    tip.style.top=(r.bottom+h+20>innerHeight&&r.top-h-10>0?r.top-h-10:r.bottom+10)+'px';
+  };
+  words.forEach(a=>{
+    a.setAttribute('role','button');a.setAttribute('aria-haspopup','dialog');a.setAttribute('aria-expanded','false');
+    const open=()=>{
+      const t=el('b',null,a.dataset.izraz),all=el('a',null,'Cel slovarček');t.id='razlaga-h';all.href=a.getAttribute('href');
+      tip.replaceChildren(t,el('p',null,a.dataset.razlaga),all);on=a;tip.showPopover();place();a.setAttribute('aria-expanded','true');tip.focus({preventScroll:true});
+    };
+    let was=false; // klik na odprt izraz ga zapre: brskalnik okno skrije že ob pritisku
+    a.addEventListener('pointerdown',()=>{was=on===a&&tip.matches(':popover-open')});
+    a.addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;e.preventDefault();if(was){was=false;return}open()});
+    a.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();open()}});
+  });
+  tip.addEventListener('toggle',e=>{if(e.newState==='closed'&&on)on.setAttribute('aria-expanded','false')});
+  const follow=()=>{if(on&&tip.matches(':popover-open')){const r=on.getBoundingClientRect();r.bottom<0||r.top>innerHeight?tip.hidePopover():place()}};
+  addEventListener('scroll',follow,{passive:true});addEventListener('resize',follow);
+}
+
+/* ------- vprašanje za Digitalnik ------- */
+document.querySelectorAll('form[data-vprasanje]').forEach(f=>f.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const b=f.querySelector('button'),out=f.querySelector('.msg');
+  if(b.getAttribute('aria-busy'))return;
+  b.setAttribute('aria-busy','true');out.className='msg';out.textContent='Pošiljam …';
+  try{
+    const r=await fetch(f.getAttribute('action'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(f)))}),j=await r.json();
+    out.className='msg '+(r.ok?'ok':'err');out.replaceChildren(el('b',null,j.title+'.'),' '+j.text);
+    if(r.ok)f.reset();
+  }catch(err){console.warn(err);out.className='msg err';out.textContent='Povezava ne deluje. Preveri internet in poskusi znova.'}
+  b.removeAttribute('aria-busy');
+}));
 
 /* ------- črta pod glavo: koliko članka je prebranega (do konca besedila, brez komentarjev in sorodnih člankov) ------- */
 const text=document.querySelector('#article .art-body'),bar=document.querySelector('.site-head');
