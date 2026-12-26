@@ -1,5 +1,9 @@
 /* Digitalnik — javne strani: naslovnica, članek, rubrika, iskanje, komentarji */
 
+/* napredek branja članka, na spodnjem robu glave */
+.napredek{position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--mint);transform:scaleX(0);transform-origin:0 50%;pointer-events:none}
+.napredek[hidden],.locked .napredek{display:none}
+
 /* udarno */
 .breaking{background:var(--signal);color:var(--bg-deep)}
 .breaking .wrap{display:flex;gap:14px;align-items:baseline;padding-top:10px;padding-bottom:10px}
