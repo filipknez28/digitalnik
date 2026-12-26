@@ -344,7 +344,11 @@ export function footer({cats=[],site={},pages=[]}={}){
 export function notice(site,now=Date.now()){
   const n=site&&site.notice;
   if(!n||!n.text||(n.until&&toDate(n.until).getTime()<=now))return'';
-  return `<div class="obvestilo"><div class="wrap">${/^(https:\/\/|\/)/.test(n.url||'')?`<a href="${esc(n.url)}">${esc(n.text)}</a>`:esc(n.text)}</div></div>`;
+  // besedilo teče proti levi: dve enaki polovici, vsaka širša od zaslona, da se zanka ne vidi; bralnik zaslona prebere le prvo
+  const url=/^(https:\/\/|\/)/.test(n.url||'')?esc(n.url):'',len=n.text.length*8.5+72,many=Math.min(60,Math.ceil(2600/len));
+  const one=first=>`<span${first?'':' aria-hidden="true"'}>${url?`<a href="${url}"${first?'':' tabindex="-1"'}>${esc(n.text)}</a>`:esc(n.text)}</span>`;
+  const half=first=>`<div>${one(first)}${one(false).repeat(many-1)}</div>`;
+  return `<div class="obvestilo tece"><div class="trak" style="--cas:${Math.round(many*len/60)}s">${half(true)}${half(false)}</div></div>`;
 }
 /** Novičnik (Buttondown). user = ime računa pri ponudniku. */
 export function newsletter(user){

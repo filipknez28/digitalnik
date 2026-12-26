@@ -22,7 +22,7 @@ export async function renderSettings(page){
   const url=(v,name)=>{if(!v)return '';const u=fixUrl(v);if(!/^https?:/.test(u))throw new Error(`Povezava pri »${name}« ni pravilna. Začne naj se s https://.`);return u.replace(/^http:/,'https:')};
 
   const n=s.notice||{};
-  section('Obvestilo na vrhu strani','Vrstica nad vsako stranjo, na primer za nagradno igro ali vzdrževanje. Prazno besedilo jo skrije.',{
+  section('Obvestilo na vrhu strani','Besedilo teče na vrhu vsake strani in ostane vidno tudi med drsenjem, na primer za nagradno igro ali vzdrževanje. Prazno besedilo jo skrije.',{
     text:{label:'Besedilo',value:n.text,max:160},url:{label:'Povezava (ni obvezna)',value:n.url,placeholder:'https:// ali /clanek/…'},until:{label:'Prikazuj do',type:'datetime-local',value:localInput(n.until)}
   },v=>{
     const u=v.url?fixUrl(v.url):'';if(v.url&&!u)throw new Error('Povezava ni pravilna.');
