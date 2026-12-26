@@ -213,7 +213,7 @@ const attrs=a=>Object.keys(a).map(k=>a[k]===''&&k!=='alt'?' '+k:` ${k}="${esc(a[
 function write(o,opt){
   if(isText(o))return txt(o.x);
   let a=o.a;
-  if(o.n==='a'&&/^https?:/i.test(a.href))a={href:a.href,target:'_blank',rel:(opt.ad?'sponsored ':'')+'noopener noreferrer nofollow'};
+  if(o.n==='a'&&/^https?:/i.test(a.href))a={href:a.href,target:'_blank',rel:opt.ad?'sponsored noopener noreferrer nofollow':'noopener noreferrer'};
   if(o.n==='iframe')a={src:a.src,title:a.title,loading:'lazy',allowfullscreen:'',referrerpolicy:'strict-origin-when-cross-origin'};
   if(o.n==='img'){
     a={...a,loading:'lazy'};

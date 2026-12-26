@@ -80,6 +80,10 @@
     {
       "source": "/podcast.xml",
       "destination": "/api/page?t=podcast"
+    },
+    {
+      "source": "/llms.txt",
+      "destination": "/api/page?t=llms"
     }
   ],
   "functions": {

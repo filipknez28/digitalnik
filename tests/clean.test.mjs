@@ -27,9 +27,9 @@ test('naslovi povezav',()=>{
   for(const u of ['javascript:x','data:text/html,x','//zlo.si','/\\zlo.si','https://a.si/"x','mailto:a@b.si',''])assert.equal(safeUrl(u),null);
   assert.equal(safeUrl('mailto:a@b.si',true),'mailto:a@b.si');
   enako('<p><a href="https://www.digitalnik.top/clanek/x">a</a></p>','<p><a href="/clanek/x">a</a></p>');
-  enako('<p><a href="https://a.si">a</a></p>','<p><a href="https://a.si" target="_blank" rel="noopener noreferrer nofollow">a</a></p>');
+  enako('<p><a href="https://a.si">a</a></p>','<p><a href="https://a.si" target="_blank" rel="noopener noreferrer">a</a></p>');
   assert.match(cleanHTML('<a href="https://a.si">a</a>',{ad:true}),/rel="sponsored noopener noreferrer nofollow"/);
-  enako('<a href="https://a.si"><a href="https://b.si">x</a></a>','<p><a href="https://b.si" target="_blank" rel="noopener noreferrer nofollow">x</a></p>');
+  enako('<a href="https://a.si"><a href="https://b.si">x</a></a>','<p><a href="https://b.si" target="_blank" rel="noopener noreferrer">x</a></p>');
 });
 test('slike, videi in preglednice',()=>{
   enako('<figure><img src="/a.jpg" width="3" height="2" alt="b"><figcaption><p>Napis</p></figcaption></figure>','<figure><img src="/a.jpg" alt="b" width="3" height="2" loading="lazy"><figcaption>Napis</figcaption></figure>');

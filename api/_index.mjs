@@ -11,6 +11,7 @@
 import zlib from 'node:zlib';
 import {getDoc,query,count,commit,configured,versionOf,q} from './_db.mjs';
 import {popular} from './_stats.mjs';
+import {announce} from './_indexnow.mjs';
 import {isCld,isLive,toDate} from '../js/render.mjs';
 
 const SCHEMA=1,PART=700000,QUICK=5000,DEEP=6e5,DAY=864e5;
@@ -121,11 +122,13 @@ async function refresh(force){
 /** Načrtovan članek, ki mu je prišel čas, dobi stanje »objavljeno«. Bralci ga vidijo že prej, to je samo red v bazi. */
 async function promote(d){
   if(!WRITES)return;
-  for(const a of d.items.filter(a=>a.status==='scheduled'&&isLive(a))){
+  const due=d.items.filter(a=>a.status==='scheduled'&&isLive(a));
+  for(const a of due){
     delete a.status;
     const x=await getDoc('articles/'+a.id);
     if(x&&x.status==='scheduled'&&isLive(x))await commit([{path:'articles/'+a.id,merge:true,if:versionOf(x),data:{status:'published'}}]);
   }
+  if(due.length)await announce(due,{all:true}).catch(e=>console.warn('indexnow:',e.message));
 }
 /** Rezerva brez servisnega računa: zadnjih 300 člankov, kot jih vidi obiskovalec. */
 async function open(){
