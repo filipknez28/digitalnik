@@ -16,7 +16,7 @@ test('datoteke v HTML in slogih obstajajo',()=>{
   for(const f of [...seznam('.',/\.html$/),...seznam('css',/\.css$/),'api/_html.mjs','site.webmanifest'])
     for(const [,u] of beri(f).matchAll(/(?:href="|src="|"src": "|url\("?)(\/[\w./-]+\.\w+)/g))
       assert.ok(je(u.slice(1))||/^\/(rss|sitemap|podcast)[\w-]*\.xml$/.test(u),f+' → '+u);
-  for(const f of ['og.png','podcast.png','icon-512.png','favicon.ico','404.html','robots.txt'])assert.ok(je(f),f);
+  for(const f of ['og.png','kvadrat.png','podcast.png','icon-512.png','favicon.ico','404.html','robots.txt'])assert.ok(je(f),f);
 });
 test('nastavitve so veljavni JSON in preusmeritve kažejo na funkcije',()=>{
   for(const f of ['vercel.json','package.json','site.webmanifest','firestore.indexes.json'])JSON.parse(beri(f));

@@ -1,6 +1,6 @@
 // XML: sitemap.xml, sitemap-news.xml (Google News), rss.xml in podcast.xml; llms.txt za pomočnike z umetno inteligenco
 import {ORIGIN,esc as escHtml,articleUrl,catUrl,tagUrl,authorUrl,slugify,iso,toDate,isAd,plain} from '../js/render.mjs';
-import {ogImage,TAG_MIN} from './_html.mjs';
+import {ogImage,SQUARE,TAG_MIN} from './_html.mjs';
 import {SITE} from '../js/site.js';
 
 const XML='<?xml version="1.0" encoding="UTF-8"?>\n';
@@ -16,7 +16,7 @@ const nameOf=(d,slug)=>{const c=d.cats.find(c=>c.slug===slug);return c?c.name:''
 export function sitemap(d,list,pages){
   const url=(path,mod,img)=>`<url><loc>${esc(ORIGIN+path)}</loc>${mod?`<lastmod>${iso(mod)}</lastmod>`:''}${img?`<image:image><image:loc>${esc(abs(img))}</image:loc></image:image>`:''}</url>`;
   const last=list[0]&&list[0].publishedAt;
-  const out=[url('/',last),url('/arhiv',last)];
+  const out=[url('/',last,SQUARE.url),url('/arhiv',last)];
   d.cats.forEach(c=>{const n=list.find(a=>a.category===c.slug);if(n)out.push(url(catUrl(c.slug),n.publishedAt))});
   const groups=(keys,path,min)=>{ // seznam je urejen po datumu, zato je prvi članek najnovejši
     const m=new Map();

@@ -6,7 +6,7 @@ import {cleanHTML} from '../js/clean.mjs';
 import {SITE} from '../js/site.js';
 import {getDoc,query,q,configured,purger,json} from './_db.mjs';
 import {load,full,WRITES} from './_index.mjs';
-import {page,broken,shellData,ogImage,OG_DEFAULT,PUBLISHER,TAG_MIN} from './_html.mjs';
+import {page,broken,shellData,ogImage,PUBLISHER,SQUARE,TAG_MIN} from './_html.mjs';
 import {open,isEarly} from './_posta.mjs';
 import {tick,later} from './_poslji.mjs';
 import * as feeds from './_feeds.mjs';
@@ -45,7 +45,7 @@ function articleMeta(a,body,c,now){
   const cat=c.cats.find(x=>x.slug===a.category),upd=R.toDate(a.revisedAt)>R.toDate(a.publishedAt)?a.revisedAt:a.publishedAt;
   const cld=cover&&R.isCld(a.cover.url),sec=Math.round((a.audioMeta||{}).sec||0);
   const ld=[{
-    ...LD,'@type':isType(a),'@id':ORIGIN+url+'#clanek',headline:R.clip(a.title||'',110),description:desc,image:cld?[675,900,1200].map(h=>ogImage(a.cover.url,h)):[cover?ogImage(a.cover.url):OG_DEFAULT], // 16:9, 4:3 in 1:1
+    ...LD,'@type':isType(a),'@id':ORIGIN+url+'#clanek',headline:R.clip(a.title||'',110),description:desc,image:cld?[675,900,1200].map(h=>ogImage(a.cover.url,h)):[cover?ogImage(a.cover.url):SQUARE.url], // 16:9, 4:3 in 1:1
     datePublished:R.iso(a.publishedAt)||undefined,dateModified:R.iso(upd)||undefined,
     author:person(c,a.author),
     publisher:PUBLISHER,mainEntityOfPage:{'@type':'WebPage','@id':ORIGIN+url},articleSection:cat?cat.name:'Novice',keywords:(a.tags||[]).join(', ')||undefined,
@@ -160,7 +160,7 @@ async function staticPage(c,slug){
   const raw=cleanHTML(a.body),url=R.articleUrl(a),type={'o-nas':'AboutPage',kontakt:'ContactPage'}[a.slug]||'WebPage';
   return {here:url,main:`<article class="stalna">${R.pageHead(a.title,a.dek)}${R.articleCover(a)}<div class="art-col"><div class="art-body"><div class="prose">${cleanHTML(raw,{show:true})}</div></div></div></article>`,
     meta:{title:(a.seoTitle||a.title)+' | Digitalnik',desc:R.clip(a.dek||R.plain(raw),160)||a.title,path:url,image:R.hasCover(a)?ogImage(a.cover.url):'',index:!a.test,
-      ld:[{...LD,'@type':type,name:a.title,url:ORIGIN+url,inLanguage:'sl-SI',isPartOf:WEBSITE,...(type==='WebPage'?{publisher:PUBLISHER}:{mainEntity:PUBLISHER})},crumbs([[a.title,url]])]},cc:cache(60,600)};
+      ld:[{...LD,'@type':type,name:a.title,url:ORIGIN+url,inLanguage:'sl-SI',isPartOf:WEBSITE,primaryImageOfPage:R.hasCover(a)?undefined:SQUARE,...(type==='WebPage'?{publisher:PUBLISHER}:{mainEntity:PUBLISHER})},crumbs([[a.title,url]])]},cc:cache(60,600)};
 }
 function home(c){
   const soc=R.socialLinks(c.site).map(l=>l[0]),h=R.home({items:c.list,home:c.home,top:c.top},c);
@@ -168,6 +168,7 @@ function home(c){
   return {here:'/',top:h.breaking,main:`<div id="hero">${h.hero}</div>\n${h.rest}${R.newsletter(open(c.site))}`,
     meta:{title:'Digitalnik | Tehnologija, ki jo razumeš.',desc,path:'/',ld:[
       {...LD,...WEBSITE,alternateName:'Digitalnik.top',inLanguage:'sl-SI',publisher:{'@id':ORIGIN+'/#org'},potentialAction:{'@type':'SearchAction',target:{'@type':'EntryPoint',urlTemplate:ORIGIN+'/iskanje?q={search_term_string}'},'query-input':'required name=search_term_string'}},
+      {...LD,'@type':'WebPage','@id':ORIGIN+'/#stran',url:ORIGIN+'/',name:'Digitalnik',description:desc,inLanguage:'sl-SI',isPartOf:{'@id':WEBSITE['@id']},about:{'@id':PUBLISHER['@id']},primaryImageOfPage:SQUARE},
       {...LD,...PUBLISHER,description:'Slovenski tehnološki medij: AI, telefoni, igre in internet. Tehnologija, ki jo razumeš.',sameAs:soc.length?soc:undefined,
         email:(c.site.publisher||{}).email||SITE.email,knowsLanguage:'sl',areaServed:{'@type':'Country',name:'Slovenija'}}
     ]}};
