@@ -30,6 +30,7 @@ test('prijava velja šele po potrditvi, povezava sama ne spremeni ničesar',asyn
   const d=()=>baza.get('narocniki/'+idOf('ana@primer.si'));
   assert.equal(d().status,'caka');assert.equal(stanje.posta.length,1);assert.deepEqual(stanje.posta[0].to,['ana@primer.si']);
   assert.equal(await prijava('ana@primer.si'),'poslano');assert.equal(stanje.posta.length,1); // ponovljena prijava ne pošlje še enega
+  assert.match(stanje.posta[0].html,/posta-pismo\.gif/);
   const url=pot(stanje.posta[0].html);
   assert.match((await klic(novicnik,url)).telo,/<form[^>]+method="post"/);assert.equal(d().status,'caka');
   assert.equal((await objavi(url.replace(/z=./,'z=g'),{})).status,400);

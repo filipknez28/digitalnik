@@ -84,6 +84,8 @@ Strežnik ima seznam vseh člankov pripravljen v pomnilniku in shranjen v `siste
 2. **Ena barva.** Meta zelena iz logotipa (`--mint`). Rožnata (`--signal`) je samo za »Udarno«, opozorila in piko.
 3. **Pika iz logotipa** zaključi velike naslove in loči kratke novice. Naslovi z `?`, `!` ali `…` je ne dobijo.
 
+Animacija v e-sporočilu ob prijavi (`posta-pismo.gif`) je narejena z Remotionom; vir in ukaz za nov izris sta v `animacije/`.
+
 Pisavi Bricolage Grotesque in Schibsted Grotesk (obe OFL) gostujeta v `/fonts`. Ob zamenjavi `og.png` povečaj `?v=` v HTML in `api/_html.mjs`.
 
 ### Preizkusi
