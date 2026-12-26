@@ -3,7 +3,7 @@
 //   shrani {id?,pismo}             osnutek; vrne id            brisi {id}  izbriše osnutek
 //   predogled {pismo}              HTML sporočila              preizkus {pismo}  pošlje samo lastniku
 //   poslji {id}                    naslednja skupina naročnikov; plošča kliče, dokler ni vse poslano
-//   naslovi                        potrjeni naslovi (izvoz)    odstrani {email}  izbriše naročnika
+//   naslovi                        potrjeni in čakajoči naslovi    odstrani {email}  izbriše naročnika
 import crypto from 'node:crypto';
 import {configured,verifyIdToken,roleOf,getDoc,query,count,commit,remove,q,versionOf,json,readBody} from './_db.mjs';
 import {load,WRITES} from './_index.mjs';
@@ -24,6 +24,15 @@ async function render(p){
 }
 const fill=(m,off)=>({subject:m.subject,reply:m.reply,off,html:m.html.replaceAll(OFF.replace(/&/g,'&amp;'),off.replace(/&/g,'&amp;')),text:m.text.replaceAll(OFF,off)});
 const info=({id,subject,intro,articles,state,sent=0,total=0,at,sentAt})=>({id,subject,intro,articles,state,sent,total,at,sentAt:sentAt||null});
+
+/** Vsi naslovi v enem stanju: [naslov, čas]. */
+async function addresses(status,time){
+  const out=[];let after;
+  for(;;){
+    const l=await query(q('narocniki',[['status','==',status]],{order:'__name__',limit:500,...(after?{after}:{})}));
+    out.push(...l.map(x=>[x.email,x[time]]));if(l.length<500)return out;after=l[l.length-1].id;
+  }
+}
 
 /** Pošlje eno skupino. Mesto v seznamu se shrani po vsaki, zato se prekinjeno pošiljanje nadaljuje tam, kjer je obstalo. */
 async function step(id){
@@ -64,9 +73,8 @@ export default async function handler(req,res){
     }
     if(b.delo==='predogled')return json(res,200,{html:(await render(draft(b.pismo))).html});
     if(b.delo==='naslovi'){
-      const out=[];let after;
-      for(;;){const l=await query(q('narocniki',OK,{order:'__name__',limit:500,...(after?{after}:{})}));out.push(...l.map(x=>[x.email,x.potrjenAt]));if(l.length<500)break;after=l[l.length-1].id}
-      return json(res,200,{list:out});
+      const [list,wait]=await Promise.all([addresses('potrjen','potrjenAt'),addresses('caka','poslanoAt')]);
+      return json(res,200,{list,wait});
     }
     if(!WRITES)return json(res,409,{error:'preview'});
     if(b.delo==='shrani'){

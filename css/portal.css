@@ -205,19 +205,20 @@
 .nl-gumb{display:inline-block;background:var(--bg-deep);color:var(--mint);border:0;border-radius:99px;padding:14px 28px;font-weight:700;font-size:17px;cursor:pointer}
 .nl-gumb:hover{background:var(--raised);color:#fff}
 .nl-gumb:focus-visible{outline-color:var(--bg-deep)}
-/* pismo: med vpisovanjem pokuka višje, ob prijavi zdrsne v režo in oko pomežikne, ob odjavi odleti iz nabiralnika */
+/* pismo: med vpisovanjem pokuka višje, ob prijavi zdrsne v režo in v nabiralniku se pojavi rožnata pika (poln);
+   ob potrditvi je že notri in nič se ne premika, ob odjavi odleti iz nabiralnika */
 .nl-pismo{transition:transform .5s var(--ease)}
-.nl-oko{transform-box:fill-box;transform-origin:center}
 .nl:has(.nl-vrsta input:focus) .nl-pismo{transform:translateY(-16px) rotate(-3deg)}
-.nl:is(.poslano,.potrjen) .nl-pismo{animation:nl-noter .9s cubic-bezier(.5,0,.3,1) forwards}
-.nl:is(.poslano,.potrjen) .nl-oko{animation:nl-mezik .5s .85s 2}
-.nl:is(.potrjen) .nl-oko{fill:#f0476f}
+.nl.poslano .nl-pismo{animation:nl-noter .9s cubic-bezier(.5,0,.3,1) forwards}
+.nl.poslano .nl-oko{animation:nl-poln .2s .85s forwards}
+.nl:is(.vprasaj-potrdi,.potrjen) .nl-pismo{display:none}
+.nl:is(.vprasaj-potrdi,.potrjen) .nl-oko{fill:#f0476f}
 .nl.odjavljen .nl-pismo{animation:nl-ven 1.1s .25s cubic-bezier(.5,0,.8,.6) forwards}
 .nl.odjavljen g[clip-path]{clip-path:none}
 @keyframes nl-noter{0%{transform:none}30%{transform:translateY(-26px) rotate(-4deg)}100%{transform:translateY(100px)}}
 @keyframes nl-ven{0%{transform:none}25%{transform:translateY(8px)}100%{transform:translate(60px,-420px) rotate(24deg)}}
-@keyframes nl-mezik{50%{transform:scaleY(.08)}}
-@media(prefers-reduced-motion:reduce){.nl-pismo{transition:none}.nl .nl-pismo,.nl .nl-oko{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
+@keyframes nl-poln{to{fill:#f0476f}}
+@media(prefers-reduced-motion:reduce){.nl-pismo{transition:none}.nl .nl-pismo,.nl .nl-oko{animation-duration:.01s!important;animation-delay:0s!important}}
 @media(max-width:800px){.nl{grid-template:"uvod uvod" auto "form form" auto "x box" auto/1fr auto;border-radius:0 0 56px 0}.nl-form{padding-bottom:26px}.nl-box{width:132px;margin-right:34px}}
 @media(max-width:420px){.nl-vrsta button{padding:11px 17px}}
 .nl-stran{padding-top:clamp(20px,3vw,44px)}

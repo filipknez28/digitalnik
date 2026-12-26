@@ -25,15 +25,14 @@ export const Pismo=()=>{
   const top=SLOT-26;
   const x=X0+(CX-X0)*t,y=H-hop+(top-H)*t-Math.sin(t*Math.PI)*110+drop*(LH+30);
   const hit=f<58?0:1-spring({frame:f-58,fps:FPS,config:{damping:7,stiffness:170,mass:.6}});
-  const blink=Math.min(interpolate(f,[63,65,67],[1,.06,1],c),interpolate(f,[74,76,78],[1,.06,1],c));
   return <AbsoluteFill style={{background:DARK}}><svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
     <defs><clipPath id="reza"><rect x="0" y="0" width={W} height={f<48?H:SLOT}/></clipPath></defs>
     <g transform={`translate(${CX} ${H}) scale(${1+hit*.06} ${1-hit*.08}) translate(${-100*K} ${-250*K}) scale(${K})`}>
       <path d="M8 252V100a92 92 0 0 1 184 0v152z" fill={MINT}/>
       <rect x="38" y="118" width="124" height="9" fill={DARK}/>
-      <ellipse cx="54" cy="202" rx="22" ry={22*blink} fill={f>=65?PINK:DARK}/>
+      <circle cx="54" cy="202" r="22" fill={f>=62?PINK:DARK}/>
     </g>
     {f<61&&<g clipPath="url(#reza)"><Letter x={x} y={y} rot={360*t} sx={1+crouch*.14-stretch*.1} sy={1-crouch*.24+stretch*.14}/></g>}
   </svg></AbsoluteFill>;
 };
-registerRoot(()=><Composition id="Pismo" component={Pismo} durationInFrames={115} fps={FPS} width={W} height={H}/>);
+registerRoot(()=><Composition id="Pismo" component={Pismo} durationInFrames={90} fps={FPS} width={W} height={H}/>);

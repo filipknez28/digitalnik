@@ -12,10 +12,11 @@ const STOP={
   prazno:'Pismo je prazno. Dodaj vsaj en objavljen članek ali uvod.',
   brez:'Potrjenih naročnikov še ni.'
 };
+const SHOWN=100;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
 export async function renderNewsletter(page,{guard}){
-  const d=await api('pregled');let cur=null; // cur: odprt osnutek {id,subject,intro,articles:[{id,title}]}
+  const d=await api('pregled');let cur=null,names=null,term=''; // names: naloženi naslovi {list,wait}; cur: odprt osnutek {id,subject,intro,articles:[{id,title}]}
   page.append(head('Novičnik',btn('Novo pismo','solid',()=>open(null))));
   if(!d.ready)page.append(el('div','a-note','Pošiljanje še ni vklopljeno: na Vercelu manjka ključ RESEND_API_KEY. Pisma lahko že pišeš, obrazec za prijavo pa se bralcem pokaže, ko ključ dodaš. Navodila so v datoteki README.'));
   const work=el('div'),list=el('section','a-box'),subs=el('section','a-box');page.append(work,list,subs);
@@ -31,7 +32,25 @@ export async function renderNewsletter(page,{guard}){
       await wait(300);
     }
   }
-  async function refresh(){Object.assign(d,await api('pregled'));draw()}
+  async function refresh(){Object.assign(d,await api('pregled'));if(names)names=await api('naslovi');draw()}
+  async function drop(email){const {had}=await api('odstrani',{email});toast(had?'Naslov je izbrisan.':'Tega naslova ni na seznamu.',had?'ok':'err');await refresh()}
+
+  /* seznam naslovov se naloži šele na klik, ker prebere vsakega naročnika */
+  function addresses(){
+    const box=el('div'),ul=el('ul','a-list'),more=el('p','a-hint'),find=field({label:'Poišči naslov',type:'search',value:term});
+    const all=[...names.wait.map(x=>[...x,true]),...names.list].sort((a,b)=>new Date(b[1])-new Date(a[1]));
+    const show=()=>{
+      term=find.value;const t=term.trim().toLowerCase(),l=all.filter(x=>x[0].includes(t));
+      ul.replaceChildren(...l.slice(0,SHOWN).map(([email,at,waits])=>{
+        const li=el('li'),r=el('span','a-row-actions');
+        r.append(btn('Odstrani','small danger',async()=>{if(confirm(`Izbrišem ${email} s seznama?`))await drop(email)},'Odstrani '+email));
+        li.append(el('span','a-badge '+(waits?'':'published'),waits?'Čaka na potrditev':'Potrjen'),el('span','a-title',email),el('span','a-dim',fmtDateTime(at)),r);return li;
+      }));
+      more.textContent=!all.length?'Prijav še ni.':!l.length?'Tega naslova ni na seznamu.':l.length>SHOWN?`Prikazanih je zadnjih ${SHOWN} od ${l.length}. Ostale najdeš z iskanjem.`:'';
+    };
+    find.input.addEventListener('input',show);show();
+    if(all.length>10)box.append(find.node);box.append(ul,more);return box;
+  }
 
   function draw(){
     const ul=el('ul','a-list');
@@ -45,12 +64,13 @@ export async function renderNewsletter(page,{guard}){
       return li;
     }));
     const acts=el('div','a-actions');
-    acts.append(btn('Prenesi seznam','small',async()=>{const {list:x}=await api('naslovi');download('narocniki.csv','e-naslov,potrjeno\n'+x.map(r=>r.join(',')).join('\n'))}),
+    acts.append(btn(names?'Skrij naslove':'Pokaži naslove','small',async()=>{names=names?null:await api('naslovi');term='';draw()}),btn('Prenesi seznam','small',async()=>{const {list:x}=await api('naslovi');download('narocniki.csv','e-naslov,potrjeno\n'+x.map(r=>r.join(',')).join('\n'))}),
       btn('Odstrani naslov','small',async()=>{
         const v=await ask({title:'Odstrani naročnika',ok:'Odstrani',danger:true,text:'Za bralca, ki te prosi za izbris. Sicer se vsak odjavi sam, s povezavo v pismu.',fields:{email:{label:'E-poštni naslov',type:'email'}}});
-        if(!v)return;const {had}=await api('odstrani',{email:v.email});toast(had?'Naslov je izbrisan.':'Tega naslova ni na seznamu.',had?'ok':'err');await refresh();
+        if(v)await drop(v.email);
       }));
     subs.replaceChildren(el('h2','a-h',people(d.n)),el('p','a-hint',(d.wait?`Na potrditev čaka še ${d.wait}. `:'')+'Naročnik je, kdor je prijavo potrdil s povezavo v e-pošti. Seznam občasno prenesi na računalnik, ker ga v varnostni kopiji člankov ni.'),acts);
+    if(names)subs.append(addresses());
   }
 
   function close(){cur=null;guard(()=>false);work.replaceChildren()}

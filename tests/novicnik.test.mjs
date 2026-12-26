@@ -82,4 +82,5 @@ test('pisma ureja samo lastnik',async()=>{
   kdo='drug@primer.si';zapisi('users/u',{role:'urednik',email:kdo});
   for(const delo of ['pregled','naslovi','poslji','preizkus'])assert.equal((await plosca(delo)).error,'role');
   kdo=LASTNIK;assert.equal((await plosca('pregled')).n,54);
+  const s=await plosca('naslovi');assert.equal(s.list.length,54);assert.equal(s.wait.length,5);assert.match(s.wait[0][0],/@primer\.si$/);
 });
