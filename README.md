@@ -34,7 +34,7 @@ V urejevalniku: slike se vedno prikažejo cele, z napisom, virom in opisom; gale
 - `IP_HASH_SECRET` (ni obvezno): dolg naključen niz za zgoščevanje IP-naslovov.
 - Ključa JSON nikoli ne shranjuj v git (`.gitignore` ga ščiti).
 
-**Google**: v Search Console oddaj `sitemap.xml` in `sitemap-news.xml`.
+**Iskalniki**: v Google Search Console in Bing Webmaster Tools oddaj `sitemap.xml` in `sitemap-news.xml`.
 
 ## Če gre kaj narobe
 
@@ -57,6 +57,12 @@ Varnostna kopija člankov, rubrik in nastavitev nastane sama, največ enkrat na 
 
 ### Kako ostane hitra in poceni
 Strežnik ima seznam vseh člankov pripravljen v pomnilniku in shranjen v `sistem/kazalo`, zato obiski baze skoraj ne berejo (brezplačno je 50.000 branj na dan). CDN hrani strani minuto. Nadzorna plošča ob spremembi zapiše `layout/stanje` in pokliče `/api/refresh`, ki predpomnilnik počisti. Enkrat na dan se kazalo sestavi na novo. Predogledi vej na Vercelu berejo isto bazo, vanjo pa ne pišejo.
+
+### Iskalniki in umetna inteligenca
+- Vsaka stran dobi naslov, opis, kanonično povezavo in strukturirane podatke na strežniku (`api/page.mjs`). Prazne rubrike, oznake z manj kot tremi članki in članki z »Skrij pred Googlom« so `noindex` in jih ni v sitemapu.
+- Ob objavi ali spremembi `api/_indexnow.mjs` naslov članka sporoči Bingu in drugim iskalnikom (IndexNow). Datoteka `<ključ>.txt` v korenu mora ostati; ključ v njej ni skrivnost. Google objave najde sam prek sitemapa.
+- `/llms.txt` je pregled strani za pomočnike z umetno inteligenco. Google ga ne upošteva.
+- Zunanje povezave v člankih so navadne, v oglasnih vsebinah pa `sponsored nofollow`. Za plačane povezave zato vedno izberi vrsto »Oglasna vsebina«.
 
 ### Podatki v bazi
 `articles` (članki, stalne strani `kind:'page'`, prejšnje različice `status:'version'`), `categories`, `layout` (`home` prva stran, `site` nastavitve, `stanje`, `kopija`), `comments`, `commentMeta` (zgoščen IP, 30 dni), `users`, `bans`, `ipbans`, `sistem`, `statistika`, `kopije` in `naprave` (samo strežnik). Stanja članka: `published`, `scheduled`, `draft`, `trash`, `version`.

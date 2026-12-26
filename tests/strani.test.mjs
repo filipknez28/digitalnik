@@ -103,6 +103,41 @@ test('sitemap, RSS, Google News in podcast',async()=>{
   const n=xml((await odpri('news')).telo);assert.equal([...n.matchAll(/<news:news>/g)].length,48); // samo zadnja dva dneva
   assert.match(xml((await odpri('podcast')).telo),/<enclosure url="[^"]+p\.mp3" length="1234" type="audio\/mpeg"\/><itunes:duration>61</);
 });
+test('strukturirani podatki in noindex za prazne strani',async()=>{
+  const ld=r=>JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(r.telo)[1]),site=baza.get('layout/site');
+  zapisi('categories/prazna',{name:'Prazna',slug:'prazna',order:5});
+  clanek('stran-skrita',{kind:'page',title:'Skrita stran',category:'',tags:[],test:true,publishedAt:pred(100)});
+  zapisi('layout/site',{...site,authors:{'ana-zagar':{name:'Ana Žagar',bio:'Piše o pametnem domu.',url:'https://example.com/ana'}}});await osvezi();
+  assert.match((await odpri('kategorija','prazna')).telo,/content="noindex,follow"/);
+  assert.match((await odpri('oznaka','pametni-dom')).telo,/content="noindex,follow"/);
+  assert.match((await odpri('stran','stran-skrita')).telo,/content="noindex,follow"/);
+  const k=await odpri('kategorija','ai','&stran=2'),[zbirka,pot]=ld(k);
+  assert.match(k.telo,/<title>AI: novice in članki, stran 2 \| Digitalnik/);assert.match(k.telo,/content="index,follow,max-snippet:-1/);
+  assert.equal(zbirka.url,'https://www.digitalnik.top/kategorija/ai?stran=2');assert.equal(zbirka.mainEntity.itemListElement[0].position,25);assert.equal(pot.itemListElement.length,2);
+  assert.doesNotMatch(JSON.stringify(ld(await odpri('kategorija','ai'))),/skrit/);
+  const a=ld(await odpri('clanek','nov-naslov'))[0];
+  assert.deepEqual(a.author.sameAs,['https://example.com/ana']);assert.equal(a.image.length,3);assert.equal(a.wordCount,1);assert.equal(a.audio.duration,'PT61S');
+  assert.equal(ld(await odpri('avtor','ana-zagar'))[0].mainEntity['@id'],a.author['@id']);
+  assert.equal(ld(await odpri('stran','o-nas'))[0]['@type'],'AboutPage');
+  const m=(await odpri('sitemap')).telo;
+  assert.match(m,/\/avtor\/ana-zagar</);assert.match(m,/\/oznaka\/roboti</);assert.doesNotMatch(m,/pametni-dom|prazna|stran-skrita/);
+  zapisi('layout/site',site);baza.delete('categories/prazna');baza.delete('articles/stran-skrita');await osvezi();
+});
+test('llms.txt: pregled brez skritih člankov in osnutkov',async()=>{
+  const r=await odpri('llms');
+  assert.equal(r.glave['content-type'],'text/plain; charset=utf-8');assert.match(r.telo,/^# Digitalnik\n\n> /);
+  assert.match(r.telo,/\n- \[AI\]\(https:\/\/www\.digitalnik\.top\/kategorija\/ai\): Vse o umetni inteligenci\./);assert.match(r.telo,/\/clanek\/nov-naslov\): /);
+  assert.doesNotMatch(r.telo,/skrit|osnutek|kmalu|v-kosu/);
+});
+test('IndexNow: samo sveže, vidne in neskrite spremembe, vsaka enkrat',async()=>{
+  const {announce,KEY}=await import('../api/_indexnow.mjs'),fs=await import('node:fs');
+  assert.equal(fs.readFileSync(new URL(`../${KEY}.txt`,import.meta.url),'utf8'),KEY);
+  const now=Date.now(),a=(id,d)=>({id,slug:id,publishedAt:new Date(now-9e7),updatedAt:new Date(now-1000),...d}),l=[a('i1'),a('i2',{test:true}),a('i3',{updatedAt:new Date(now-9e7)}),a('i4',{publishedAt:new Date(now+9e7)})];
+  stanje.indexnow.length=0;
+  assert.equal(await announce(l,{now}),1);assert.equal(await announce(l,{now}),0);
+  assert.deepEqual(stanje.indexnow.map(x=>x.urlList),[['https://www.digitalnik.top/clanek/i1']]);
+  assert.equal(await announce([a('i1',{updatedAt:new Date(now)})],{now}),1);
+});
 test('sprememba v nadzorni plošči je vidna, načrtovan članek se objavi sam',async t=>{
   clanek('c1',{title:'Spremenjen naslov',updatedAt:new Date()});await osvezi();
   assert.match((await odpri('clanek','c1')).telo,/Spremenjen/);
@@ -110,6 +145,7 @@ test('sprememba v nadzorni plošči je vidna, načrtovan članek se objavi sam',
   t.mock.timers.enable({apis:['Date'],now:zdaj+3*URA});
   assert.equal((await odpri('clanek','kmalu')).status,200);
   await osvezi();assert.equal(baza.get('articles/kmalu').status,'published');
+  assert.ok(stanje.indexnow.some(x=>x.urlList.includes('https://www.digitalnik.top/clanek/kmalu')));
 });
 test('obiski baze skoraj ne berejo',async()=>{
   await osvezi();const k=stanje.klici;

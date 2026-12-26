@@ -6,7 +6,7 @@ import {cleanHTML} from '../js/clean.mjs';
 import {SITE} from '../js/site.js';
 import {getDoc,query,q,configured,purger,json} from './_db.mjs';
 import {load,full,WRITES} from './_index.mjs';
-import {page,broken,shellData,newsletterOf,ogImage,OG_DEFAULT,PUBLISHER} from './_html.mjs';
+import {page,broken,shellData,newsletterOf,ogImage,OG_DEFAULT,PUBLISHER,TAG_MIN} from './_html.mjs';
 import * as feeds from './_feeds.mjs';
 
 const {ORIGIN,esc}=R;
@@ -26,19 +26,32 @@ const moved=to=>({status:308,to});
 function pageNo(p){const v=p.get('stran');if(v===null)return 1;return /^[1-9]\d{0,3}$/.test(v)?+v:null}
 const withPage=(path,n)=>n>1?`${path}?stran=${n}`:path;
 
+/* ------- strukturirani podatki ------- */
+const LD={'@context':'https://schema.org'},WEBSITE={'@type':'WebSite','@id':ORIGIN+'/#website',name:'Digitalnik',url:ORIGIN+'/'};
+/** Drobtinice: [[ime, pot], …]; naslovnica je vedno prva. */
+const crumbs=l=>({...LD,'@type':'BreadcrumbList',itemListElement:[['Digitalnik','/'],...l].map(([name,path],i)=>({'@type':'ListItem',position:i+1,name,item:ORIGIN+path}))});
+/** Avtor s podatki iz nastavitev, da ga iskalniki povežejo z njegovim profilom drugje. */
+function person(c,name){
+  if(!name||/^uredništvo/i.test(name))return {'@type':'Organization',name:'Uredništvo Digitalnika',url:ORIGIN+'/'};
+  const who=(c.site.authors||{})[R.slugify(name)]||{},url=ORIGIN+R.authorUrl(name);
+  return {'@type':'Person','@id':url+'#avtor',name,url,description:who.bio||undefined,image:R.photoUrl(who.photo)||undefined,sameAs:/^https:\/\//.test(who.url||'')?[who.url]:undefined};
+}
+
 /* ------- članek ------- */
 function articleMeta(a,body,c,now){
   const url=R.articleUrl(a),desc=R.clip(a.dek||R.plain(body),160)||'Digitalnik: slovenski tehnološki medij.',cover=R.hasCover(a);
   const cat=c.cats.find(x=>x.slug===a.category),upd=R.toDate(a.revisedAt)>R.toDate(a.publishedAt)?a.revisedAt:a.publishedAt;
-  const crumbs=[['Digitalnik',ORIGIN+'/'],...(cat?[[cat.name,ORIGIN+R.catUrl(cat.slug)]]:[]),[a.title]];
+  const cld=cover&&R.isCld(a.cover.url),sec=Math.round((a.audioMeta||{}).sec||0);
   const ld=[{
-    '@context':'https://schema.org','@type':isType(a),headline:R.clip(a.title||'',110),description:desc,image:[cover?ogImage(a.cover.url):OG_DEFAULT],
+    ...LD,'@type':isType(a),'@id':ORIGIN+url+'#clanek',headline:R.clip(a.title||'',110),description:desc,image:cld?[675,900,1200].map(h=>ogImage(a.cover.url,h)):[cover?ogImage(a.cover.url):OG_DEFAULT], // 16:9, 4:3 in 1:1
     datePublished:R.iso(a.publishedAt)||undefined,dateModified:R.iso(upd)||undefined,
-    author:!a.author||/^uredništvo/i.test(a.author)?{'@type':'Organization',name:'Uredništvo Digitalnika',url:ORIGIN+'/'}:{'@type':'Person',name:a.author,url:ORIGIN+R.authorUrl(a.author)},
+    author:person(c,a.author),
     publisher:PUBLISHER,mainEntityOfPage:{'@type':'WebPage','@id':ORIGIN+url},articleSection:cat?cat.name:'Novice',keywords:(a.tags||[]).join(', ')||undefined,
-    inLanguage:'sl-SI',isAccessibleForFree:true
-  },{'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:crumbs.map(([name,item],i)=>({'@type':'ListItem',position:i+1,name,item}))}];
-  const extra=`<meta property="article:published_time" content="${R.iso(a.publishedAt)}">\n<meta property="article:modified_time" content="${R.iso(upd)}">\n<meta property="article:section" content="${esc(cat?cat.name:'Novice')}">\n`+
+    inLanguage:'sl-SI',isAccessibleForFree:true,isPartOf:WEBSITE,
+    wordCount:(R.plain(body).match(/\S+/g)||[]).length||undefined,correction:a.correction||undefined,
+    audio:a.audio?{'@type':'AudioObject',contentUrl:a.audio,duration:sec?`PT${sec}S`:undefined}:undefined
+  },crumbs([...(cat?[[cat.name,R.catUrl(cat.slug)]]:[]),[a.title,url]])];
+  const extra=`<meta name="author" content="${esc(a.author||'Uredništvo Digitalnika')}">\n<meta property="article:published_time" content="${R.iso(a.publishedAt)}">\n<meta property="article:modified_time" content="${R.iso(upd)}">\n<meta property="article:section" content="${esc(cat?cat.name:'Novice')}">\n`+
     (a.tags||[]).slice(0,6).map(t=>`<meta property="article:tag" content="${esc(t)}">\n`).join('')+
     (cover&&(a.cover.alt||a.cover.caption)?`<meta property="og:image:alt" content="${esc(a.cover.alt||a.cover.caption)}">\n`:'');
   return {title:(a.seoTitle||a.title||'Članek')+' | Digitalnik',desc,path:url,image:cover?ogImage(a.cover.url):'',type:'article',index:!a.test&&R.isLive(a,now),ld,extra};
@@ -77,13 +90,16 @@ async function preview(c,key){
 }
 
 /* ------- seznami ------- */
-function listing(c,{list,path,title,desc,n,kick,index=true,ld,head}){
+function listing(c,{list,path,title,docTitle=title,desc,n,kick,min=1,ld,head}){
   const pages=Math.max(1,Math.ceil(list.length/PER));
   if(!n||n>pages)return null;
   const part=list.slice((n-1)*PER,n*PER);
   const main=(head||R.pageHead(title,desc))+(n>1?`<p class="stran-st">Stran ${n} od ${pages} · <a href="${esc(withPage(path,n-1))}">Novejši članki</a></p>`:'')+
     `<section id="list" aria-label="Članki">${part.length?R.wall(part,c,{h:'h2'}):R.empty(kick||'Tu še ni člankov.')}</section>${n<pages?R.moreLink(withPage(path,n+1)):''}`;
-  return {here:path,main,meta:{title:`${title}${n>1?', stran '+n:''} | Digitalnik`,desc,path:withPage(path,n),index,ld}};
+  // prazni seznami in seznami samih skritih člankov ne sodijo v iskalnike
+  const open=a=>!a.test,index=list.filter(open).length>=min,url=ORIGIN+withPage(path,n);
+  const data=ld||{'@type':'CollectionPage',name:title,description:desc,mainEntity:{'@type':'ItemList',itemListElement:part.filter(open).map((a,i)=>({'@type':'ListItem',position:(n-1)*PER+i+1,url:ORIGIN+R.articleUrl(a),name:a.title}))}};
+  return {here:path,main,meta:{title:`${docTitle}${n>1?', stran '+n:''} | Digitalnik`,desc,path:withPage(path,n),index,ld:[{...LD,...data,url,inLanguage:'sl-SI',isPartOf:WEBSITE},crumbs([[title,path]])]}};
 }
 function category(c,slug,n){
   const cat=c.cats.find(x=>x.slug===slug);
@@ -92,21 +108,20 @@ function category(c,slug,n){
     return to===undefined?null:moved(to&&c.cats.some(x=>x.slug===to)?R.catUrl(to):'/arhiv');
   }
   const path=R.catUrl(slug),desc=cat.desc||`Najnovejši članki v rubriki ${cat.name} na Digitalniku, slovenskem tehnološkem mediju.`;
-  return listing(c,{list:c.list.filter(a=>a.category===slug),path,title:cat.name,desc,n,head:R.pageHead(cat.name,cat.desc),kick:`V rubriki ${cat.name} še ni člankov.`,
-    ld:{'@context':'https://schema.org','@type':'CollectionPage',name:cat.name+' | Digitalnik',url:ORIGIN+path,description:desc,inLanguage:'sl-SI',isPartOf:{'@type':'WebSite',name:'Digitalnik',url:ORIGIN+'/'}}});
+  return listing(c,{list:c.list.filter(a=>a.category===slug),path,title:cat.name,docTitle:cat.name+': novice in članki',desc,n,head:R.pageHead(cat.name,cat.desc),kick:`V rubriki ${cat.name} še ni člankov.`});
 }
 function tag(c,slug,n){
   const list=c.list.filter(a=>(a.tags||[]).some(t=>R.slugify(t)===slug));
   if(!list.length)return null;
   const name=list[0].tags.find(t=>R.slugify(t)===slug),title=name.charAt(0).toUpperCase()+name.slice(1);
-  return listing(c,{list,path:R.tagUrl(name),title,desc:`Vsi članki z oznako »${name}« na Digitalniku.`,n,index:list.length>2,head:R.pageHead(title,R.sklon(list.length,'članek','članka','članki','člankov')+' s to oznako.')});
+  return listing(c,{list,path:R.tagUrl(name),title,desc:`Vsi članki z oznako »${name}« na Digitalniku.`,n,min:TAG_MIN,head:R.pageHead(title,R.sklon(list.length,'članek','članka','članki','člankov')+' s to oznako.')});
 }
 function author(c,slug,n){
   const list=c.list.filter(a=>R.slugify(a.author||'Uredništvo')===slug),who=(c.site.authors||{})[slug];
   if(!list.length&&!who)return null;
-  const name=(who&&who.name)||list[0].author||'Uredništvo',path=R.authorUrl(name),bio=(who&&who.bio)||'';
-  return listing(c,{list,path:'/avtor/'+slug,title:name,desc:R.clip(bio||`Vsi članki na Digitalniku, avtor: ${name}.`,160),n,index:list.length>0,head:R.authorHead(name,who||{},list.length),
-    ld:/^uredništvo/i.test(name)?undefined:{'@context':'https://schema.org','@type':'ProfilePage',mainEntity:{'@type':'Person',name,url:ORIGIN+path,description:bio||undefined,image:who&&who.photo||undefined,worksFor:PUBLISHER}}});
+  const name=(who&&who.name)||list[0].author||'Uredništvo',bio=(who&&who.bio)||'';
+  return listing(c,{list,path:'/avtor/'+slug,title:name,desc:R.clip(bio||`Vsi članki na Digitalniku, avtor: ${name}.`,160),n,head:R.authorHead(name,who||{},list.length),
+    ld:/^uredništvo/i.test(name)?undefined:{'@type':'ProfilePage',mainEntity:{...person(c,name),worksFor:PUBLISHER}}});
 }
 function archive(c,n){
   const pages=Math.max(1,Math.ceil(c.list.length/PER_ARCHIVE));
@@ -128,17 +143,19 @@ async function staticPage(c,slug){
   if(!item){const old=[...c.pages,...c.list].find(p=>(p.oldSlugs||[]).includes(slug)||p.id===slug||p.slug===slug);return old?moved(R.articleUrl(old)):null}
   const a=await full(item);
   if(!a||!R.isLive(a,c.now))return null;
-  const raw=cleanHTML(a.body);
-  return {here:R.articleUrl(a),main:`<article class="stalna">${R.pageHead(a.title,a.dek)}${R.articleCover(a)}<div class="art-col"><div class="art-body"><div class="prose">${cleanHTML(raw,{show:true})}</div></div></div></article>`,
-    meta:{title:(a.seoTitle||a.title)+' | Digitalnik',desc:R.clip(a.dek||R.plain(raw),160)||a.title,path:R.articleUrl(a),image:R.hasCover(a)?ogImage(a.cover.url):''},cc:cache(60,600)};
+  const raw=cleanHTML(a.body),url=R.articleUrl(a),type={'o-nas':'AboutPage',kontakt:'ContactPage'}[a.slug]||'WebPage';
+  return {here:url,main:`<article class="stalna">${R.pageHead(a.title,a.dek)}${R.articleCover(a)}<div class="art-col"><div class="art-body"><div class="prose">${cleanHTML(raw,{show:true})}</div></div></div></article>`,
+    meta:{title:(a.seoTitle||a.title)+' | Digitalnik',desc:R.clip(a.dek||R.plain(raw),160)||a.title,path:url,image:R.hasCover(a)?ogImage(a.cover.url):'',index:!a.test,
+      ld:[{...LD,'@type':type,name:a.title,url:ORIGIN+url,inLanguage:'sl-SI',isPartOf:WEBSITE,...(type==='WebPage'?{publisher:PUBLISHER}:{mainEntity:PUBLISHER})},crumbs([[a.title,url]])]},cc:cache(60,600)};
 }
 function home(c){
-  const h=R.home({items:c.list,home:c.home,top:c.top},c);
+  const soc=R.socialLinks(c.site).map(l=>l[0]),h=R.home({items:c.list,home:c.home,top:c.top},c);
   const desc='Digitalnik je slovenski tehnološki medij: novice in mnenja o umetni inteligenci, telefonih, igrah in internetu. Tehnologija, ki jo razumeš.';
   return {here:'/',top:h.breaking,main:`<div id="hero">${h.hero}</div>\n${h.rest}${R.newsletter(newsletterOf(c.site))}`,
     meta:{title:'Digitalnik | Tehnologija, ki jo razumeš.',desc,path:'/',ld:[
-      {'@context':'https://schema.org','@type':'WebSite',name:'Digitalnik',alternateName:'Digitalnik.top',url:ORIGIN+'/',inLanguage:'sl-SI',publisher:{'@id':ORIGIN+'/#org'},potentialAction:{'@type':'SearchAction',target:{'@type':'EntryPoint',urlTemplate:ORIGIN+'/iskanje?q={search_term_string}'},'query-input':'required name=search_term_string'}},
-      {'@context':'https://schema.org',...PUBLISHER,description:'Slovenski tehnološki medij: AI, telefoni, igre in internet. Tehnologija, ki jo razumeš.',sameAs:R.socialLinks(c.site).map(l=>l[0])}
+      {...LD,...WEBSITE,alternateName:'Digitalnik.top',inLanguage:'sl-SI',publisher:{'@id':ORIGIN+'/#org'},potentialAction:{'@type':'SearchAction',target:{'@type':'EntryPoint',urlTemplate:ORIGIN+'/iskanje?q={search_term_string}'},'query-input':'required name=search_term_string'}},
+      {...LD,...PUBLISHER,description:'Slovenski tehnološki medij: AI, telefoni, igre in internet. Tehnologija, ki jo razumeš.',sameAs:soc.length?soc:undefined,
+        email:(c.site.publisher||{}).email||SITE.email,knowsLanguage:'sl',areaServed:{'@type':'Country',name:'Slovenija'}}
     ]}};
 }
 const TEXTS={clanek:['Članka ni','Tega članka ni več ali povezava ni pravilna.'],kategorija:['Rubrike ni','Te rubrike ne poznamo.']};
@@ -181,7 +198,7 @@ export default async function handler(req,res){
     if(t==='stanje')return json(res,d.ok?200:503,{ok:d.ok,racun:d.own,zapis:d.own&&WRITES,clanki:c.list.length,ciscenje:!!purger(),okolje:process.env.VERCEL_ENV||null,node:process.version});
     const life=cache(d.ok?60:15,300);
     if(/^(lupina|isci|seznam)$/.test(t))return json(res,200,data(c,t,p),life);
-    if(feeds[t])return send(res,200,t==='rss'||t==='podcast'?'application/rss+xml':'application/xml',feeds[t](c,c.list.filter(a=>!a.test),c.pages,now),cache(300,3600));
+    if(feeds[t])return send(res,200,t==='llms'?'text/plain':t==='rss'||t==='podcast'?'application/rss+xml':'application/xml',feeds[t](c,c.list.filter(a=>!a.test),c.pages.filter(a=>!a.test),now),cache(300,3600));
     const n=pageNo(p);
     const r=(p.has('predogled')?await preview(c,p.get('predogled')||''):t==='domov'?home(c):t==='clanek'?await article(c,slug):t==='kategorija'?category(c,slug,n):t==='oznaka'?tag(c,slug,n):
       t==='avtor'?author(c,slug,n):t==='arhiv'?archive(c,n):t==='iskanje'?search(c,(p.get('q')||'').trim().slice(0,100)):t==='stran'?await staticPage(c,slug):null)||missing(c,t);
