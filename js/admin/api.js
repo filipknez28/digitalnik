@@ -71,7 +71,7 @@ export async function uniqueSlug(base,id){
   }
 }
 // Vsebina, ki se ob shranjevanju prepiše v različico (zgodovina članka).
-const CONTENT=['title','dek','body','category','tags','author','label','cover','audio','audioMeta','correction','seoTitle'];
+const CONTENT=['title','dek','body','category','tags','author','label','cover','audio','audioMeta','correction','seoTitle','short','review','compare'];
 const flat=v=>v==null||v===''?'':typeof v==='object'&&!Array.isArray(v)?JSON.stringify(Object.keys(v).sort().map(k=>[k,flat(v[k])])):JSON.stringify(v);
 const content=a=>Object.fromEntries(CONTENT.filter(k=>a[k]!==undefined).map(k=>[k,a[k]]));
 const KEEP=10;

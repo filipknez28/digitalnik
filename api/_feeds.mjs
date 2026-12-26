@@ -1,6 +1,6 @@
 // XML: sitemap.xml, sitemap-news.xml (Google News), rss.xml in podcast.xml; llms.txt za pomočnike z umetno inteligenco
 import {ORIGIN,esc as escHtml,articleUrl,catUrl,tagUrl,authorUrl,slugify,iso,toDate,isAd,plain} from '../js/render.mjs';
-import {ogImage,SQUARE,TAG_MIN} from './_html.mjs';
+import {ogImage,SQUARE,TAG_MIN,TERMS_MIN} from './_html.mjs';
 import {SITE} from '../js/site.js';
 
 const XML='<?xml version="1.0" encoding="UTF-8"?>\n';
@@ -27,6 +27,8 @@ export function sitemap(d,list,pages){
   groups(a=>(a.tags||[]).filter(t=>slugify(t)),tagUrl,TAG_MIN);
   pages.forEach(p=>out.push(url(articleUrl(p),changed(p))));
   list.forEach(a=>out.push(url(articleUrl(a),changed(a),a.cover&&a.cover.url)));
+  if(d.site.questions!==false)out.push(url('/vprasaj'));
+  if((d.terms||[]).length>=TERMS_MIN)out.push(url('/slovarcek'));
   ['/pogoji','/zasebnost','/piskotki'].forEach(p=>out.push(url(p)));
   return `${XML}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${out.join('\n')}\n</urlset>\n`;
 }
@@ -88,5 +90,5 @@ export function llms(d,list,pages){
     part('Rubrike',d.cats.filter(c=>list.some(a=>a.category===c.slug)).map(c=>li(c.name,catUrl(c.slug),c.desc)))+
     part('Najnovejši članki',list.filter(a=>!isAd(a)).slice(0,50).map(a=>li(a.title,articleUrl(a),`${a.dek?line(a.dek)+' ':''}(${iso(a.publishedAt).slice(0,10)})`)))+
     part('O strani',[...pages.map(p=>li(p.title,articleUrl(p),p.dek)),li('Pogoji uporabe','/pogoji'),li('Politika zasebnosti','/zasebnost')])+
-    part('Viri',[li('Vsi članki','/arhiv'),li('RSS','/rss.xml'),li('Sitemap','/sitemap.xml')]);
+    part('Viri',[li('Vsi članki','/arhiv'),...((d.terms||[]).length>=TERMS_MIN?[li('Slovarček','/slovarcek','preproste razlage tehnoloških izrazov')]:[]),li('RSS','/rss.xml'),li('Sitemap','/sitemap.xml')]);
 }

@@ -44,7 +44,7 @@ export async function backup(){
   const [a,categories,layout]=await Promise.all([all('articles'),all('categories'),all('layout')]);
   const articles=a.filter(x=>x.status!=='version'),part=k=>{const l=layout.find(x=>x.id===k);if(!l)return null;const {id:_,...d}=l;return d};
   if(!articles.length&&!categories.length)return false; // prazna baza ne sme izriniti dobre kopije
-  const at=new Date(),z=zlib.gzipSync(JSON.stringify({format:'digitalnik-1',at:at.toISOString(),articles,categories,layout:{home:part('home'),site:part('site')}})).toString('base64');
+  const at=new Date(),z=zlib.gzipSync(JSON.stringify({format:'digitalnik-1',at:at.toISOString(),articles,categories,layout:{home:part('home'),site:part('site'),slovar:part('slovar')}})).toString('base64');
   const parts=[];for(let i=0;i<z.length;i+=PART)parts.push(z.slice(i,i+PART));
   for(let i=1;i<parts.length;i++)await commit([{path:`kopije/${id}-${i}`,data:{data:parts[i]}}]);
   await commit([{path:'kopije/'+id,data:{first:true,at,count:articles.length,parts:parts.length,data:parts[0]}}]); // zadnji, da je kopija na seznamu šele, ko je cela

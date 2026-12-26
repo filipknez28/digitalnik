@@ -94,7 +94,7 @@ function signedIn(A,u,role){
   const [com,comMsg]=box('Moji komentarji',list);out.push(com);
 
   /* podatki in izbris */
-  const info=el('p','dim','Prenesi kopijo svojih podatkov ali trajno izbriši račun. Izbris odstrani tudi vse tvoje komentarje.');
+  const info=el('p','dim','Prenesi kopijo svojih podatkov ali trajno izbriši račun. Izbris odstrani tudi vse tvoje komentarje in seznam shranjenih člankov.');
   const f=el('form');f.hidden=true;
   const [data,dataMsg]=box('Moji podatki',info,row(
     btn('Prenesi moje podatke','',async()=>{
