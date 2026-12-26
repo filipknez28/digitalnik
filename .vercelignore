@@ -4,3 +4,4 @@ firestore.rules
 firestore.indexes.json
 *.hta
 tests
+logoti
