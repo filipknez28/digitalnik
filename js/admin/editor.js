@@ -165,6 +165,14 @@ export async function renderEditor(page,{name,arg,user,guard}){
     if(!F.dek.value)t.push('Povzetka še ni.');
     if(!isPage&&CATS.length&&!F.category.value)t.push('Rubrika ni izbrana.');
     if(n>80)t.push(`Naslov ima ${n} znakov. V Googlu bo prikazanih približno 60.`);
+    if(F.dek.value.length>160)t.push(`Povzetek ima ${F.dek.value.length} znakov. Google jih pokaže približno 160, zato naj bo bistvo na začetku.`);
+    if(!isPage){
+      const html=body.get(),words=(plain(html).match(/\S+/g)||[]).length;
+      if(words>400&&!/<h2/.test(html))t.push('Dolgo besedilo razdeli s podnaslovi, ki povedo, kaj sledi.');
+      if(words>150&&!/<a href="https?:/.test(html))t.push('Dodaj povezavo do vira.');
+      if(words>150&&!/<a href="\/(clanek|kategorija|oznaka)\//.test(html))t.push('Dodaj povezavo do sorodnega članka na Digitalniku.');
+      if(/<img[^>]* alt=""/.test(html))t.push('Slika v besedilu nima opisa.');
+    }
     if(cover&&!F.alt.value&&!F.caption.value)t.push('Opiši, kaj je na sliki, ali dodaj napis.');
     if(st==='draft'&&a.publishedAt&&F.date.value===localInput(a.publishedAt)&&!future())t.push(`Ob objavi ostane datum ${fmtDateTime(a.publishedAt)}. Za nov datum klikni »Zdaj«.`);
     if(live&&F.date.value!==localInput(a.publishedAt)&&future())t.push('Bralci članka do novega datuma ne bodo videli.');

@@ -1,6 +1,6 @@
-// XML: sitemap.xml, sitemap-news.xml (Google News), rss.xml in podcast.xml
-import {ORIGIN,esc as escHtml,articleUrl,catUrl,iso,toDate,isAd,plain} from '../js/render.mjs';
-import {ogImage} from './_html.mjs';
+// XML: sitemap.xml, sitemap-news.xml (Google News), rss.xml in podcast.xml; llms.txt za pomočnike z umetno inteligenco
+import {ORIGIN,esc as escHtml,articleUrl,catUrl,tagUrl,authorUrl,slugify,iso,toDate,isAd,plain} from '../js/render.mjs';
+import {ogImage,TAG_MIN} from './_html.mjs';
 import {SITE} from '../js/site.js';
 
 const XML='<?xml version="1.0" encoding="UTF-8"?>\n';
@@ -18,6 +18,13 @@ export function sitemap(d,list,pages){
   const last=list[0]&&list[0].publishedAt;
   const out=[url('/',last),url('/arhiv',last)];
   d.cats.forEach(c=>{const n=list.find(a=>a.category===c.slug);if(n)out.push(url(catUrl(c.slug),n.publishedAt))});
+  const groups=(keys,path,min)=>{ // seznam je urejen po datumu, zato je prvi članek najnovejši
+    const m=new Map();
+    list.forEach(a=>new Set(keys(a).map(path)).forEach(u=>{const g=m.get(u);if(g)g.n++;else m.set(u,{n:1,at:a.publishedAt})}));
+    m.forEach((g,u)=>{if(g.n>=min)out.push(url(u,g.at))});
+  };
+  groups(a=>[a.author||'Uredništvo'],authorUrl,1);
+  groups(a=>(a.tags||[]).filter(t=>slugify(t)),tagUrl,TAG_MIN);
   pages.forEach(p=>out.push(url(articleUrl(p),changed(p))));
   list.forEach(a=>out.push(url(articleUrl(a),changed(a),a.cover&&a.cover.url)));
   ['/pogoji','/zasebnost','/piskotki'].forEach(p=>out.push(url(p)));
@@ -70,4 +77,16 @@ ${l.map(a=>`<item><title>${esc(a.title)}</title><link>${esc(ORIGIN+articleUrl(a)
 </channel>
 </rss>
 `;
+}
+/** llms.txt: kratek pregled strani v Markdownu. Google ga ne uporablja, drugi pomočniki ga lahko. */
+export function llms(d,list,pages){
+  const line=s=>String(s||'').replace(/\s+/g,' ').replace(/[[\]]/g,'').trim();
+  const li=(t,path,desc)=>`- [${line(t)}](${ORIGIN+path})${desc?': '+line(desc):''}`;
+  const part=(title,l)=>l.length?`\n## ${title}\n\n${l.join('\n')}\n`:'';
+  const mail=(d.site.publisher||{}).email||SITE.email;
+  return `# Digitalnik\n\n> ${ABOUT}\n\nVsebina je v slovenščini in brez plačila. Pri povzemanju navedi Digitalnik in povezavo do članka. Stik: ${mail}\n`+
+    part('Rubrike',d.cats.filter(c=>list.some(a=>a.category===c.slug)).map(c=>li(c.name,catUrl(c.slug),c.desc)))+
+    part('Najnovejši članki',list.filter(a=>!isAd(a)).slice(0,50).map(a=>li(a.title,articleUrl(a),`${a.dek?line(a.dek)+' ':''}(${iso(a.publishedAt).slice(0,10)})`)))+
+    part('O strani',[...pages.map(p=>li(p.title,articleUrl(p),p.dek)),li('Pogoji uporabe','/pogoji'),li('Politika zasebnosti','/zasebnost')])+
+    part('Viri',[li('Vsi članki','/arhiv'),li('RSS','/rss.xml'),li('Sitemap','/sitemap.xml')]);
 }

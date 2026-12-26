@@ -1,3 +1,5 @@
+# Stran je odprta iskalnikom in pomočnikom z umetno inteligenco (Google, Bing, ChatGPT, Claude, Perplexity …).
+# Pregled vsebine zanje: https://www.digitalnik.top/llms.txt
 User-agent: *
 Allow: /
 Disallow: /api/

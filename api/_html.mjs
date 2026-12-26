@@ -4,7 +4,9 @@ import {ORIGIN,esc,header,footer,notice,isCld,newsletter} from '../js/render.mjs
 export const OG_DEFAULT=ORIGIN+'/og.png?v=2';
 export const PUBLISHER={'@type':'NewsMediaOrganization','@id':ORIGIN+'/#org',name:'Digitalnik',url:ORIGIN+'/',logo:{'@type':'ImageObject',url:ORIGIN+'/icon-512.png',width:512,height:512}};
 /** Cloudinary: obreži sliko na 1200×630 za predoglede na omrežjih. */
-export const ogImage=url=>!url?OG_DEFAULT:isCld(url)?url.replace('/upload/','/upload/c_fill,g_auto,w_1200,h_630,f_jpg,q_auto/'):new URL(url,ORIGIN).href;
+export const ogImage=(url,h=630)=>!url?OG_DEFAULT:isCld(url)?url.replace('/upload/',`/upload/c_fill,g_auto,w_1200,h_${h},f_jpg,q_auto/`):new URL(url,ORIGIN).href;
+/** Stran oznake gre v iskalnike in sitemap šele s toliko članki; z manj je skoraj prazna. */
+export const TAG_MIN=3;
 const safeJson=o=>JSON.stringify(o).replace(/</g,'\\u003c').replace(/\u2028|\u2029/g,'');
 
 /** Blok meta oznak; isti format kot v statičnih HTML datotekah. */
@@ -12,7 +14,7 @@ function seo({title,desc,path,image,type='website',index=true,ld,extra=''}){
   const img=image||OG_DEFAULT,url=path?ORIGIN+path:'',og=esc(title.replace(/ \| Digitalnik$/,'')),d=esc(desc);
   return `<title>${esc(title)}</title>
 <meta name="description" content="${d}">
-${url?`<link rel="canonical" href="${esc(url)}">\n`:''}<meta name="robots" content="${index?'index,follow,max-image-preview:large':'noindex,follow'}">
+${url?`<link rel="canonical" href="${esc(url)}">\n`:''}<meta name="robots" content="${index?'index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1':'noindex,follow'}">
 <meta property="og:site_name" content="Digitalnik">
 <meta property="og:locale" content="sl_SI">
 <meta property="og:type" content="${type}">
@@ -53,7 +55,7 @@ export function page({meta,main,here='',shell,top='',now}){
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-${seo(meta)}${HEAD}
+${seo(meta)}${main.includes('//res.cloudinary.com/')?'<link rel="preconnect" href="https://res.cloudinary.com">\n':''}${HEAD}
 </head>
 <body>
 ${header(shell.cats,here)}
