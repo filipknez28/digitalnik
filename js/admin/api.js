@@ -35,6 +35,13 @@ async function push(){
   running=false;
   if(again){again=false;say('Osvežujem stran za bralce …');push()}
 }
+/** Klic strežniške funkcije z dokazilom o prijavi; vrne odgovor ali vrže napako. */
+export async function server(url,data){
+  const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...data,idToken:await auth.currentUser.getIdToken()})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error==='preview'?'To deluje samo na pravi strani, v predogledu ne.':'Strežnik tega trenutno ne zmore. Poskusi čez nekaj minut.');
+  return j;
+}
 /** Podatki o strežniku za stran Orodja. */
 export async function serverInfo(){
   const r=await fetch('/api/refresh',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({idToken:await auth.currentUser.getIdToken(),status:true})});

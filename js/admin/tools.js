@@ -1,11 +1,18 @@
 // Orodja: stanje strani, varnostna kopija in testni članki
 import {el,fmtDateTime,sklon,toDate} from '../util.js';
-import {db,doc,collection,getDoc,getDocs,setDoc,query,orderBy,limit,startAfter,serverTimestamp,Timestamp,norm,one,serverInfo,changed,inBatches,loadCats} from './api.js';
+import {db,doc,collection,getDoc,getDocs,setDoc,query,orderBy,limit,startAfter,serverTimestamp,Timestamp,norm,one,serverInfo,server,changed,inBatches,loadCats} from './api.js';
 import {head,btn,link,ask,toast,download,busy,errText} from './ui.js';
 import {testBox} from './test.js';
 
 const RULES='https://github.com/filipknez28/digitalnik/blob/main/firestore.rules';
 const CONSOLE='https://console.firebase.google.com/project/digitalnik-slovenia/firestore/rules';
+/** Samodejna kopija pride po kosih (odgovor strežnika je omejen na 4,5 MB); vrne besedilo JSON. */
+async function fetchCopy(k){
+  let z='';
+  for(let i=0;i<k.parts;i++)z+=(await server('/api/kopija',{delo:'beri',id:k.id,del:i})).data;
+  const b=Uint8Array.from(atob(z),c=>c.charCodeAt(0));
+  return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
 const box=(title,hint)=>{const b=el('section','a-box');b.append(el('h2','a-h',title),...(hint?[el('p','a-hint',hint)]:[]));return b};
 
 export async function renderTools(page){
@@ -51,22 +58,22 @@ async function everything(col){
   }
 }
 function backup(){
-  const b=box('Varnostna kopija','Datoteka z vsemi članki, osnutki, rubrikami in nastavitvami. Shrani jo na računalnik ali v oblak, približno enkrat na mesec. Slike ostanejo na Cloudinaryju, v kopiji so njihove povezave. Računov in komentarjev bralcev v njej ni.');
+  const b=box('Varnostna kopija','Datoteka z vsemi članki, osnutki, rubrikami in nastavitvami. Strežnik jo naredi sam, največ enkrat na dan, ko odpreš nadzorno ploščo ali kaj objaviš. Te kopije so v isti bazi, zato eno približno enkrat na mesec prenesi še na računalnik ali v oblak. Slike ostanejo na Cloudinaryju, v kopiji so njihove povezave. Računov in komentarjev bralcev v njej ni.');
   const last=el('p','a-dim'),act=el('div','a-actions'),file=el('input'),msg=el('div','msg');file.type='file';file.accept='.json,application/json';file.hidden=true;msg.setAttribute('role','status');
-  one('layout/kopija').then(k=>{last.textContent=k&&k.at?'Zadnja kopija: '+fmtDateTime(k.at):'Kopije še ni.'}).catch(()=>{});
+  one('layout/kopija').then(k=>{last.textContent=k&&k.at?'Zadnji prenos na računalnik: '+fmtDateTime(k.at):'Na računalnik kopije še nisi prenesel.'}).catch(()=>{});
   const save=btn('Prenesi kopijo','solid',async()=>{
     msg.textContent='Berem članke …';
     const [a,cats,...set]=await Promise.all([everything('articles'),everything('categories'),one('layout/home'),one('layout/site')]);
     const own=a.filter(x=>x.status!=='version');
     download(`digitalnik-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({format:'digitalnik-1',at:new Date().toISOString(),articles:own.map(pack),categories:cats.map(pack),layout:{home:pack(set[0]),site:pack(set[1])}}));
-    await setDoc(doc(db,'layout','kopija'),{at:serverTimestamp()});last.textContent='Zadnja kopija: '+fmtDateTime(new Date());
+    await setDoc(doc(db,'layout','kopija'),{at:serverTimestamp()});last.textContent='Zadnji prenos na računalnik: '+fmtDateTime(new Date());
     msg.textContent=`V kopiji ${sklon(own.length,'je članek','sta članka','so članki','je člankov').replace(/^(\d+) (je|sta|so) /,'$2 $1 ')}.`;
   });
-  file.addEventListener('change',()=>{const f=file.files[0];file.value='';if(f)busy(back,()=>restore(f))});
+  file.addEventListener('change',()=>{const f=file.files[0];file.value='';if(f)busy(back,async()=>restore(await f.text()))});
   const back=btn('Obnovi iz kopije','',null);back.addEventListener('click',()=>file.click());
-  async function restore(f){
+  async function restore(text){
     let d;
-    try{d=JSON.parse(await f.text())}catch(e){}
+    try{d=JSON.parse(text)}catch(e){}
     const ok=x=>x&&typeof x==='object'&&typeof x.id==='string'&&/^[\w-]{1,120}$/.test(x.id);
     if(!d||d.format!=='digitalnik-1'||!Array.isArray(d.articles)||!d.articles.every(ok)||!Array.isArray(d.categories)||!d.categories.every(ok))throw new Error('To ni varnostna kopija Digitalnika.');
     const have=new Set((await everything('articles')).map(x=>x.id)),miss=d.articles.filter(x=>!have.has(x.id));
@@ -80,5 +87,11 @@ function backup(){
     if(all)for(const k of ['home','site'])if(d.layout&&d.layout[k])await setDoc(doc(db,'layout',k),unpack(d.layout[k]));
     await loadCats();await changed();msg.textContent=`Obnovljeno: ${sklon(list.length,'članek','članka','članki','člankov')}.`;toast('Kopija je obnovljena.');
   }
-  act.append(save,back);b.append(last,act,msg,file);return b;
+  act.append(save,back);b.append(last,act,msg,file);
+  const auto=el('ul','a-list');b.append(el('h3','a-h3','Samodejne kopije'),auto);
+  server('/api/kopija',{delo:'seznam'}).then(({list})=>auto.replaceChildren(...(list.length?list.map(k=>{
+    const li=el('li'),r=el('span','a-row-actions');li.append(el('span','t',fmtDateTime(toDate(k.at))),el('span','a-dim',sklon(k.count,'članek','članka','članki','člankov')),r);
+    r.append(btn('Prenesi','small',async()=>download(`digitalnik-${k.id}.json`,await fetchCopy(k))),btn('Obnovi','small',async()=>restore(await fetchCopy(k))));return li;
+  }):[el('li','a-dim','Prva se naredi sama, ko naslednjič odpreš nadzorno ploščo.')]))).catch(e=>auto.replaceChildren(el('li','a-dim',errText(e))));
+  return b;
 }

@@ -59,6 +59,8 @@ test('sorodni članki in objava ob času',()=>{
 test('obvestilo in novičnik',()=>{
   assert.match(R.notice({notice:{text:'<Pozor>',url:'/a'}},ctx.now),/<a href="\/a">&lt;Pozor&gt;<\/a>/);
   assert.equal(R.notice({notice:{text:'a',until:ure(1)}},ctx.now),'');assert.doesNotMatch(R.notice({notice:{text:'a',url:'javascript:x'}},ctx.now),/href/);
+  const n=R.notice({notice:{text:'Pozor',url:'/a'}},ctx.now),[,x,y]=/^<div class="obvestilo tece"><div class="trak"[^>]*><div>(.*?)<\/div><div>(.*?)<\/div><\/div><\/div>$/.exec(n);
+  assert.equal(x.split('<span').length,y.split('<span').length);assert.equal([...n.matchAll(/<span>/g)].length,1); // enaki polovici, bralnik zaslona prebere eno
   assert.equal(R.newsletter(''),'');assert.match(R.newsletter('digitalnik'),/embed-subscribe\/digitalnik"/);
 });
 
