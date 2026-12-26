@@ -12,7 +12,7 @@ Besedila, slike in nastavitve urejaš v **nadzorni plošči** (`/admin`). Kode z
 | **Članki** | Pišeš, urejaš, načrtuješ, podvajaš, umikaš in vračaš iz koša. **Stalne strani** (O nas, Oglaševanje …) imajo svoj zavihek in se same pokažejo v nogi. |
 | **Prva stran** | Udarno, glavna novica, izpostavljeno in priporočila. Vse lahko časovno omejiš; prazno se zapolni samo. |
 | **Komentarji** | Pregled prijavljenih, skrivanje z razlogom, izbris, blokada računa ali omrežja. Gumb »Obveščaj me« na tej napravi vklopi obvestila o prijavljenih komentarjih. |
-| **Novičnik** | Sestaviš pismo iz člankov, ga vidiš v predogledu, pošlješ preizkus sebi in nato naročnikom. Seznam naročnikov, izvoz in odstranitev naslova. |
+| **Novičnik** | Sestaviš pismo iz člankov, ga vidiš v predogledu, pošlješ preizkus sebi in nato naročnikom. Seznam naročnikov, izvoz in odstranitev naslova. Obvestilo o posameznem članku nastaviš pri članku (*Obvestilo naročnikom*): ob objavi ali izbrano število ur prej. |
 | **Rubrike** | Dodajanje, ime, opis, vrstni red. Ob izbrisu se članki preselijo, stara povezava pa preusmeri. |
 | **Uporabniki** | Iskanje, blokada in dodajanje urednikov. |
 | **Nastavitve** | Obvestilo na vrhu, družbena omrežja, komentarji da/ne, štetje ogledov in »Najbolj brano«, novičnik, izdajatelj, avtorji. |
@@ -42,6 +42,8 @@ V urejevalniku: slike se vedno prikažejo cele, z napisom, virom in opisom; gale
 2. Zapise DNS, ki jih izpiše, dodaj tam, kjer urejaš DNS domene, in klikni *Verify*.
 3. Pod *API Keys* naredi ključ s pravico *Sending access*, ga na Vercelu shrani kot `RESEND_API_KEY` (Production) in stran znova objavi.
 4. V nadzorni plošči odpri *Novičnik → Novo pismo → Pošlji preizkus meni*.
+
+Obvestila o člankih gredo sama, brez urnika: preveri jih vsak obisk strani in vsako shranjevanje v plošči. Ob zelo malo obiska zato načrtovano obvestilo lahko zamudi; zunanji nadzor, ki stran odpre vsakih nekaj minut, to odpravi. Če zmanjka dnevne količine, se pošiljanje samo nadaljuje. Naročniki članek pred objavo odprejo s podpisano povezavo (`?prej=`), ki po objavi vodi na običajen naslov.
 
 Odgovori bralcev pridejo na e-pošto iz *Nastavitve → Izdajatelj*. Ko je dnevna količina porabljena, se pošiljanje ustavi in ga naslednji dan nadaljuješ z enim klikom.
 

@@ -4,6 +4,7 @@ import {cleanHTML} from '../clean.mjs';
 import {upload} from '../upload.js';
 import {article,articleCover,pageHead,plain} from '../render.mjs';
 import {db,doc,updateDoc,getArticle,saveArticle,uniqueSlug,versions,trash,withdraw,duplicate,changed,site,stateOf,STATE,ms,Timestamp,serverTimestamp,deleteField} from './api.js';
+import {server} from './api.js';
 import {btn,link,busy,field,toast,errText,preview,copy,articles} from './ui.js';
 import {mountBody} from './body.js';
 import {rename} from './main.js';
@@ -17,7 +18,7 @@ const slugOk=/^[a-z0-9]+(-[a-z0-9]+)*$/;
 const box=(title,...kids)=>{const b=el('section','a-box');b.append(el('h2','a-h',title),...kids);return b};
 const fold=(title,open,...kids)=>{const d=el('details','a-box');d.open=open;d.append(el('summary','a-h',title),...kids);return d};
 
-export async function renderEditor(page,{name,arg,user,guard}){
+export async function renderEditor(page,{name,arg,user,role,guard}){
   let id=name==='uredi'?arg:null,a=null;
   if(id){a=await getArticle(id);if(!a||a.status==='version'){page.append(el('h1',null,'Članka ni'),el('p','a-dim','Morda je bil za vedno izbrisan.'),link('Vsi članki','#/clanki','btn'));return}}
   a=a||{status:'draft'};
@@ -84,12 +85,32 @@ export async function renderEditor(page,{name,arg,user,guard}){
   names.id='avtorji';F.author.input.setAttribute('list','avtorji');F.slug.node.append(slugHint);
   F.date.node.append(btn('Zdaj','small',()=>{F.date.value=localInput(new Date());touched()}));
   const pub=box('Objava',F.date.node,...(isPage?[F.order.node]:[F.author.node,names,F.label.node]),F.revised.node,tips);
+  /* obvestilo naročnikom novičnika: nastavi ga lahko samo lastnik (api/pisma.mjs) */
+  const N={on:field({label:'Kdaj ga dobijo',type:'select',options:[['','Ne pošlji'],['0','Ob objavi'],['1','Pred objavo']]}),h:field({label:'Koliko ur pred objavo',type:'number',value:24})},nHint=el('p','a-hint'),nSec=box('Obvestilo naročnikom',N.on.node,N.h.node,nHint);
+  let notice=null,nBase='';nSec.hidden=true;N.h.input.min=1;N.h.input.max=720;
+  const lead=()=>N.on.value===''?null:N.on.value==='0'?0:Math.round(Math.min(720,Math.max(0,+N.h.value||0))*60);
+  const nDirty=()=>!!notice&&!notice.sent&&String(lead())!==nBase;
+  function takeNotice(r){
+    const l=r.letter;notice={...notice,...r,sent:!!l&&l.state!=='caka'};
+    N.on.value=!l?'':l.prej?'1':'0';if(l&&l.prej)N.h.value=l.prej/60;nBase=String(lead());
+    N.on.input.disabled=N.h.input.disabled=notice.sent;nSec.hidden=false;paintState();
+  }
+  /** Kdaj bi šlo obvestilo: čas ali 0, če takoj ob shranjevanju. */
+  const noticeAt=()=>{const d=when(),t=d&&d.getTime()-(lead()||0)*6e4;return t>Date.now()?t:0};
+  function paintNotice(){
+    if(!notice)return;
+    N.h.node.hidden=N.on.value!=='1';
+    const l=notice.letter,m=lead(),t=noticeAt(),many=notice.n>100?` Na dan gre največ 100 sporočil, zato bo pošiljanje trajalo približno ${Math.ceil(notice.n/100)} dni.`:'';
+    nHint.textContent=notice.sent?(l.state==='poslano'?`Obvestilo je bilo poslano ${fmtDateTime(l.sentAt)}, prejemnikov: ${l.sent}.`:`Pošiljanje poteka: ${l.sent} od ${l.total}.`)+' O vsakem članku gre samo eno.':
+      m===null?'Naročniki o članku ne dobijo e-pošte.':!notice.ready?'Pošiljanje še ni vklopljeno (Novičnik).':
+      (t?`Dobijo ga okoli ${fmtDateTime(t)}.`:m&&!future()?'Za pošiljanje pred objavo zgoraj vpiši datum v prihodnosti. Sicer gre obvestilo takoj ob objavi.':m?'Pošlje se takoj, ko shraniš, ker je do objave manj časa.':stateOf(a)==='published'?'Članek je že objavljen, zato se pošlje takoj, ko shraniš.':'Pošlje se takoj ob objavi.')+(m&&future()?' Članek lahko do objave odprejo samo s povezavo iz e-pošte.':'')+` Naročnikov: ${notice.n}.`+many;
+  }
   const coverSec=box('Naslovna slika',coverBox,coverIn,F.alt.node,F.caption.node,F.credit.node);
   const more=fold('Dodatno',false,F.seoTitle.node,...(isPage?[]:[F.correction.node,F.comments.node]),F.noindex.node);
   const past=fold('Prejšnje različice',false,hist);
   const tail=el('div','a-actions');
   F.tags.node.append(tagBox);
-  side.append(pub,box('Razvrstitev',...(isPage?[]:[F.category.node,F.tags.node]),F.slug.node),coverSec,...(isPage?[]:[fold('Podcast',!!a.audio,audioBox,audioIn)]),more,past,tail);
+  side.append(pub,nSec,box('Razvrstitev',...(isPage?[]:[F.category.node,F.tags.node]),F.slug.node),coverSec,...(isPage?[]:[fold('Podcast',!!a.audio,audioBox,audioIn)]),more,past,tail);
   coverSec.addEventListener('dragover',e=>e.preventDefault());
   coverSec.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files[0])setCover(e.dataTransfer.files[0])});
   grid.append(left,side);
@@ -113,7 +134,7 @@ export async function renderEditor(page,{name,arg,user,guard}){
   }
   fill(fromDoc(a));
   let clean=same(snapshot()),timer=0;
-  const dirty=()=>loads>0||same(snapshot())!==clean;
+  const dirty=()=>loads>0||nDirty()||same(snapshot())!==clean;
   guard(dirty);
 
   function touched(){
@@ -160,6 +181,7 @@ export async function renderEditor(page,{name,arg,user,guard}){
         ...(st==='trash'?[]:[btn('V koš','small danger',async()=>{if(!confirm(`${word} dam v koš?${live?' Bralci ga ne bodo več videli.':''}`))return;await trash(a);store.set(key,null);guard(null);location.hash='#/clanki';toast(word+' je v košu.')})])]));
       past.hidden=!id;F.revised.node.hidden=st!=='published';
     }
+    paintNotice();
     const n=F.title.value.length,t=[];
     if(!cover&&!isPage)t.push('Naslovne slike še ni.');
     if(!F.dek.value)t.push('Povzetka še ni.');
@@ -185,6 +207,7 @@ export async function renderEditor(page,{name,arg,user,guard}){
   async function save(next,force){
     if(saving)return;
     const title=F.title.value;
+    if(notice&&!notice.sent&&notice.n&&lead()!==null&&next!=='draft'&&!noticeAt()&&(next==='publish'||nDirty()||stateOf(a)==='scheduled')&&!force&&!confirm(`Obvestilo o članku gre takoj na e-pošto naročnikov (${notice.n}) in ga ni mogoče preklicati. Nadaljujem?`))return;
     if(!title){say('Manjka naslov.','err');F.title.input.focus();return}
     if(loads){say('Počakaj, da se slika ali zvok naloži.','err');return}
     saving=true;say('Shranjujem …');
@@ -211,14 +234,17 @@ export async function renderEditor(page,{name,arg,user,guard}){
       // stara povezava po spremembi še naprej deluje
       if(id&&a.slug&&a.slug!==slug&&(a.publishedAt||a.oldSlugs))data.oldSlugs=[...new Set([...(a.oldSlugs||[]),a.slug])].filter(s=>s!==slug).slice(-20);
       if(id&&live&&a.previewKey)data.previewKey=deleteField();
-      const fresh=!id;
+      const fresh=!id,mail=nDirty(),m=lead();
       a=await saveArticle(id,data,force?null:base);
       id=a.id;base=ms(a.updatedAt);store.set(key,null);key='dg-draft-'+id;
       if(!isPage)store.set('dg-avtor',a.author);
       F.slug.value=a.slug;F.date.value=localInput(a.publishedAt);F.revised.value=false;F.tags.value=(a.tags||[]).join(', ');slugTouched=true;
       clean=same(snapshot());note.hidden=true;
       if(fresh)rename('#/uredi/'+id);
+      // članek je shranjen; obvestilo nastavimo pred osvežitvijo strani, ker ga ta tudi pošlje
+      const failed=mail?await server('/api/pisma',{delo:'nastavi',clanek:id,prej:m}).then(r=>{takeNotice(r);return ''},errText):'';
       if(live||st==='published'||st==='scheduled')await changed();
+      if(failed)toast('Članek je shranjen, obvestilo naročnikom pa ni nastavljeno. '+failed,'err');
       paintState();if(past.open)history();
       say(status==='scheduled'?`Načrtovano za ${fmtDateTime(a.publishedAt)}.`:status==='published'?[st==='published'?'Spremembe so objavljene. ':'Objavljeno. ',link('Odpri na strani',articleUrl(a),'a-link',true)]:'Osnutek je shranjen.','ok');
     }catch(e){
@@ -260,6 +286,7 @@ export async function renderEditor(page,{name,arg,user,guard}){
     }));
   }
   past.addEventListener('toggle',()=>{if(past.open)history().catch(e=>hist.replaceChildren(el('p','a-dim',errText(e))))});
+  if(!isPage&&role==='admin')server('/api/pisma',{delo:'obvestilo',clanek:id||'nov'}).then(takeNotice).catch(e=>console.warn('obvestilo:',e));
   if(!isPage)Promise.all([articles('',150),site()]).then(([l,s])=>{ // avtorji in pogoste oznake za enotno pisanje
     const by=new Map(),tag=new Map();
     Object.values(s.authors||{}).forEach(x=>by.set(x.name,1));l.forEach(x=>{if(x.author)by.set(x.author,1);(x.tags||[]).forEach(t=>tag.set(t,(tag.get(t)||0)+1))});

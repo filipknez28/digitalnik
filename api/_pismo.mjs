@@ -13,7 +13,7 @@ const text=(size,color)=>`margin:0;font-family:${TEXT};font-size:${size}px;line-
 const LOCK=`background-color:${C.bg};background-image:linear-gradient(${C.bg},${C.bg})`;
 const keep=s=>`<div class="g1"><div class="g2">${s}</div></div>`;
 const dot=t=>esc(t)+(/[?!….]$/.test(t)?'':`<span class="pika" style="color:${C.dot};display:inline-block">.</span>`);
-const url=a=>ORIGIN+articleUrl(a);
+const url=a=>a.link||ORIGIN+articleUrl(a); // link: članek pred objavo
 // f_jpg, ker nekateri poštni programi novejših zapisov slik ne pokažejo
 const pic=(a,w)=>{const u=a.cover.url;return new URL(isCld(u)?u.replace('/upload/',`/upload/c_limit,f_jpg,q_auto,w_${w*2}/`):u,ORIGIN).href};
 const img=(a,w,css='')=>`<a href="${esc(url(a))}"><img src="${esc(pic(a,w))}" width="${w}" alt="${esc(a.cover.alt||'')}" style="display:block;width:100%;height:auto;border:0;${css}"></a>`;

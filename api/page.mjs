@@ -7,7 +7,8 @@ import {SITE} from '../js/site.js';
 import {getDoc,query,q,configured,purger,json} from './_db.mjs';
 import {load,full,WRITES} from './_index.mjs';
 import {page,broken,shellData,ogImage,OG_DEFAULT,PUBLISHER,TAG_MIN} from './_html.mjs';
-import {open} from './_posta.mjs';
+import {open,isEarly} from './_posta.mjs';
+import {tick,later} from './_poslji.mjs';
 import * as feeds from './_feeds.mjs';
 
 const {ORIGIN,esc}=R;
@@ -87,6 +88,18 @@ async function preview(c,key){
   const a=await getDoc('articles/'+m[1]);
   if(!a||a.previewKey!==m[2]||a.status==='trash'||a.status==='version')return null;
   const p=articlePage(c,{...a,publishedAt:a.publishedAt||new Date(c.now).toISOString()},'<div class="obvestilo"><div class="wrap">Predogled neobjavljenega članka. Povezave ne deli javno.</div></div>');
+  return {...p,meta:{...p.meta,index:false},cc:'private, no-store'};
+}
+
+/** Članek pred objavo za naročnike novičnika: /clanek/…?prej=ID.podpis (povezavo pošlje samodejno obvestilo). */
+async function sooner(c,d,key){
+  const m=/^([\w-]{1,120})\.([0-9a-f]{40})$/.exec(key),item=m&&d.items.find(a=>a.id===m[1]&&a.kind!=='page');
+  if(!item||!configured())return null;
+  if(R.isLive(item,c.now))return {...moved(R.articleUrl(item)),status:302};
+  if(!await isEarly(m[1],m[2]))return null;
+  const a=await full(item);
+  if(!a||!/^(scheduled|published)$/.test(a.status))return null;
+  const p=articlePage(c,{...a,comments:false},`<div class="obvestilo"><div class="wrap">Naročniki ta članek berete prvi. Za vse bo objavljen ${esc(R.fmtDateTime(a.publishedAt))}.</div></div>`);
   return {...p,meta:{...p.meta,index:false},cc:'private, no-store'};
 }
 
@@ -193,7 +206,8 @@ export default async function handler(req,res){
       const l=await commentList(slug,p.has('sveze'));
       return l?json(res,200,l,p.has('sveze')?'no-store':cache(15,60)):json(res,400,{error:'id'});
     }
-    const d=await load(),now=Date.now(),live=d.items.filter(a=>R.isLive(a,now));
+    const d=await load();later(tick(d));
+    const now=Date.now(),live=d.items.filter(a=>R.isLive(a,now));
     const c={now,cats:d.cats,site:d.site,home:d.home,top:d.top,list:live.filter(a=>a.kind!=='page'),pages:live.filter(a=>a.kind==='page').sort((a,b)=>(a.order||99)-(b.order||99)||a.title.localeCompare(b.title,'sl'))};
     // za zunanji nadzor delovanja (glej README): 200, če baza dela, sicer 503
     if(t==='stanje')return json(res,d.ok?200:503,{ok:d.ok,racun:d.own,zapis:d.own&&WRITES,clanki:c.list.length,ciscenje:!!purger(),okolje:process.env.VERCEL_ENV||null,node:process.version});
@@ -201,7 +215,7 @@ export default async function handler(req,res){
     if(/^(lupina|isci|seznam)$/.test(t))return json(res,200,data(c,t,p),life);
     if(feeds[t])return send(res,200,t==='llms'?'text/plain':t==='rss'||t==='podcast'?'application/rss+xml':'application/xml',feeds[t](c,c.list.filter(a=>!a.test),c.pages.filter(a=>!a.test),now),cache(300,3600));
     const n=pageNo(p);
-    const r=(p.has('predogled')?await preview(c,p.get('predogled')||''):t==='domov'?home(c):t==='clanek'?await article(c,slug):t==='kategorija'?category(c,slug,n):t==='oznaka'?tag(c,slug,n):
+    const r=(p.has('prej')?await sooner(c,d,p.get('prej')||''):p.has('predogled')?await preview(c,p.get('predogled')||''):t==='domov'?home(c):t==='clanek'?await article(c,slug):t==='kategorija'?category(c,slug,n):t==='oznaka'?tag(c,slug,n):
       t==='avtor'?author(c,slug,n):t==='arhiv'?archive(c,n):t==='iskanje'?search(c,(p.get('q')||'').trim().slice(0,100)):t==='stran'?await staticPage(c,slug):null)||missing(c,t);
     if(r.to){res.setHeader('location',r.to);return send(res,r.status,'text/plain','',life)}
     send(res,r.status||200,'text/html',page({meta:r.meta,main:r.main,here:r.here,top:r.top,now,shell:shellData(c,c.pages)}),r.cc&&d.ok?r.cc:life);

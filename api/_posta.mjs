@@ -33,6 +33,10 @@ export async function valid(delo,id,z){
   return crypto.timingSafeEqual(Buffer.from(z),Buffer.from(sign(await secret(),delo,id)));
 }
 
+/** Povezava do načrtovanega članka, ki jo dobijo samo naročniki; ob objavi vodi na običajen naslov. */
+export async function early(a){return `${ORIGIN}/clanek/${a.slug}?prej=${a.id}.${sign(await secret(),'prej',a.id)}`}
+export async function isEarly(id,z){return crypto.timingSafeEqual(Buffer.from(z),Buffer.from(sign(await secret(),'prej',id)))}
+
 /** Pošlje do 100 sporočil [{to,subject,html,text,reply,off}]. Isti ključ once v enem dnevu ne pošlje dvakrat.
     Vrne '' ob uspehu, sicer razlog: kvota, nastavitev ali zacasno. */
 export async function post(list,once){
