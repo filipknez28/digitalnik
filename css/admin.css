@@ -205,6 +205,7 @@ input[type=datetime-local]{color-scheme:dark}
 .a-izraz p{color:var(--dim);line-height:1.45;margin-top:2px;max-width:46em}
 
 /* besedilo članka */
+.tools .btn svg{display:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ed-tools{position:sticky;top:131px;z-index:15;background:var(--bg);padding:6px 0 8px}
 .tools{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
 .tools .btn{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px;font-weight:600;line-height:1.35}
@@ -246,12 +247,25 @@ input[type=datetime-local]{color-scheme:dark}
   .ed-bar{position:fixed;inset:auto 0 0;margin:0;padding:8px var(--gut) calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-bottom:0;gap:6px 10px}
   .ed-bar .msg{flex:1;font-size:13.5px;line-height:1.3}
   .ed-acts{width:100%}
-  .ed-acts .btn{flex:1;padding:9px 10px}
+  .ed-acts .btn{flex:1 1 auto;padding:9px 8px;white-space:nowrap}
+  .tipkovnica .ed-bar{display:none}
+  .tipkovnica .ed{padding-bottom:20px}
   .ed{padding-bottom:110px}
   body:has(.ed-bar) .a-toasts{bottom:120px}
-  .ed-tools{top:69px}
-  .tools:not(.tools-ctx){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*var(--gut));padding:0 var(--gut)}
+  /* glava strani se pri pisanju odpelje gor, na vrhu ostane samo orodna vrstica */
+  body:has(.ed-bar) .site-head:not(:has([aria-expanded=true])){position:relative}
+  .ed-tools{top:0;margin:0 calc(-1*var(--gut));padding:6px 0}
+  .tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .tools:not(.tools-ctx){gap:4px;padding:0 var(--gut);mask-image:linear-gradient(to right,#000 calc(100% - 36px),#0003)}
   .tools .btn{flex:none;padding:8px 12px}
+  .tools:not(.tools-ctx) .btn{width:42px;height:42px;padding:0;font-size:17px}
+  .tools .btn .t{display:none}
+  .tools .btn svg{display:block}
+  .tools-ctx{margin:6px var(--gut) 0}
+  .tools-ctx>:not(.btn){flex:none}
+  .tools-url{max-width:40vw}
+  /* besedilo čez vso širino zaslona */
+  .body-edit{margin:0 calc(-1*var(--gut));border-width:1.5px 0;border-radius:0;padding:18px var(--gut) 48px;min-height:50vh}
   .a-table thead{display:none}
   .a-table table,.a-table tbody,.a-table tr,.a-table td{display:block}
   .a-table tr{padding:12px 0;border-bottom:1px solid var(--line)}
@@ -265,6 +279,7 @@ input[type=datetime-local]{color-scheme:dark}
   .a-cats li{grid-template-columns:minmax(0,1fr) auto}
   .a-cats li .in{grid-column:1/-1}
 }
+@media(max-width:360px){.ed-acts{gap:6px}.ed-acts .btn{padding:9px 6px;font-size:13.5px}}
 
 /* novičnik: predogled pisma v širini, kot ga pokaže večina poštnih programov */
 .nl-pregled{height:calc(100vh - 170px);min-height:460px;margin-top:8px;border:1px solid var(--line);border-radius:var(--r-m);overflow:hidden}

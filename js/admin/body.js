@@ -85,6 +85,8 @@ export function mountBody(host,{onInput=()=>{}}={}){
   function select(a,b,c=a,d=b){
     const len=n=>n.nodeType===3?n.length:n.childNodes.length,r=document.createRange(),s=getSelection();
     r.setStart(a,Math.min(b,len(a)));r.setEnd(c,Math.min(d,len(c)));
+    // isti izbor pustimo pri miru: ponovna postavitev kazalca izklopi pravkar vklopljeno krepko ali ležečo pisavo
+    if(document.activeElement===root&&s.rangeCount){const x=s.getRangeAt(0);if(x.startContainer===r.startContainer&&x.startOffset===r.startOffset&&x.endContainer===r.endContainer&&x.endOffset===r.endOffset){last=r;return}}
     root.focus({preventScroll:true});s.removeAllRanges();s.addRange(r);last=r.cloneRange();
   }
   const caret=(e,end)=>{let n=e;while((end?n.lastChild:n.firstChild)&&!/^(BR|IMG)$/.test((end?n.lastChild:n.firstChild).nodeName))n=end?n.lastChild:n.firstChild;select(n,end?1e9:0)};
@@ -178,6 +180,23 @@ export function mountBody(host,{onInput=()=>{}}={}){
 
   /* ------- oblikovanje ------- */
   const cmd=(c,v)=>{const r=cur();if(r)select(r.startContainer,r.startOffset,r.endContainer,r.endOffset);else root.focus();change(()=>document.execCommand(c,false,v))};
+  /* Krepko in ležeče brez izbranega besedila velja za to, kar sledi. Če brskalnik izbiro do prve črke pozabi, jo uveljavimo na vpisanem. */
+  let pen=null;
+  const state=c=>{try{return document.queryCommandState(c)}catch(e){return false}};
+  function style(c){
+    const r=cur(),flat=!chosen&&r&&r.collapsed,on=flat&&!state(c);
+    cmd(c);if(!flat)return;
+    const x=cur();pen={at:[x.startContainer,x.startOffset],want:{...(pen&&pen.want),[c]:on}};
+    for(const k in pen.want)tools.querySelector(`[data-t=${k}]`).setAttribute('aria-pressed',pen.want[k]);
+  }
+  const penHere=()=>{const r=pen&&cur();return !!r&&r.collapsed&&r.startContainer===pen.at[0]&&r.startOffset===pen.at[1]};
+  function penApply(){
+    const w=pen.want,[n,o]=pen.at,r=cur();pen=null;
+    const wrong=Object.keys(w).filter(c=>state(c)!==w[c]);
+    if(!wrong.length||!r||r.startContainer!==n||n.nodeType!==3||r.startOffset<=o)return;
+    select(n,o,n,r.startOffset);wrong.forEach(c=>document.execCommand(c));
+    const x=cur();select(x.endContainer,x.endOffset);
+  }
   const flatten=l=>l.flatMap(b=>{if(b.nodeName!=='BLOCKQUOTE')return [b];const c=[...b.children];unwrap(b);return c});
   function setBlock(tag){
     change(()=>{
@@ -329,7 +348,7 @@ export function mountBody(host,{onInput=()=>{}}={}){
     const e=chosen||near(n,'table')||near(n,'a')||near(n,'.okvir');
     tools.querySelectorAll('[data-t]').forEach(b=>{
       let on=false;const t=b.dataset.t;
-      if(!chosen&&n)try{on=t==='bold'||t==='italic'?document.queryCommandState(t):t==='link'?!!near(n,'a'):!!near(n,t)}catch(x){}
+      if(!chosen&&n)try{on=t==='bold'||t==='italic'?(pen&&t in pen.want?pen.want[t]:document.queryCommandState(t)):t==='link'?!!near(n,'a'):!!near(n,t)}catch(x){}
       b.setAttribute('aria-pressed',on);
     });
     if(e===shown)return;
@@ -370,6 +389,7 @@ export function mountBody(host,{onInput=()=>{}}={}){
     if(!root.isConnected){life.abort();return}
     const s=getSelection();if(!s.rangeCount||!inside(s.anchorNode))return;
     if(chosen)return; // izbor slike odpravi šele klik ali tipka
+    if(pen&&!pen.typing&&!penHere())pen=null;
     cur();context();
   },{signal:life.signal});
 
@@ -377,10 +397,12 @@ export function mountBody(host,{onInput=()=>{}}={}){
   root.addEventListener('focus',()=>{if(!root.firstElementChild)root.append(para())});
   root.addEventListener('beforeinput',e=>{
     if(e.inputType==='historyUndo'||e.inputType==='historyRedo'){e.preventDefault();travel(e.inputType==='historyUndo'?-1:1);return}
+    if(pen){if(/^insert(Text|ReplacementText|CompositionText|FromDictation)$/.test(e.inputType)&&penHere())pen.typing=true;else if(!pen.typing&&!/^format/.test(e.inputType))pen=null}
     const r=cur();if(chosen||!hard(r))return;
     if(/^delete/.test(e.inputType)){e.preventDefault();change(()=>remove(r))}else if(/^insert/.test(e.inputType)){snap();remove(r)}
   });
   root.addEventListener('input',e=>{
+    if(pen&&pen.typing&&!e.isComposing)penApply();
     const one=root.children.length===1&&root.firstElementChild;
     if(/^delete/.test(e.inputType)&&one&&isEmpty(one)){const p=para();one.replaceWith(p);caret(p)} // izbrisano je vse: naprej kot navaden odstavek
     if(messy())settle();clearTimeout(timer);timer=setTimeout(snap,500);count();onInput();
@@ -485,16 +507,33 @@ export function mountBody(host,{onInput=()=>{}}={}){
 
   /* ------- orodna vrstica ------- */
   const TOOLS=[
-    ['B','Krepko (Ctrl+B)',()=>cmd('bold'),'bold'],['I','Ležeče (Ctrl+I)',()=>cmd('italic'),'italic'],['Povezava','Povezava (Ctrl+K)',linkTo,'link'],0,
+    ['B','Krepko (Ctrl+B)',()=>style('bold'),'bold'],['I','Ležeče (Ctrl+I)',()=>style('italic'),'italic'],['Povezava','Povezava (Ctrl+K)',linkTo,'link'],0,
     ['Naslov','Naslov poglavja',()=>setBlock('H2'),'h2'],['Podnaslov','Manjši naslov',()=>setBlock('H3'),'h3'],['Citat','Izpostavljena izjava',quote,'blockquote'],
     ['• Seznam','Seznam z alinejami',()=>list('UL'),'ul'],['1. Seznam','Oštevilčen seznam',()=>list('OL'),'ol'],0,
     ['Slika','Dodaj sliko (lahko jo tudi prilepiš ali povlečeš)',()=>{pickImg.click()}],['Galerija','Več slik skupaj',()=>{delete pickGal.dataset.g;pickGal.click()}],['Video','Video z YouTuba',video],
     ['Preglednica','Preglednica',table],['Okvir','Okvir z dodatnimi podatki',frameBox,'.okvir'],['Črta','Ločilna črta',()=>change(()=>insert(el('hr')))],0,
     ['Počisti','Odstrani oblikovanje',clear],['↶','Razveljavi (Ctrl+Z)',()=>travel(-1)],['↷','Uveljavi znova (Ctrl+Y)',()=>travel(1)]
   ];
+  const GLYPH={
+    'Povezava':'<path d="M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7l1.1-1.1"/>',
+    'Naslov':'<path d="M4 5h16M12 5v15" stroke-width="2.8"/>','Podnaslov':'<path d="M7 10h10M12 10v10"/>',
+    'Citat':'<path d="M5 6v12M10 8h10M10 12h10M10 16h6"/>',
+    '• Seznam':'<path d="M10 6h10M10 12h10M10 18h10M5 6h.01M5 12h.01M5 18h.01"/>',
+    '1. Seznam':'<path d="M11 6h9M11 12h9M11 18h9M4.5 5 6 4v5M4 15.5c0-2 3-2 3-.3 0 1.3-3 2-3 4.3h3.2"/>',
+    'Slika':'<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m4 16 5-4.5 4 3.5 2.5-2 4.5 4M15.5 9h.01"/>',
+    'Galerija':'<rect x="7" y="4" width="13.5" height="12" rx="2"/><path d="M4 8v10a2 2 0 0 0 2 2h11M8 14l4-3.5 3 2.5 2-1.5 3 2.5"/>',
+    'Video':'<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="m10.5 9.5 4 2.5-4 2.5z"/>',
+    'Preglednica':'<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 10h17M3.5 14.5h17M12 5v14"/>',
+    'Okvir':'<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7.5 9.5h6M7.5 14h9"/>',
+    'Črta':'<path d="M4 12h16"/>','Počisti':'<path d="M6 5h12M12 5l-2.5 14M15 14l5 5M20 14l-5 5"/>'
+  };
   TOOLS.forEach(t=>{
     if(!t){tools.append(el('i','tools-sep'));return}
     const b=btn(t[0],'small',t[2],t[1]);if(t[3])b.dataset.t=t[3];
+    if(GLYPH[t[0]]){ // na telefonu je namesto besede znak (css/admin.css)
+      b.setAttribute('aria-label',t[0].replace('• ',''));b.replaceChildren(el('span','t',t[0]));
+      b.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[t[0]]}</svg>`);
+    }
     b.addEventListener('mousedown',e=>e.preventDefault()); // izbor v besedilu ostane
     tools.append(b);
   });
