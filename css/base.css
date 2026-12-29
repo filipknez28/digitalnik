@@ -128,6 +128,8 @@ label.f{display:block;font-weight:600;font-size:14px;color:var(--dim);margin:14p
 /* 16px: pod tem iPhone ob kliku v polje poveča stran */
 input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
 .in:focus{outline:none;border-color:var(--mint)}
+/* polju, ki ga izpolni brskalnik, ta doda svetlo ozadje; prekrije ga lahko samo notranja senca */
+.in:autofill{box-shadow:inset 0 0 0 99px var(--bg-deep);-webkit-text-fill-color:var(--ink);caret-color:var(--ink)}
 textarea.in{resize:vertical;min-height:110px;line-height:1.5}
 .msg{min-height:1.4em;font-size:14px;margin-top:12px}
 .msg.err{color:var(--signal)}

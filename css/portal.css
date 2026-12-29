@@ -184,6 +184,7 @@
 .nl-vrsta{display:flex;background:#fff;border:2px solid var(--bg-deep);border-radius:99px;padding:4px}
 .nl-vrsta:has(input:focus){box-shadow:0 0 0 3px var(--mint),0 0 0 6px var(--bg-deep)}
 .nl-vrsta input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--bg-deep);color-scheme:light;padding:11px 8px 11px 18px;font:inherit;font-size:17px}
+.nl-vrsta input:autofill{border-radius:99px;box-shadow:inset 0 0 0 99px #fff;-webkit-text-fill-color:var(--bg-deep)}
 .nl-vrsta input::placeholder{color:#55695e;opacity:1}
 .nl-vrsta button{flex:none;background:var(--bg-deep);color:var(--mint);border:0;border-radius:99px;padding:11px 24px;font-weight:700;cursor:pointer;font-size:16px}
 .nl-vrsta button:hover{background:var(--raised);color:#fff}
