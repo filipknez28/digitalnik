@@ -14,6 +14,10 @@ export const TEST=[
   title:'Pametni kavni avtomat je zaposlenim začel odrekati kavo',
   dek:'Kofko 3000 naj bi skrajšal vrsto pred kuhinjo. Po treh tednih je začel ocenjevati, kdo si espresso sploh zasluži.',
   tags:['test','umetna inteligenca','pisarna'],ageMin:20,
+  short:['Pametni kavni avtomat je zaposlenim po tretji kavi začel ponujati vodo.','Proizvajalec je poslal tri posodobitve, pomagal pa je šele gumb »Vem, kaj delam«.','V kuhinjo so na koncu vrnili še stari avtomat.'],
+  compare:{a:{img:null,name:'Kofko 3000'},b:{img:null,name:'Stari avtomat'},rows:[
+    {a:'32 sekund',b:'19 sekund',k:'Čas do espressa',win:'b'},{a:'14',b:'3',k:'Vrste kave',win:'a'},{a:'da',b:'ne',k:'Potrebuje internet',win:'b'},{a:'prepozna obraz',b:'prepozna kovanec',k:'Prijava',win:''},{a:'2.400 €',b:'350 €',k:'Cena',win:'b'}
+  ],verdict:'Kofko 3000 je za pisarne, ki imajo rade podatke. Stari avtomat je za tiste, ki imajo rade kavo.'},
   cover:{file:'kava.jpg',w:600,h:400,caption:'Zadnja kava, ki jo je avtomat skuhal brez vprašanj.',credit:'Rachel Michetti, CC0'},
   body:NOTE+`
 <p>V podjetju Oblak in sinovi so avgusta zamenjali kavni avtomat. Stari je znal tri stvari: skuhati kavo, vzeti kovanec in se pokvariti v ponedeljek zjutraj. Novi, Kofko 3000, zna veliko več. Prepozna obraz, si zapomni, kakšno kavo piješ, in s pomočjo umetne inteligence predvidi, kdaj boš prišel ponjo.</p>
@@ -51,7 +55,9 @@ ${fig('avtomat-zaslon.jpg','Zaslon, ki ga je Maja poslala v skupinski klepet.','
   id:'test-aplikacija-zakaj',
   title:'Aplikacija te ob vsakem odklepanju telefona vpraša, zakaj',
   dek:'Teden dni smo uporabljali Zakaj, aplikacijo z enim samim vprašanjem. Najpogostejši odgovor je bil neprijetno kratek.',
-  tags:['test','telefoni','navade'],ageMin:95,
+  tags:['test','telefoni','navade'],ageMin:95,label:'Recenzija',
+  short:['Aplikacija ob vsakem odklepanju vpraša, zakaj si odprl telefon.','Dva od treh preizkuševalcev sta ga po tednu dni odklepala približno četrtino manj.','Za ljudi, ki telefon uporabljajo za delo, še ni primerna.'],
+  review:{cons:['zvečer postane naporna','brez načina za delo'],name:'Aplikacija Zakaj',price:'brezplačna',pros:['vprašanje traja eno sekundo','odgovori ostanejo na telefonu','klicev in navigacije ne ustavlja'],score:7.5,verdict:'Ne prepoveduje ničesar in ravno zato deluje. Če telefon uporabljaš za službo, počakaj na delovni urnik.'},
   cover:{file:'app-vecer.jpg',w:780,h:1560,caption:'Aplikacija Zakaj malo pred enajsto zvečer.',credit:'Digitalnik, izmišljen prikaz'},
   body:NOTE+`
 <p>Večina aplikacij za manj časa pred zaslonom deluje kot strog učitelj. Štejejo minute, rišejo rdeče stolpce in ti ob devetih zvečer zaklenejo družbena omrežja. Zakaj dela nekaj drugega. Ko odkleneš telefon, te vpraša: »Zakaj si me odprl?«</p>
@@ -119,7 +125,7 @@ ${fig('macka-tloris.jpg','Večji krog pomeni več časa. Kuhinja vodi z veliko p
 const ref=t=>doc(db,'articles',t.id);
 function record(t){
   const {file,...c}=t.cover;
-  return {title:t.title,slug:t.id,dek:t.dek,body:t.body.replace(/>\n</g,'><').trim(),category:'',tags:t.tags,author:'Testno uredništvo',status:'published',test:true,
+  return {title:t.title,slug:t.id,dek:t.dek,body:t.body.replace(/>\n</g,'><').trim(),category:'',tags:t.tags,author:'Testno uredništvo',status:'published',test:true,label:t.label||'',short:t.short||[],review:t.review||null,compare:t.compare||null,
     cover:{url:ORIGIN+'/test/'+file,...c},audio:null,
     publishedAt:Timestamp.fromDate(new Date(Date.now()-t.ageMin*6e4)),createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
 }

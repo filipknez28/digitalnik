@@ -13,12 +13,14 @@ Besedila, slike in nastavitve urejaš v **nadzorni plošči** (`/admin`). Kode z
 | **Prva stran** | Udarno, glavna novica, izpostavljeno in priporočila. Vse lahko časovno omejiš; prazno se zapolni samo. |
 | **Komentarji** | Pregled prijavljenih, skrivanje z razlogom, izbris, blokada računa ali omrežja. Gumb »Obveščaj me« na tej napravi vklopi obvestila o prijavljenih komentarjih. |
 | **Novičnik** | Sestaviš pismo iz člankov, ga vidiš v predogledu, pošlješ preizkus sebi in nato naročnikom. Seznam naročnikov, izvoz in odstranitev naslova. Obvestilo o posameznem članku nastaviš pri članku (*Obvestilo naročnikom*): ob objavi ali izbrano število ur prej. |
+| **Vprašanja** | Vprašanja, ki jih bralci pošljejo na `/vprasaj`. Iz vprašanja z enim klikom nastane osnutek članka z oznako »Vprašaj Digitalnik«. |
+| **Slovarček** | Izrazi z razlago. Prva omemba v vsakem članku se podčrta, ob kliku se pokaže razlaga; vsi so tudi na `/slovarcek`. |
 | **Rubrike** | Dodajanje, ime, opis, vrstni red. Ob izbrisu se članki preselijo, stara povezava pa preusmeri. |
 | **Uporabniki** | Iskanje, blokada in dodajanje urednikov. |
 | **Nastavitve** | Obvestilo na vrhu, družbena omrežja, komentarji da/ne, štetje ogledov in »Najbolj brano«, novičnik, izdajatelj, avtorji. |
 | **Orodja** | Stanje strani, samodejne in ročne varnostne kopije, obnova, testni članki. |
 
-V urejevalniku: slike se vedno prikažejo cele, z napisom, virom in opisom; galerije; videi z YouTuba (prilepi povezavo); preglednice (prilepiš jih iz Excela); okvir z dodatnimi podatki; lepljenje iz Worda in Google Dokumentov ohrani oblikovanje. Besedilo se sproti shranjuje v brskalniku, zadnjih deset različic pa v bazi. Osnutek lahko pošlješ drugim s povezavo za predogled. Če spremeniš povezavo članka, stara še naprej deluje.
+V urejevalniku: slike se vedno prikažejo cele, z napisom, virom in opisom; galerije; videi z YouTuba (prilepi povezavo); preglednice (prilepiš jih iz Excela); okvir z dodatnimi podatki; povzetek »Na kratko« na vrhu, primerjava dveh izdelkov in ocena izdelka; lepljenje iz Worda in Google Dokumentov ohrani oblikovanje. Besedilo se sproti shranjuje v brskalniku, zadnjih deset različic pa v bazi. Osnutek lahko pošlješ drugim s povezavo za predogled. Če spremeniš povezavo članka, stara še naprej deluje.
 
 **Vlogi.** Lastnik strani (e-naslov v `firestore.rules`) lahko vse. Urednik, ki ga lastnik doda pod Uporabniki, ureja članke, prvo stran in komentarje.
 
@@ -64,6 +66,8 @@ Varnostna kopija člankov, rubrik in nastavitev nastane sama, največ enkrat na 
 - `api/page.mjs`: vse javne strani, XML in podatki za skripte (naslove nanj usmeri `vercel.json`); `api/_html.mjs` ovoj strani, `api/_feeds.mjs` XML, `api/_index.mjs` kazalo člankov, `api/_db.mjs` dostop do baze.
 - `api/comment.mjs`: objava komentarjev (preveri prijavo, blokade in hitrost). `api/refresh.mjs`: osveži stran po spremembi v nadzorni plošči. `api/ogled.mjs` in `api/_stats.mjs`: štetje ogledov. `api/kopija.mjs` in `api/_kopije.mjs`: varnostne kopije. `api/obvestila.mjs` in `obvestila.js`: obvestila urednikom (Web Push brez vsebine, brez zunanjega računa).
 - `api/novicnik.mjs`: prijava, potrditev in odjava (`/novicnik`). `api/pisma.mjs`: osnutki in pošiljanje za nadzorno ploščo. `api/_pismo.mjs`: videz e-sporočil. `api/_posta.mjs`: klic ponudnika in podpisane povezave; ob menjavi ponudnika popraviš samo `post()`.
+- `api/bralci.mjs`: vprašanja bralcev in shranjeni članki prijavljenih. `js/saved.js`: gumb »Shrani za pozneje« in stran `/shranjeno`; brez prijave je seznam samo v brskalniku.
+- `js/boxes.mjs`: okvirji v članku (na kratko, primerjava, ocena). `js/glossary.mjs`: slovarček in iskanje izrazov v besedilu.
 - `js/render.mjs`: prikaz novic. Uporabljajo ga strežnik, brskalnik in predogled v nadzorni plošči, zato je novica povsod enaka. `js/clean.mjs`: čiščenje besedil (varnost in zgradba).
 - `js/shell.js` glava, meni, prijava in iskanje; `js/enhance.js` dodatki na straneh; `js/comments.js`, `js/profile.js`, `js/auth.js`; `js/admin/` nadzorna plošča.
 - `css/base.css` osnova, `css/portal.css` javne strani, `css/admin.css` nadzorna plošča.
@@ -80,7 +84,7 @@ Strežnik ima seznam vseh člankov pripravljen v pomnilniku in shranjen v `siste
 - Zunanje povezave v člankih so navadne, v oglasnih vsebinah pa `sponsored nofollow`. Za plačane povezave zato vedno izberi vrsto »Oglasna vsebina«.
 
 ### Podatki v bazi
-`articles` (članki, stalne strani `kind:'page'`, prejšnje različice `status:'version'`), `categories`, `layout` (`home` prva stran, `site` nastavitve, `stanje`, `kopija`), `comments`, `commentMeta` (zgoščen IP, 30 dni), `users`, `bans`, `ipbans`, `sistem`, `statistika`, `kopije`, `naprave`, `narocniki` in `pisma` (samo strežnik). Stanja članka: `published`, `scheduled`, `draft`, `trash`, `version`.
+`articles` (članki, stalne strani `kind:'page'`, prejšnje različice `status:'version'`), `categories`, `layout` (`home` prva stran, `site` nastavitve, `slovar` slovarček, `stanje`, `kopija`), `comments`, `commentMeta` (zgoščen IP, 30 dni), `users`, `bans`, `ipbans`, `sistem`, `statistika`, `kopije`, `naprave`, `narocniki`, `pisma`, `vprasanja` in `shranjeno` (samo strežnik). Stanja članka: `published`, `scheduled`, `draft`, `trash`, `version`.
 
 ### Prikaz novic: tri pravila
 1. **Slika je vedno cela.** Okvir dobi razmerje slike; v zidu (`wall()`) so plošče široke v razmerju svojih slik, zato so slike v vrsti enako visoke in neobrezane.

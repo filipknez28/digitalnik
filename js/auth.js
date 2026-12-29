@@ -114,9 +114,16 @@ async function erase(ref){
   for(let i=0;;i++)try{return await deleteDoc(ref)}
   catch(e){if(i>3||e.code!=='permission-denied'||!ref.id.startsWith('zadnji-'))throw e;await new Promise(r=>setTimeout(r,5000))}
 }
-/** Izbris računa: komentarji, zapisi o njih, profil, nato prijavni račun. */
+/** Seznam shranjenih člankov je dostopen samo prek strežnika. */
+async function savedList(delo){
+  const r=await fetch('/api/bralci',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({delo,idToken:await auth.currentUser.getIdToken()})});
+  if(!r.ok)throw new Error('shranjeno '+r.status);
+  return (await r.json()).ids;
+}
+/** Izbris računa: shranjeni članki, komentarji, zapisi o njih, profil, nato prijavni račun. */
 export async function deleteAccount(password){
   await reauth(password);
+  await savedList('pozabi');
   const docs=[...await mine('comments'),...await mine('commentMeta')];
   while(docs.length)await Promise.all(docs.splice(0,50).map(d=>erase(d.ref)));
   await deleteDoc(doc(db,'users',auth.currentUser.uid));
@@ -125,7 +132,7 @@ export async function deleteAccount(password){
 /** Izvoz vsega, kar imamo o uporabniku (pravica do dostopa in prenosljivosti). */
 export async function exportMyData(){
   const u=auth.currentUser,ser=o=>JSON.parse(JSON.stringify(o,(k,v)=>v&&v.toDate?v.toDate().toISOString():v));
-  const [p,c,m]=await Promise.all([getDoc(doc(db,'users',u.uid)),mine('comments'),mine('commentMeta')]);
+  const [p,c,m,s]=await Promise.all([getDoc(doc(db,'users',u.uid)),mine('comments'),mine('commentMeta'),savedList('shranjeno')]);
   return {racun:{uid:u.uid,email:u.email,emailPotrjen:u.emailVerified,ime:u.displayName,slika:u.photoURL},profil:p.exists()?ser(p.data()):null,
-    komentarji:c.map(d=>({id:d.id,...ser(d.data())})),zapisiOObjavi:m.map(d=>({id:d.id,...ser(d.data())}))};
+    komentarji:c.map(d=>({id:d.id,...ser(d.data())})),zapisiOObjavi:m.map(d=>({id:d.id,...ser(d.data())})),shranjeniClanki:s};
 }

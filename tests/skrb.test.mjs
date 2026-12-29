@@ -15,7 +15,7 @@ test('kopija: enkrat na dan, celotna vsebina, čas ostane čas, brez starih razl
   const cas=new Date('2026-12-01T10:00:00Z');
   assert.equal(await backup(),false);assert.equal(baza.size,0); // prazne baze ne kopira
   for(let i=0;i<650;i++)zapisi('articles/a'+String(i).padStart(3,'0'),{title:'N'+i,status:i%2?'draft':'published',body:crypto.randomBytes(1500).toString('hex'),publishedAt:cas,cover:{w:3,k:1.5},tags:['a',null],comments:false});
-  zapisi('articles/star',{status:'version',versionOf:'a000'});zapisi('categories/ai',{name:'AI',order:0});zapisi('layout/site',{stats:true,notice:{until:cas}});
+  zapisi('articles/star',{status:'version',versionOf:'a000'});zapisi('categories/ai',{name:'AI',order:0});zapisi('layout/site',{stats:true,notice:{until:cas}});zapisi('layout/slovar',{terms:[{t:'NPU',x:'čip',o:[]}]});
   assert.equal(await backup(),true);assert.equal(await backup(),false);
   const [k]=await copies();assert.equal(k.id,day(Date.now()));assert.equal(k.count,650);assert.ok(k.parts>1);
   for(const [p,d] of baza)if(p.startsWith('kopije/'))assert.ok(JSON.stringify(d).length<1e6,p);
@@ -24,7 +24,7 @@ test('kopija: enkrat na dan, celotna vsebina, čas ostane čas, brez starih razl
   assert.equal(d.format,'digitalnik-1');assert.equal(new Set(d.articles.map(a=>a.id)).size,650);
   const {body,...a}=d.articles[1];assert.equal(body.length,3000);
   assert.deepEqual(a,{id:'a001',title:'N1',status:'draft',publishedAt:{$t:cas.toISOString()},cover:{w:3,k:1.5},tags:['a',null],comments:false});
-  assert.deepEqual(d.categories,[{id:'ai',name:'AI',order:0}]);assert.deepEqual(d.layout,{home:null,site:{stats:true,notice:{until:{$t:cas.toISOString()}}}});
+  assert.deepEqual(d.categories,[{id:'ai',name:'AI',order:0}]);assert.deepEqual(d.layout,{home:null,site:{stats:true,notice:{until:{$t:cas.toISOString()}}},slovar:{terms:[{t:'NPU',x:'čip',o:[]}]}});
   t.mock.timers.enable({apis:['Date'],now:Date.now()+DAN});assert.equal(await backup(),true);assert.equal((await copies()).length,2);
 });
 test('kopije: ostane zadnjih 14 in po ena za 12 mesecev',()=>{

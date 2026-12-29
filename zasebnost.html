@@ -69,12 +69,15 @@
 <li><b>Komentarji.</b> Besedilo, ime in slika ob komentarju, čas objave, oznaka članka, morebitna oznaka komentarja, na katerega odgovarjaš, ter prijave neprimernosti (kdo je prijavil). Ob objavi komentarja shranimo tudi <b>zgoščeno vrednost IP-naslova</b> (kriptografski HMAC; samega IP-naslova ne shranimo in ga ne moremo obnoviti) in oznako računa, in sicer 30 dni. Če uredništvo komentar skrije, shranimo tudi razlog skritja.</li>
 <li><b>Blokade zaradi zlorab.</b> Če nekdo večkrat ali hudo krši Pogoje uporabe, lahko blokiramo račun ali za omejen čas (največ 365 dni) zgoščeno vrednost njegovega IP-naslova, tako da s tega omrežja ni mogoče objavljati komentarjev. Blokada IP-naslova ne prepreči branja strani.</li>
 <li><b>Novičnik.</b> E-poštni naslov, ki ga vpišeš v obrazec, ter čas prijave in potrditve. Pisma pošiljamo šele, ko naročilo potrdiš s povezavo v e-sporočilu. Do potrditve hranimo tudi zgoščeno vrednost IP-naslova, da preprečimo množične prijave tujih naslovov. Ne beležimo, ali si pismo odprl in kaj si v njem kliknil.</li>
+<li><b>Vprašaj Digitalnik.</b> Besedilo vprašanja, čas in, če ju vpišeš, ime in e-poštni naslov. Ob vprašanju 30 dni hranimo tudi zgoščeno vrednost IP-naslova, da preprečimo množično pošiljanje. E-naslov uporabimo samo za odgovor.</li>
+<li><b>Shranjeni članki.</b> Brez prijave je seznam samo v tvojem brskalniku. Če si prijavljen, ga hranimo ob tvojem računu (oznake člankov in čas zadnje spremembe), da je enak na vseh napravah.</li>
 </ul>
 
 <h2>3. Nameni in pravne podlage</h2>
 <ul>
-<li><b>Delovanje računa in komentiranja</b>: izvajanje pogodbe oziroma uporabe storitve (6. člen (1)(b) GDPR).</li>
+<li><b>Delovanje računa, komentiranja in seznama shranjenih člankov</b>: izvajanje pogodbe oziroma uporabe storitve (6. člen (1)(b) GDPR).</li>
 <li><b>Novičnik</b>: tvoje soglasje (6. člen (1)(a)). Soglasje lahko kadar koli prekličeš z odjavo v vsakem e-sporočilu.</li>
+<li><b>Vprašaj Digitalnik</b>: naš zakoniti interes, da bralcem odgovorimo in iz vprašanj pripravimo članke (6. člen (1)(f)). Ime in e-naslov nista obvezna.</li>
 <li><b>Varnost, preprečevanje zlorab, moderiranje komentarjev, blokade računov in IP-naslovov, tehnični dnevniki</b>: naš zakoniti interes (6. člen (1)(f)); ta je zaščita skupnosti in strani pred žalitvami, neželeno pošto in nezakonitimi vsebinami.</li>
 <li><b>Dokaz soglasja s pogoji</b>: zakoniti interes in izpolnjevanje pravnih obveznosti.</li>
 </ul>
@@ -82,26 +85,28 @@
 
 <h2>4. Komu podatke posredujemo (obdelovalci)</h2>
 <ul>
-<li><b>Google (Firebase Authentication, Cloud Firestore, knjižnice z gstatic.com)</b>: prijava in shranjevanje računov, komentarjev ter člankov; Google prejme tvoj IP-naslov samo, ko odpreš prijavo ali uporabljaš račun (glej poglavje 2). Podatkovna baza je v Evropi (Frankfurt). Pri prijavi z Google Google obdeluje podatke po lastnih pogojih.</li>
+<li><b>Google (Firebase Authentication, Cloud Firestore, knjižnice z gstatic.com)</b>: prijava in shranjevanje računov, komentarjev, vprašanj, shranjenih seznamov ter člankov; Google prejme tvoj IP-naslov samo, ko odpreš prijavo ali uporabljaš račun (glej poglavje 2). Podatkovna baza je v Evropi (Frankfurt). Pri prijavi z Google Google obdeluje podatke po lastnih pogojih.</li>
 <li><b>Vercel Inc.</b>: gostovanje spletne strani in strežniških funkcij (med drugim objave komentarjev); vidi tehnične podatke obiska.</li>
 <li><b>Cloudinary</b>: shranjevanje in dostava slik, podcastov in profilnih slik; vidi IP-naslov obiskovalca, ki sliko ali podcast naloži.</li>
 <li><b>Resend</b>: dostava novičnika in sporočil za potrditev naročila; prejme tvoj e-poštni naslov in vsebino sporočila. Seznam naročnikov hranimo v lastni bazi.</li>
 <li><b>YouTube (način youtube-nocookie)</b>: samo v člankih z vdelanim videom; ob predvajanju se podatki pošljejo Googlu.</li>
 </ul>
 <p>Nekateri ponudniki imajo sedež v ZDA. Prenos zanje poteka na podlagi odločitve o ustreznosti (okvir EU–ZDA za zasebnost podatkov) oziroma standardnih pogodbenih klavzul, kot jih ponudniki določajo v svojih pogojih obdelave.</p>
-<p>Javno vidni so: ime, slika in besedilo tvojih komentarjev. E-naslova ne objavljamo.</p>
+<p>Javno vidni so: ime, slika in besedilo tvojih komentarjev. Vprašanje, ki ga pošlješ uredništvu, in ime ob njem lahko objavimo v članku z odgovorom. E-naslova ne objavljamo.</p>
 
 <h2>5. Kako dolgo hranimo podatke</h2>
 <ul>
 <li>Račun in komentarje, dokler jih ne izbrišeš ali ne izbrišeš računa.</li>
 <li>Naslov za novičnik: do odjave, ko ga takoj izbrišemo. Prijavo, ki je ne potrdiš, izbrišemo po sedmih dneh ob naslednjem čiščenju seznama.</li>
+<li>Vprašanja za uredništvo: največ eno leto, nato jih izbrišemo ob naslednjem čiščenju seznama. Zgoščeno vrednost IP-naslova ob njih izbrišemo po 30 dneh na enak način. Kar smo objavili v članku, ostane del članka.</li>
+<li>Seznam shranjenih člankov v računu: dokler člankov ne odstraniš ali ne izbrišeš računa.</li>
 <li>Zgoščeno vrednost IP-naslova ob komentarju: 30 dni; zapis o blokadi IP-naslova: do izteka blokade (največ 365 dni, nato se izbriše).</li>
 <li>Oznako blokiranega računa in čas blokade: dokler je to potrebno za preprečevanje zlorab. Razlog skritja komentarja: toliko časa kot komentar.</li>
 <li>Tehnične dnevnike, kot določajo ponudniki infrastrukture (običajno kratek čas).</li>
 </ul>
 
 <h2>6. Tvoje pravice</h2>
-<p>Imaš pravico do dostopa, popravka, izbrisa, omejitve obdelave, prenosljivosti, ugovora in preklica soglasja. Večino lahko urediš neposredno na strani <a href="/profil">Moj račun</a>: popraviš ime in sliko, pregledaš in izbrišeš svoje komentarje, <b>preneseš vse svoje podatke</b> (JSON) in <b>izbrišeš račun</b> skupaj s komentarji. Za druge zahteve piši na <span data-site="email"></span>; odgovorimo v 30 dneh.</p>
+<p>Imaš pravico do dostopa, popravka, izbrisa, omejitve obdelave, prenosljivosti, ugovora in preklica soglasja. Večino lahko urediš neposredno na strani <a href="/profil">Moj račun</a>: popraviš ime in sliko, pregledaš in izbrišeš svoje komentarje, <b>preneseš vse svoje podatke</b> (JSON) in <b>izbrišeš račun</b> skupaj s komentarji in shranjenimi članki. Za druge zahteve piši na <span data-site="email"></span>; odgovorimo v 30 dneh.</p>
 <p>Če meniš, da kršimo pravila o varstvu podatkov, se lahko pritožiš pri <a href="https://www.ip-rs.si" target="_blank" rel="noopener">Informacijskem pooblaščencu</a> Republike Slovenije.</p>
 
 <p><b>Blokirani računi.</b> Račun lahko izbrišeš tudi, če ti je uredništvo onemogočilo komentiranje. Ob izbrisu obdržimo samo oznako računa in čas blokade (brez e-naslova, imena in komentarjev), da blokada ne preneha z izbrisom; to je naš zakoniti interes za preprečevanje zlorab. Za izbris tega zapisa nam piši.</p>

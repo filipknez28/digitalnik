@@ -58,14 +58,14 @@ async function everything(col){
   }
 }
 function backup(){
-  const b=box('Varnostna kopija','Datoteka z vsemi članki, osnutki, rubrikami in nastavitvami. Strežnik jo naredi sam, največ enkrat na dan, ko odpreš nadzorno ploščo ali kaj objaviš. Te kopije so v isti bazi, zato eno približno enkrat na mesec prenesi še na računalnik ali v oblak. Slike ostanejo na Cloudinaryju, v kopiji so njihove povezave. Računov in komentarjev bralcev v njej ni.');
+  const b=box('Varnostna kopija','Datoteka z vsemi članki, osnutki, rubrikami, slovarčkom in nastavitvami. Strežnik jo naredi sam, največ enkrat na dan, ko odpreš nadzorno ploščo ali kaj objaviš. Te kopije so v isti bazi, zato eno približno enkrat na mesec prenesi še na računalnik ali v oblak. Slike ostanejo na Cloudinaryju, v kopiji so njihove povezave. Računov in komentarjev bralcev v njej ni.');
   const last=el('p','a-dim'),act=el('div','a-actions'),file=el('input'),msg=el('div','msg');file.type='file';file.accept='.json,application/json';file.hidden=true;msg.setAttribute('role','status');
   one('layout/kopija').then(k=>{last.textContent=k&&k.at?'Zadnji prenos na računalnik: '+fmtDateTime(k.at):'Na računalnik kopije še nisi prenesel.'}).catch(()=>{});
   const save=btn('Prenesi kopijo','solid',async()=>{
     msg.textContent='Berem članke …';
-    const [a,cats,...set]=await Promise.all([everything('articles'),everything('categories'),one('layout/home'),one('layout/site')]);
+    const [a,cats,...set]=await Promise.all([everything('articles'),everything('categories'),one('layout/home'),one('layout/site'),one('layout/slovar')]);
     const own=a.filter(x=>x.status!=='version');
-    download(`digitalnik-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({format:'digitalnik-1',at:new Date().toISOString(),articles:own.map(pack),categories:cats.map(pack),layout:{home:pack(set[0]),site:pack(set[1])}}));
+    download(`digitalnik-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({format:'digitalnik-1',at:new Date().toISOString(),articles:own.map(pack),categories:cats.map(pack),layout:{home:pack(set[0]),site:pack(set[1]),slovar:pack(set[2])}}));
     await setDoc(doc(db,'layout','kopija'),{at:serverTimestamp()});last.textContent='Zadnji prenos na računalnik: '+fmtDateTime(new Date());
     msg.textContent=`V kopiji ${sklon(own.length,'je članek','sta članka','so članki','je člankov').replace(/^(\d+) (je|sta|so) /,'$2 $1 ')}.`;
   });
@@ -84,7 +84,7 @@ function backup(){
     const all=v.how==='all',list=all?d.articles:miss,cats=new Set((await everything('categories')).map(x=>x.id));
     await inBatches(d.categories.filter(c=>all||!cats.has(c.id)),(w,{id,...c})=>w.set(doc(db,'categories',id),unpack(c)));
     await inBatches(list,(w,{id,...a})=>w.set(doc(db,'articles',id),{...unpack(a),updatedAt:serverTimestamp()}),n=>{msg.textContent=`Obnovljeno: ${n} od ${list.length}`},40);
-    if(all)for(const k of ['home','site'])if(d.layout&&d.layout[k])await setDoc(doc(db,'layout',k),unpack(d.layout[k]));
+    for(const k of ['home','site','slovar'])if(d.layout&&d.layout[k]&&(all||k==='slovar'&&!await one('layout/slovar')))await setDoc(doc(db,'layout',k),unpack(d.layout[k]));
     await loadCats();await changed();msg.textContent=`Obnovljeno: ${sklon(list.length,'članek','članka','članki','člankov')}.`;toast('Kopija je obnovljena.');
   }
   act.append(save,back);b.append(last,act,msg,file);

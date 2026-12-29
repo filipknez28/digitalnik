@@ -13,6 +13,7 @@ import {getDoc,query,count,commit,configured,versionOf,q} from './_db.mjs';
 import {popular} from './_stats.mjs';
 import {announce} from './_indexnow.mjs';
 import {isCld,isLive,toDate} from '../js/render.mjs';
+import {termsOf} from '../js/glossary.mjs';
 
 const SCHEMA=1,PART=700000,QUICK=5000,DEEP=6e5,DAY=864e5;
 const FIELDS=['title','slug','dek','category','tags','author','status','cover','audio','audioMeta','publishedAt','updatedAt','revisedAt','test','oldSlugs','kind','order','label','comments'];
@@ -80,10 +81,10 @@ async function everything(){
 
 /* ------- osvežitev ------- */
 const layout=opt=>Promise.all([
-  query(q('categories',[],{order:'order'}),opt),getDoc('layout/home',opt),getDoc('layout/site',opt),getDoc('layout/stanje',opt)
-]).then(([cats,home,site,st])=>({
+  query(q('categories',[],{order:'order'}),opt),getDoc('layout/home',opt),getDoc('layout/site',opt),getDoc('layout/stanje',opt),getDoc('layout/slovar',opt)
+]).then(([cats,home,site,st,glossary])=>({
   cats:cats.map(c=>({slug:c.slug||c.id,name:c.name||c.id,desc:c.desc||'',showInHeader:c.showInHeader!==false})),
-  home:home||{},site:site||{},stamp:st?String(st.v):''
+  home:home||{},site:site||{},terms:termsOf(glossary),stamp:st?String(st.v):''
 }));
 async function refresh(force){
   const now=Date.now();
@@ -148,7 +149,7 @@ async function run(force){
     mem.ok=false;mem.at=Date.now();return mem;
   }
 }
-/** Trenutno kazalo: {items,cats,home,site,ok}. Vrže napako samo, če podatkov še nikoli ni bilo mogoče prebrati. */
+/** Trenutno kazalo: {items,cats,home,site,terms,ok}. Vrže napako samo, če podatkov še nikoli ni bilo mogoče prebrati. */
 export async function load({force=false}={}){
   if(mem&&!force&&Date.now()-mem.at<QUICK)return mem;
   if(!busy||force)busy=run(force).finally(()=>{busy=null});

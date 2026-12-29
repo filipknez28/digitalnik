@@ -6,4 +6,4 @@ export const SITE={
   odgovori:'digitalnik.slo@gmail.com',      // sem prihajajo odgovori na pisma novičnika
   datum:'26. 12. 2026'                      // od kdaj veljajo Pogoji, Politika zasebnosti in Piškotki
 };
-export const POLICY_VERSION='2026-12-26';   // zapiše se ob registraciji; spremeni skupaj z datumom
+export const POLICY_VERSION='2026-12-26-2';   // zapiše se ob registraciji; spremeni skupaj z datumom

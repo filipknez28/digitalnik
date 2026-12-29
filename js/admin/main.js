@@ -5,7 +5,7 @@ import {btn,link,errText} from './ui.js';
 
 const root=document.getElementById('adminRoot');
 // [pot, ime, samo za lastnika strani]
-const NAV=[['','Pregled'],['clanki','Članki'],['postavitev','Prva stran'],['komentarji','Komentarji'],['novicnik','Novičnik',1],['rubrike','Rubrike',1],['uporabniki','Uporabniki',1],['nastavitve','Nastavitve',1],['orodja','Orodja',1]];
+const NAV=[['','Pregled'],['clanki','Članki'],['postavitev','Prva stran'],['komentarji','Komentarji'],['vprasanja','Vprašanja'],['slovarcek','Slovarček',1],['novicnik','Novičnik',1],['rubrike','Rubrike',1],['uporabniki','Uporabniki',1],['nastavitve','Nastavitve',1],['orodja','Orodja',1]];
 const editor=()=>import('./editor.js').then(m=>m.renderEditor);
 const VIEWS={
   '':()=>import('./articles.js').then(m=>m.renderOverview),
@@ -13,6 +13,8 @@ const VIEWS={
   nov:editor,'nova-stran':editor,uredi:editor,
   postavitev:()=>import('./layout.js').then(m=>m.renderLayout),
   komentarji:()=>import('./comments.js').then(m=>m.renderComments),
+  vprasanja:()=>import('./questions.js').then(m=>m.renderQuestions),
+  slovarcek:()=>import('./glossary.js').then(m=>m.renderGlossary),
   novicnik:()=>import('./newsletter.js').then(m=>m.renderNewsletter),
   rubrike:()=>import('./categories.js').then(m=>m.renderCategories),
   uporabniki:()=>import('./users.js').then(m=>m.renderUsers),

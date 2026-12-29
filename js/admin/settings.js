@@ -32,6 +32,7 @@ export async function renderSettings(page){
     Object.fromEntries(SOCIAL.map(([k,t])=>[k,{label:t,value:(s.social||{})[k],placeholder:'https://'}])),
     v=>({social:Object.fromEntries(SOCIAL.map(([k,t])=>[k,url(v[k],t)]).filter(x=>x[1]))}));
   section('Komentarji','Z izklopom zapreš komentiranje na celi strani. Že objavljeni komentarji ostanejo vidni.',{on:{label:'Bralci lahko komentirajo',type:'checkbox',value:s.comments!==false}},v=>({comments:v.on}));
+  section('Vprašaj Digitalnik','Obrazec za vprašanja je na naslovu /vprasaj, vabilo pa na prvi strani in v nogi. Vprašanja bereš pod Vprašanja.',{on:{label:'Bralci lahko pošiljajo vprašanja',type:'checkbox',value:s.questions!==false}},v=>({questions:v.on}));
   section('Ogledi člankov','Ogled se šteje, ko je članek odprt osem sekund. Shrani se samo število, brez piškotkov in brez podatkov o bralcu. Ko štetje vklopiš, se v Politiki zasebnosti in na strani Piškotki samodejno pokaže odstavek o tem.',{
     on:{label:'Štej oglede',type:'checkbox',value:s.stats===true},top:{label:'Na prvi strani pokaži »Najbolj brano« (ko imajo vsaj trije članki v tednu po deset ogledov)',type:'checkbox',value:s.top===true}
   },v=>{

@@ -160,7 +160,7 @@ function renderAccount(A,user,role){
   const av=avatarBtn(user.displayName||user.email,user.photoURL),menu=el('div','menu');menu.hidden=true;
   const who=el('div','who');who.append(el('b',null,user.displayName||'Brez imena'),user.email||'');menu.append(who);
   const link=(t,h)=>{const a=el('a',null,t);a.href=h;menu.append(a)};
-  link('Moj račun','/profil');if(role)link('Nadzorna plošča','/admin');
+  link('Moj račun','/profil');link('Shranjeni članki','/shranjeno');if(role)link('Nadzorna plošča','/admin');
   const out=el('button',null,'Odjava');out.type='button';out.addEventListener('click',()=>A.logout());menu.append(out);
   const open=o=>{menu.hidden=!o;av.setAttribute('aria-expanded',o)};
   av.addEventListener('click',()=>open(menu.hidden));

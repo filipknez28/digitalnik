@@ -193,11 +193,13 @@ export function home({items,home:lay={},top:read=[]},ctx){
 }
 
 /* ------- članek ------- */
+/** Gumb »Shrani za pozneje«; pokaže ga saved.js, brez skript ne bi deloval. */
+const saveBtn=a=>`<button class="btn small shrani" type="button" data-shrani="${esc(a.id)}" hidden>Shrani za pozneje</button>`;
 export function articleHead(a,mins,ctx){
   const upd=toDate(a.revisedAt),pub=toDate(a.publishedAt);
   return `<header class="art-head pas ${sizeOf(a.title)}"><p class="art-kick">${kicker(a,ctx)}</p><h1 class="naslov">${withDot(a.title)}</h1>${a.dek?`<p class="dek">${esc(a.dek)}</p>`:''}`+
     `<div class="byline"><a class="avtor" href="${esc(authorUrl(a.author||'Uredništvo'))}">${esc(a.author||'Uredništvo')}</a>${pub?`<time datetime="${pub.toISOString()}">${esc(fmtDate(pub))}</time>`:''}`+
-    `${upd&&(!pub||upd>pub)?`<time datetime="${upd.toISOString()}">Posodobljeno ${esc(fmtDateTime(upd))}</time>`:''}<span>${mins} min branja</span></div></header>`;
+    `${upd&&(!pub||upd>pub)?`<time datetime="${upd.toISOString()}">Posodobljeno ${esc(fmtDateTime(upd))}</time>`:''}<span>${mins} min branja</span>${saveBtn(a)}</div></header>`;
 }
 /** Naslovna slika članka: cela, v svojem razmerju. */
 export function articleCover(a){
@@ -214,16 +216,16 @@ export function articleCover(a){
   }
   return `<figure class="art-cover" style="--r:${ratio(a,.3,5).toFixed(4)}${w?';--w:'+w:''}">${picture(a,{w:1600,lo:.3,hi:5,eager:true,full:true,sizes:'(max-width:1080px) 100vw, 1080px'})}${cap.length?`<figcaption>${cap.join('')}</figcaption>`:''}</figure>`;
 }
-/** Cel članek. body je že očiščen HTML (clean.mjs). */
-export function article(a,body,ctx,{related=[],email=''}={}){
+/** Cel članek. body je že očiščen HTML (clean.mjs); before in after sta okvirja pred besedilom in za njim (boxes.mjs). */
+export function article(a,body,ctx,{related=[],email='',before='',after=''}={}){
   const url=ORIGIN+articleUrl(a),tags=(a.tags||[]).filter(t=>slugify(t));
   const mail=email?`mailto:${email}?subject=${encodeURIComponent('Napaka v članku: '+a.title)}&body=${encodeURIComponent(url+'\n\n')}`:'';
   return articleHead(a,readMin(plain(body)),ctx)+articleCover(a)+
-    `<div class="art-col"><div class="art-body">${isAd(a)?'<p class="oglas-opis">To je plačana objava. Vsebino je naročil in plačal oglaševalec.</p>':''}<div class="prose">${body}</div>`+
+    `<div class="art-col"><div class="art-body">${isAd(a)?'<p class="oglas-opis">To je plačana objava. Vsebino je naročil in plačal oglaševalec.</p>':''}${before}<div class="prose">${body}</div>${after}`+
     (a.correction?`<p class="popravek"><b>Popravek:</b> ${esc(a.correction)}</p>`:'')+'</div>'+
     (a.audio?`<div class="art-audio"><b>Poslušaj podcast</b><audio controls preload="none" src="${esc(a.audio)}"></audio></div>`:'')+
     `<div class="art-foot">${tags.length?`<div class="tags">${tags.map(t=>`<a class="tag" href="${esc(tagUrl(t))}">${esc(t)}</a>`).join('')}</div>`:''}`+
-    `<div class="deli"><button class="btn small" type="button" data-deli="kopiraj" data-url="${esc(url)}">Kopiraj povezavo</button><a class="btn small" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}" target="_blank" rel="noopener noreferrer">Facebook</a>${mail?`<a class="napaka" href="${esc(mail)}">Sporoči napako</a>`:''}</div></div>`+
+    `<div class="deli"><button class="btn small" type="button" data-deli="kopiraj" data-url="${esc(url)}">Kopiraj povezavo</button>${saveBtn(a)}<a class="btn small" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}" target="_blank" rel="noopener noreferrer">Facebook</a>${mail?`<a class="napaka" href="${esc(mail)}">Sporoči napako</a>`:''}</div></div>`+
     `<section class="comments" id="komentarji" data-clanek="${esc(a.id)}"${a.comments===false?' data-zaprto':''}><h2>Komentarji</h2></section></div>`+
     (related.length?`<section class="sklop"><h2 class="sklop-h">Preberi še</h2>${wall(related,ctx,{targets:[3.7]})}</section>`:'');
 }
@@ -334,7 +336,7 @@ export function footer({cats=[],site={},pages=[]}={}){
   <div class="foot-grid">
     <div><a class="logo" href="/" aria-label="Digitalnik, domov">${LOGO}</a><p>Slovenski tehnološki medij: AI, telefoni, igre in internet. Tehnologija, ki jo razumeš.</p></div>
     ${cats.length?`<div><p class="foot-h">Rubrike</p><ul>${cats.map(c=>li(catUrl(c.slug),c.name)).join('')}</ul></div>`:''}
-    <div><p class="foot-h">Digitalnik</p><ul>${li('/arhiv','Vsi članki')}${li('/iskanje','Iskanje')}${site.newsletter?li('/novicnik','Novičnik'):''}${pages.map(p=>li(articleUrl(p),p.title)).join('')}${li('/profil','Moj račun')}</ul></div>
+    <div><p class="foot-h">Digitalnik</p><ul>${li('/arhiv','Vsi članki')}${li('/iskanje','Iskanje')}${li('/shranjeno','Shranjeni članki')}${site.questions?li('/vprasaj','Vprašaj Digitalnik'):''}${site.glossary?li('/slovarcek','Slovarček'):''}${site.newsletter?li('/novicnik','Novičnik'):''}${pages.map(p=>li(articleUrl(p),p.title)).join('')}${li('/profil','Moj račun')}</ul></div>
     <div><p class="foot-h">Spremljaj</p><ul>${soc.map(([u,n])=>li(u,n,1)).join('')}${li('/rss.xml','RSS')}</ul></div>
   </div>
   <div class="foot-end"><span>© ${new Date().getFullYear()} Digitalnik</span><span class="foot-legal"><a href="/zasebnost">Zasebnost</a><a href="/piskotki">Piškotki</a><a href="/pogoji">Pogoji uporabe</a></span><span>Izdelava strani: FK Digital</span></div>
@@ -370,3 +372,17 @@ export function newsletter(on,opt={}){
 }
 export const unsubscribe=()=>mailCard({title:'Odjava od novičnika',text:'Vpiši naslov, na katerega dobivaš pisma. Poslali ti bomo povezavo, s katero odjavo potrdiš, da te ne more odjaviti kdo drug.',
   body:mailForm('odjava','Naprej','<p class="nl-odgovor" role="status"></p><small>Hitreje gre s povezavo za odjavo na dnu vsakega pisma.</small>')});
+
+/* ------- Vprašaj Digitalnik ------- */
+/** Oznaka, ki jo dobijo članki z odgovori; po njej jih najde stran /vprasaj. */
+export const ASK_TAG='Vprašaj Digitalnik';
+/** Obrazec za vprašanje. Brez skript ga strežnik po oddaji vrne na /vprasaj?stanje=… (api/bralci.mjs). */
+export const askForm=()=>`<form class="vpr-form" action="/api/bralci" method="post" data-vprasanje>
+<label class="f" for="vprB">Tvoje vprašanje</label><textarea class="in" id="vprB" name="vprasanje" rows="4" minlength="10" maxlength="600" required></textarea>
+<div class="vpr-vrsta"><div><label class="f" for="vprI">Ime (ni obvezno)</label><input class="in" id="vprI" name="ime" maxlength="60" autocomplete="given-name" aria-describedby="vprIh"><p class="vpr-namig" id="vprIh">Če ga vpišeš, ga lahko objavimo ob odgovoru.</p></div>
+<div><label class="f" for="vprE">E-pošta (ni obvezno)</label><input class="in" id="vprE" type="email" name="eposta" maxlength="200" autocomplete="email" aria-describedby="vprEh"><p class="vpr-namig" id="vprEh">Samo da ti lahko odgovorimo. Ne objavimo je.</p></div></div>
+<input class="nl-past" type="text" name="splet" tabindex="-1" autocomplete="off" aria-hidden="true"><input type="hidden" name="delo" value="vprasanje">
+<button class="btn solid" type="submit">Pošlji vprašanje</button> <a class="vpr-namig" href="/zasebnost">Politika zasebnosti</a>
+<p class="msg" role="status"></p></form>`;
+/** Vabilo na naslovnici. */
+export const askStrip=()=>`<section class="sklop"><div class="vpr-pas"><div><h2>Kaj te zanima?</h2><p>Pošlji vprašanje o tehnologiji. Iz najboljših naredimo članke.</p></div><a class="btn solid" href="/vprasaj">Vprašaj Digitalnik</a></div></section>`;
