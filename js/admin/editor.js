@@ -301,6 +301,15 @@ export async function renderEditor(page,{name,arg,user,role,guard}){
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();const b=acts.querySelectorAll('button')[1];if(b&&!document.querySelector('dialog[open]'))busy(b,()=>save(stateOf(a)==='draft'||stateOf(a)==='trash'?'draft':'keep'))}
   };
   addEventListener('keydown',keys);
+  /* odprta tipkovnica na telefonu: gumbi pri dnu se umaknejo, da ostane prostor za besedilo */
+  const vv=window.visualViewport;let full=0,wide=0;
+  const room=()=>{
+    if(!page.isConnected){vv.removeEventListener('resize',room);document.documentElement.classList.remove('tipkovnica');return}
+    if(wide!==innerWidth){wide=innerWidth;full=0} // zasuk telefona
+    const h=vv.height*vv.scale;full=Math.max(full,h,document.documentElement.clientHeight);
+    document.documentElement.classList.toggle('tipkovnica',full-h>160);
+  };
+  if(vv){vv.addEventListener('resize',room);room()}
   paint();paintState();grow();document.fonts&&document.fonts.ready.then(grow);
   if(!id)F.title.input.focus();
 }
